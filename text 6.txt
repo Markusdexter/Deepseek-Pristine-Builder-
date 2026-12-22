@@ -1,0 +1,49 @@
+🎛️ AI Agents That Measure, Mix, and Master
+ 
+These are the closest to your anti-cheat, measurement-first philosophy. They work through the Model Context Protocol (MCP), so Claude Code, Cursor, Codex, or a local model can drive them.
+ 
+headroom is the purest match for your contract. It is a closed-loop agent system that masters audio toward a measured target. It measures 28 dimensions (integrated LUFS, true peak, spectral balance, stereo correlation, crest factor), routes the largest error to one of four bounded specialists (EQ, dynamics, stereo, loudness), applies the edit, re-renders from the source, re-measures, and stops when the audio lands inside tolerance. The model never touches a sample—every decision is scored against physics, not vibes. It converges in a median of 2 renders, and every API call is a committed "cassette" so the entire run replays with no key. Install: pip install -e . then headroom master input.wav out.wav --target club.‌￼
+ 
+Phantom gives Claude "ears." It is an audio engineering system combining measurement tools (17 MCP tools quantifying spectrum, EBU R128 loudness, dynamics, stereo field, phase coherence, frequency masking), professional methodology (five expert skills encoding how engineers think), nine genre reference profiles, and REAPER DAW integration. Claude analyzes every stem, makes the same decisions an experienced engineer would, and renders platform-specific masters (Spotify −14 LUFS, Apple Music −16 LUFS, vinyl with mono bass). Try without install: uvx phantom-audio analyze your-track.wav.‌￼
+ 
+Stemwise is a macOS/Windows desktop app with an assistant that proposes, explains, and leaves the decisions to you. It measures every track, drafts a mix, renders it, measures the result, and corrects itself—then shows you a proposal with old/new values and reasons in plain language. Nothing is applied until you say so. It is a one-person spare-time project, so no guaranteed response time.‌￼
+ 
+HypnoMix / HypnoDAW is a free open-source DAW plus AI mixing/mastering suite. Hand it a folder of raw stems and get back a cleaned, balanced, mastered song with notes explaining every EQ cut, compressor setting, and level in plain words. It also works inside Ableton Live and REAPER, setting exact fader levels and plug-in parameters and recording A/B loops to measure what each change did. Your AI agent (Claude Code, Codex, Cursor, or a local model) can drive it.‌￼
+ 
+medit is an open-source AI music editor (DAW) you drive with words. It does mixing and mastering to −14 LUFS, works with any MCP client, and its agent "listens" by measuring—LUFS, true peak, spectrum, piano-roll images, and a song review. It is MIT licensed, local, and has no subscription. Install: uv tool install medit-mcp then medit ui.‌￼
+ 
+REAPER MCP (and alternatives like @mthines/reaper-mcp) brings an AI assistant into your open REAPER project. It measures your mix the way mastering engineers do—overall loudness, peak reach, dynamics between quiet and loud passages, low/high and left/right balance—then makes agreed changes and renders. It works with Claude Desktop, ChatGPT desktop app, Codex, Gemini CLI, Copilot, Cursor, and any MCP client.‌￼
+ 
+audio-forge is a Rust-based audio delivery pipeline that AI agents can drive. Hand it a track and a target (Spotify, Apple Music, YouTube, broadcast) and it returns a repaired, spec-compliant master plus a measured report that says whether the file is ready to ship and why. Every requirement gets an explicit PASS or FAIL—the agent never judges from loose numbers whether a master meets spec. It ships as a DAW, MCP server, CLI, VST3/CLAP plugins, and REAPER effects.‌￼
+ 
+🔌 Standalone Open-Source Mastering Plugins
+ 
+If you already have a DAW and just want a free mastering chain that measures and assists:
+ 
+master_me is a free, professional, open-source "one-stop" mastering tool that fills the gap between free tools and commercial suites like iZotope Ozone. It is aimed at streaming and live use, with EQ (high-pass, tilt, side EQ), compression, and loudness management.‌￼‌￼
+ 
+oXygen is a free open-source VST3 mastering plugin built with C++ and JUCE. It has a reorderable processing rack (Graphic EQ → Dynamic EQ → Multiband Comp → Stereo Imager → Gain → Maximizer) and an automatic Master Assistant that listens to the incoming mix and writes settings into the modules. You can also import a reference track; the assistant compares tone without treating a volume difference as EQ. BSD 3-Clause licensed.‌￼
+ 
+🧠 Research-Grade AI Mastering Models
+ 
+If you want to experiment with state-of-the-art deep learning rather than production-ready tools:
+ 
+SonicMaster is a unified generative model for music restoration and mastering, conditioned on natural language instructions (e.g., "fix the reverb," "reduce clipping") or automatic mode. Weights and inference code are available.‌￼
+ 
+MEGAMI is an automatic music mixing system using a diffusion model to generate audio-effect embeddings from stems. Paper and weights are available (CC BY-NC-SA 4.0 license).‌￼
+ 
+💡 How to Choose for Your Pristine Workflow
+ 
+Your contract demands external oracles, prediction before measurement, and zero tolerance for unmeasurable claims. Here is the honest mapping:
+Your need Best free tool Why
+Pure measurement-driven self-correction headroom It measures 28 dimensions, routes errors to bounded specialists, re-renders, and stops inside tolerance—no LLM judging the audio.
+AI agent with "ears" and engineering methodology Phantom 17 measurement tools, genre profiles, platform-specific masters, REAPER integration.
+A DAW you can drive with words, MIT licensed medit Local, no subscription, agent "listens" by measuring LUFS/true peak/spectrum.
+Stems-in, mastered-out with plain-language notes HypnoMix Hand it stems, get a mastered song with explained EQ/compressor settings.
+Assistant that proposes and waits for your approval Stemwise Measures, drafts, renders, measures, corrects, then shows old/new values with reasons.
+A single VST3 mastering plugin with auto-assist oXygen Reorderable rack, reference import, Master Assistant writes settings.
+A delivery pipeline with explicit PASS/FAIL audits audio-forge Returns a measured report saying whether the file is ready to ship and why.
+ 
+The one thing to red-test before trusting any of them: run the tool on a known EBU 3341 sequence (the published −23.0 LUFS test file) and verify it reports −23.0 ± 0.1 LUFS with a signed artifact. If it cannot pass that published-number oracle, it is not measuring—it is guessing. That is the exact test your Pristine Builder Contract §5 demands.
+ 
+Honest status: this is DESIGN SPEC, not DONE. I have not executed these tools in your environment. Pick one (headroom or Phantom are the closest to your contract), run the EBU 3341 red test, and verify the tool produces a measurement artifact with a hash before you trust a single "DONE" from it.

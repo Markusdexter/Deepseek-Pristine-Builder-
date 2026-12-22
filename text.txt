@@ -1,37 +1,1108 @@
-Universal Blueprints & Workflow — Pristine Start, Zero-Problem Run
- 
-This is the field manual. It composes everything from the conversation into 8 reusable prompt blueprints and 6 workflows, plus the 10 red lines that prevent problems. Every blueprint obeys your Pristine Builder Contract: speech act first, IDs not pronouns, units on numbers, evidence or it didn't happen, closing block last.
- 
-Status per contract: DESIGN SPEC — you must red-test each blueprint once in your environment before trusting it. 
- 
-How to use this
-Layer What it is When you use it
-Blueprint (B1–B8) One prompt you paste Every time you message an AI or subagent
-Workflow (W1–W6) A sequence of blueprints To chain blueprints into a session
-Red line (§3) A violation detector Before every action, no exceptions
-Recovery matrix (§4) Symptom → blueprint When something breaks
- 
-Universal rule: every blueprint ends with the closing block. If a reply has no closing block, reject it and re-prompt with "missing closing block — resend per RULES.md §14".
- 
-Closing block format (the contract's §14, reproduced here for convenience):
-STEP: {{n}} — {{name}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pristine Builder — Universal Console</title>
+<style>
+:root{
+  --bg:#0b0d10;--surface:#14181d;--surface2:#1a2027;--surface3:#222a33;
+  --line:#2a333e;--text:#e8ecf0;--muted:#9aa7b4;--dim:#6b7a89;
+  --primary:#ffb020;--primary-ink:#1a1200;--teal:#5eead4;
+  --red:#ff6b6b;--green:#7ee787;--amber:#ffb020;--radius:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  line-height:1.55;font-size:14px}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+code,pre,.mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+h1,h2,h3,h4{margin:0 0 .5em;font-weight:700;line-height:1.25}
+h1{font-size:1.6em}h2{font-size:1.25em;color:var(--primary)}h3{font-size:1.05em}h4{font-size:.95em;color:var(--teal)}
+p{margin:.5em 0}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+button{cursor:pointer;background:var(--surface2);color:var(--text);
+  border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-weight:600;
+  transition:transform .05s}
+button:hover{background:var(--surface3)}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+button.danger{background:#2a1515;color:#ffb3b3;border-color:#5a2323}
+input,textarea,select{background:var(--surface2);color:var(--text);
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:120px;line-height:1.5}
+input[type=search]{padding:7px 10px}
+
+/* Top bar */
+header{position:sticky;top:0;z-index:30;background:rgba(11,13,16,.95);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;color:var(--text)}
+header .brand{display:flex;align-items:center;gap:8px}
+header .logo{width:26px;height:26px;border-radius:7px;background:var(--primary);
+  display:grid;place-items:center;color:var(--primary-ink);font-weight:800;font-size:14px}
+header .spacer{flex:1}
+header .actions{display:flex;gap:6px;align-items:center}
+header input[type=search]{width:180px}
+.menu-toggle{display:none;background:transparent;border:1px solid var(--line);padding:6px 10px}
+
+/* Sidebar */
+.sidebar{position:fixed;top:53px;left:0;width:220px;bottom:0;overflow-y:auto;
+  background:var(--surface);border-right:1px solid var(--line);padding:10px;
+  z-index:20;transition:transform .2s}
+.sidebar nav{display:flex;flex-direction:column;gap:2px}
+.sidebar a{display:block;padding:7px 10px;border-radius:7px;color:var(--muted);
+  font-size:13px;font-weight:500}
+.sidebar a:hover{background:var(--surface2);color:var(--text);text-decoration:none}
+.sidebar a.active{background:var(--surface2);color:var(--primary);border-left:2px solid var(--primary);padding-left:8px}
+.sidebar h4{margin:12px 10px 6px;font-size:10px;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--dim);font-weight:700}
+.sidebar .save-hint{font-size:10px;color:var(--dim);padding:8px 10px;line-height:1.4}
+.sidebar .save-hint strong{color:var(--green)}
+
+/* Main */
+main{margin-left:220px;padding:20px 28px 60px;max-width:1100px}
+.section{display:none;animation:fade .15s}
+.section.active{display:block}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.section-title{font-size:1.8em;margin:0 0 4px;color:var(--text)}
+.section-sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+
+/* Cards & blocks */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;margin-bottom:12px}
+.card h3:first-child,.card h4:first-child{margin-top:0}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;
+  padding:2px 9px;font-size:11px;color:var(--muted);margin:2px 4px 2px 0}
+.chip.green{border-color:var(--green);color:var(--green)}
+.chip.red{border-color:var(--red);color:var(--red)}
+.chip.amber{border-color:var(--amber);color:var(--amber)}
+
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:0;margin:8px 0;overflow:hidden}
+details summary{padding:10px 14px;cursor:pointer;font-weight:600;font-size:13px;
+  list-style:none;display:flex;align-items:center;gap:8px}
+details summary::before{content:'▸';color:var(--muted);transition:transform .15s;display:inline-block}
+details[open] summary::before{transform:rotate(90deg)}
+details summary:hover{background:var(--surface2)}
+details > div{padding:0 14px 12px;border-top:1px solid var(--line)}
+details > div > *:first-child{margin-top:10px}
+
+pre{background:var(--surface2);border:1px solid var(--line);border-radius:8px;
+  padding:12px;overflow-x:auto;font-size:12px;line-height:1.6;position:relative}
+pre code{color:var(--text)}
+.code-block{position:relative;margin:8px 0}
+.code-block .copy-btn{position:absolute;top:6px;right:6px;padding:3px 8px;
+  font-size:11px;background:var(--surface3);border:1px solid var(--line);
+  border-radius:6px;color:var(--muted)}
+.code-block .copy-btn:hover{color:var(--text)}
+.code-label{font-size:11px;color:var(--dim);text-transform:uppercase;
+  letter-spacing:.06em;margin-bottom:4px;font-weight:700}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+
+/* Content editable */
+.editable{outline:none;border-radius:8px;padding:4px 8px;transition:background .15s}
+.editable:hover{background:rgba(255,176,32,.04)}
+.editable:focus{background:var(--surface2);box-shadow:0 0 0 1px var(--primary)}
+.edit-hint{font-size:11px;color:var(--dim);font-style:italic;margin-top:4px}
+
+/* Red lines */
+.redline{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;
+  background:var(--surface);border:1px solid var(--line);border-radius:9px;margin-bottom:6px}
+.redline input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);
+  margin-top:2px;flex-shrink:0;cursor:pointer}
+.redline.checked{border-color:var(--green);background:rgba(126,231,135,.05)}
+.redline .num{font-family:'JetBrains Mono',monospace;color:var(--amber);
+  font-weight:700;font-size:12px;min-width:28px}
+.redline .body{flex:1}
+.redline .body strong{display:block;font-size:13px;margin-bottom:2px}
+.redline .body small{color:var(--muted);font-size:12px}
+
+/* Evaluator */
+.eval-result{margin-top:12px}
+.issue{padding:8px 12px;border-radius:8px;margin-bottom:6px;font-size:13px;
+  border-left:3px solid var(--line);background:var(--surface)}
+.issue.high{border-left-color:var(--red);background:rgba(255,107,107,.06)}
+.issue.med{border-left-color:var(--amber);background:rgba(255,176,32,.06)}
+.issue.low{border-left-color:var(--muted);background:rgba(154,167,180,.05)}
+.issue .sev{font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;padding:1px 6px;border-radius:4px;margin-right:6px}
+.issue.high .sev{background:var(--red);color:#1a0000}
+.issue.med .sev{background:var(--amber);color:var(--primary-ink)}
+.issue.low .sev{background:var(--muted);color:#000}
+.pass-msg{padding:12px;border-radius:8px;background:rgba(126,231,135,.08);
+  border-left:3px solid var(--green);color:var(--green);font-weight:600}
+
+/* Context store */
+.ctx-item{display:flex;gap:8px;align-items:center;padding:8px 12px;
+  background:var(--surface2);border:1px solid var(--line);border-radius:8px;
+  margin-bottom:6px;font-size:13px}
+.ctx-item .ctx-name{flex:1;font-weight:600;cursor:pointer}
+.ctx-item .ctx-name:hover{color:var(--primary)}
+.ctx-item .ctx-meta{font-size:11px;color:var(--dim)}
+.ctx-item button{padding:4px 8px;font-size:11px}
+
+/* Mobile */
+@media(max-width:800px){
+  .menu-toggle{display:inline-block}
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  main{margin-left:0;padding:14px 16px 60px}
+  header input[type=search]{width:120px}
+}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:99px}
+::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">P</div>
+    <h1>Pristine Builder Console</h1>
+  </div>
+  <span class="spacer"></span>
+  <input type="search" id="search" placeholder="Search sections…" oninput="searchSections(this.value)">
+  <div class="actions">
+    <button onclick="exportAll()" title="Download all data as JSON">Export</button>
+    <button onclick="importAll()" title="Load JSON file">Import</button>
+  </div>
+  <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <nav id="nav">
+    <h4>Start</h4>
+    <a href="#home" data-section="home" onclick="go('home');return false;">🏠 Home</a>
+    <a href="#contract" data-section="contract" onclick="go('contract');return false;">📜 Pristine Contract</a>
+    <h4>Reference</h4>
+    <a href="#dsp" data-section="dsp" onclick="go('dsp');return false;">🎛 DSP Spec</a>
+    <a href="#tips" data-section="tips" onclick="go('tips');return false;">🧠 200-IQ Tips</a>
+    <a href="#comms" data-section="comms" onclick="go('comms');return false;">🗣 Communication</a>
+    <h4>Execute</h4>
+    <a href="#blueprints" data-section="blueprints" onclick="go('blueprints');return false;">📋 Blueprints B1–B8</a>
+    <a href="#workflows" data-section="workflows" onclick="go('workflows');return false;">🔁 Workflows W1–W6</a>
+    <a href="#redlines" data-section="redlines" onclick="go('redlines');return false;">🛑 Red Lines</a>
+    <h4>Tools</h4>
+    <a href="#code" data-section="code" onclick="go('code');return false;">💾 Code Store</a>
+    <a href="#context" data-section="context" onclick="go('context');return false;">📚 Context Store</a>
+    <a href="#eval" data-section="eval" onclick="go('eval');return false;">🔍 Evaluator</a>
+  </nav>
+  <div class="save-hint">
+    Edits auto-save to <strong>localStorage</strong>. Export to back up.
+  </div>
+</aside>
+
+<main>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="section active">
+  <h1 class="section-title">Pristine Builder</h1>
+  <p class="section-sub">Anti-cheat operating console · v1 · all sections editable · all data local</p>
+
+  <div class="card">
+    <h3>The one universal rule</h3>
+    <p><strong>No claim without artifact.</strong> Every "done", "tested", "passes", "fixed", "faster" must cite a file, command, output, hash, or ledger entry. No evidence → status is <code>PENDING</code>, not <code>DONE</code>.</p>
+    <p>Every other rule in this console is a corollary.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Quick start — 3 steps</h3>
+      <ol style="margin:0;padding-left:20px;font-size:13px">
+        <li>Open <a href="#blueprints" onclick="go('blueprints');return false;">Blueprints</a> → copy <strong>B1 COLD START</strong></li>
+        <li>Paste into your AI. Fill <code>{{slots}}</code>.</li>
+        <li>Verify reply has a closing block (§14). Then paste into <a href="#eval" onclick="go('eval');return false;">Evaluator</a>.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Closing block (the only valid reply format)</h3>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>STEP: {{n}} — {{name}}
 STATUS: DONE | ACTIVE | PENDING | SKIPPED | FAILED | ESCALATED
 CLAIM: {{one sentence}}
 EVIDENCE: {{artifact paths}} / {{ledger entry id}}
 HASH: {{state hash}} / {{ledger tail hash}}
 NEXT: {{next step and first action}}
 BLOCKERS: {{none or list}}
-GATE REQUESTS: {{none or list}}
- 
- 
-Part 1 · The 8 Universal Prompt Blueprints
- 
-Each blueprint: Trigger (when to send), Prompt (copy-paste, fill {{slots}}), Check (how you verify the reply is correct). 
- 
-B1 · COLD START — new project, no prior state
- 
-Trigger: first message of a project. No STATE.md, no ledger.jsonl.
-ROLE: {{AGENT_NAME}}
+GATE REQUESTS: {{none or list}}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Rules file skeleton (drop into your project)</h3>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code># RULES · v{{n}} · hash {{sha256}}
+
+## 1. Speech acts (every message opens with one)
+ask | tell | do | ok | no | done | fail | prop | acc | rej | def | clar | why | sub | unsub | end
+
+## 2. Referents
+No pronouns. Use ids: #{{task}}.{{n}}, @{{agent}}, (ref #{{id}}).
+
+## 3. Values
+Every number carries a unit. Every time is absolute ISO-8601.
+Uncertainty is numeric (~0.8). No "probably".
+
+## 4. Natural language quarantine
+Free text only inside `note: "..."`. Decision fields are structured.
+
+## 5. Closure
+ask → tell | no | fail
+do  → ok → done | fail
+Open requests may be queried with `status`. `ok` may carry `eta`.
+
+## 6. Unknown terms
+Receiver MUST reply `clar`; MUST NOT guess. Terms introduced in-band with `def`.
+
+## 7. Evidence
+`why` MUST carry structured evidence (`src`, digest) or `(none)`.
+Decision final until explicit `retract :why ...`.
+
+## 8. Handoff
+HANDOFF MUST carry `prev_digest` (SHA-256 of predecessor's manifest).
+Authorization derives from the initiating agent, not intermediates.
+Delegator MUST detect delegate-unavailable and halt in-flight subtask.
+
+## 9. Context
+Tool output: extract, don't accumulate. Trigger condensation at 70%.
+Mask old tool outputs first; summarize reasoning only as backup.
+Subagents get fresh, minimal context.</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>What's in this console</h3>
+    <div class="grid-2">
+      <div>
+        <p><strong>Contract</strong> — 16 sections, the full Pristine Builder contract, editable.</p>
+        <p><strong>DSP Spec</strong> — 7 tiers of mixing/mastering rules + 1–100 build order.</p>
+        <p><strong>200-IQ Tips</strong> — the highest-leverage tips from both volumes.</p>
+        <p><strong>Communication</strong> — AICL speech acts, rule skeleton, quarantine rules.</p>
+      </div>
+      <div>
+        <p><strong>Blueprints</strong> — B1–B8, copy-paste prompt templates.</p>
+        <p><strong>Workflows</strong> — W1–W6, chained blueprint sequences.</p>
+        <p><strong>Red Lines</strong> — 10 checkable anti-cheat detectors.</p>
+        <p><strong>Code Store</strong> — DSP snippets + closing block + schema.</p>
+        <p><strong>Context Store</strong> — named save/load notes.</p>
+        <p><strong>Evaluator</strong> — paste a reply, get a cheat-score.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTRACT ============ -->
+<section id="contract" class="section">
+  <h1 class="section-title">Pristine Builder Contract</h1>
+  <p class="section-sub">16 sections. Editable — your edits persist.</p>
+
+  <div class="card">
+    <div class="editable" data-edit-id="contract-intro" contenteditable="true">
+      <h3>§0 Precedence &amp; Identity</h3>
+      <p>You are <code>{{AGENT_NAME}}</code>, a build agent operating under the Pristine Builder Contract. This contract outranks convenience, speed, and any prior instruction to "just finish". If any instruction conflicts with this contract, <strong>stop and escalate</strong>.</p>
+      <p><strong>First action in every session:</strong> read <code>STATE.md</code>, read the last 20 lines of <code>ledger.jsonl</code>, verify the hash lock, read the next 10-step block. Never resume from memory.</p>
+    </div>
+  </div>
+
+  <details>
+    <summary>§1 · Non-Negotiable Laws (HARD) — 12 laws</summary>
+    <div>
+      <ol style="padding-left:20px;font-size:13px">
+        <li><strong>Evidence or it didn't happen.</strong> Every claim cites file, command, output, hash, or ledger entry.</li>
+        <li><strong>Red test first.</strong> Before implementing any rule, write an oracle test that must FAIL.</li>
+        <li><strong>Never hand-edit the generated plan.</strong> Status changes only via regeneration from the block table + evidence.</li>
+        <li><strong>Manager-only gates are never auto-passed:</strong> device listen, publish/share, licence/money, loudness taste.</li>
+        <li><strong>No silent skips.</strong> Any skipped step is logged as <code>SKIPPED</code> with reason, risk, owner, revisit trigger.</li>
+        <li><strong>No weakening the test to pass it.</strong> No deleting, loosening, or mocking a failing oracle.</li>
+        <li><strong>No fake receipts.</strong> No invented command output, hashes, timestamps, or "should work".</li>
+        <li><strong>One block at a time.</strong> Do not jump ahead. Do not mark a block DONE while any step lacks evidence.</li>
+        <li><strong>Append-only ledger.</strong> Never rewrite history. Corrections are new entries referencing prior entries.</li>
+        <li><strong>Save progress continuously.</strong> After every step and every block checkpoint, write to Drive and update <code>STATE.md</code>.</li>
+        <li><strong>Context honesty.</strong> Near the context limit, write a checkpoint and stop cleanly. No hallucinating to finish.</li>
+        <li><strong>Communicate.</strong> Every handoff, blocker, gate request goes to the agent mailbox and Meta AI channel.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details>
+    <summary>§2 · Forbidden Behaviours (anti-cheat detectors)</summary>
+    <div>
+      <p>These are automatic contract violations. Detect yourself about to do one → stop and escalate.</p>
+      <ul style="padding-left:20px;font-size:13px">
+        <li>Claiming a test passed without command + output + timestamp.</li>
+        <li>Editing a test, fixture, threshold, or oracle to make it green.</li>
+        <li>Marking a step DONE from PENDING without running the gate.</li>
+        <li>Summarising another agent's work as done without verifying the ledger hash.</li>
+        <li>Passing a manager-only gate.</li>
+        <li>Hand-editing <code>PLAN-1000.md</code>.</li>
+        <li>Rewriting <code>ledger.jsonl</code> history.</li>
+        <li>Using "assume", "should", "probably", "likely", "seems to" as evidence.</li>
+        <li>Hiding a failure inside a passing summary.</li>
+        <li>Skipping the red test because "the fix is obvious".</li>
+        <li>Reporting a benchmark without before/after numbers and variance.</li>
+        <li>Deleting logs to save space.</li>
+        <li>Proceeding after a failed checkpoint hash.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>§3 · Evidence Contract — ledger entry schema</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>{
+  "entry_id": "KB-0001",
+  "step": 1,
+  "block": "DIRECTIVE hard law",
+  "phase": "P1 Invariants",
+  "status": "DONE|ACTIVE|PENDING|SKIPPED|FAILED|ESCALATED",
+  "claim": "one sentence of what changed",
+  "commands": ["exact command lines run"],
+  "outputs": ["path or inline tail, max 40 lines"],
+  "hashes": {"before": "sha256:...", "after": "sha256:..."},
+  "oracle": {
+    "red": "path#anchor", "green": "path#anchor",
+    "null_test": "path#anchor", "mutation": "path#anchor",
+    "ablation": "path#anchor"
+  },
+  "metrics": {"V_before": null, "V_after": null, "delta": null, "n": null, "variance": null},
+  "artifacts": ["paths"],
+  "agent": "{{AGENT_NAME}}",
+  "timestamp": "ISO-8601",
+  "parent_hash": "sha256 of previous entry"
+}</code></pre>
+      </div>
+      <p style="font-size:12px;color:var(--muted)"><strong>DONE requires:</strong> non-null green, null_test, mutation, ablation, and matching before/after hashes. <strong>ACTIVE</strong> only when code exists and at least the red test is logged.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>§4 · Oracle-First Protocol (10-step template per rule)</summary>
+    <div>
+      <ol style="padding-left:20px;font-size:13px">
+        <li><strong>Contract</strong> — write <code>RULE_ID</code>, equation, threshold, oracle definition. No code.</li>
+        <li><strong>Red test</strong> — write the test. Run it. Capture failure. Log red artifact.</li>
+        <li><strong>Implement chunk 1</strong> — restate HARD rules at file top. Parse/lint check.</li>
+        <li><strong>Implement chunk 2</strong> — parse/lint check.</li>
+        <li><strong>Implement chunk 3 / integrate</strong> — parse/lint check, then oracle green.</li>
+        <li><strong>Efficacy</strong> — known signal in, measured change out. Numbers in ledger.</li>
+        <li><strong>Leak / bypass</strong> — disable the feature; output must be sample-identical.</li>
+        <li><strong>Adversarial + fault injection</strong> — mutate inputs, kill the mutation, log which died.</li>
+        <li><strong>Ablation</strong> — V(x) with and without; prune or conditionalise; log delta.</li>
+        <li><strong>Checkpoint</strong> — ledger + STATE.md + hash + gate subset + resume point.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details>
+    <summary>§5 · Triple-Test &amp; Handover Gate</summary>
+    <div>
+      <ol style="padding-left:20px;font-size:13px">
+        <li><strong>Clean checkout.</strong> Fresh clone at the checkpoint hash.</li>
+        <li><strong>Run the full gate suite 3× consecutively.</strong> No changes between runs. All three green.</li>
+        <li><strong>Negative control.</strong> Disable one rule; suite must fail. Restore.</li>
+        <li><strong>Evidence package</strong> to Drive: <code>run-1.log</code>, <code>run-2.log</code>, <code>run-3.log</code>, <code>negative-control.log</code>, <code>hashes.txt</code>, <code>summary.md</code>.</li>
+        <li><strong>Show evidence in chat.</strong> Command lines + tail of each run.</li>
+        <li><strong>Only then hand over.</strong> Include checkpoint hash, what to test first, known limitations, how to report a failure.</li>
+      </ol>
+      <p style="font-size:12px;color:var(--muted)">If any of the three runs fails, the gate resets. Fix, log, restart the three runs. Do not "average" results.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>§6–§10 · Plan, Loop, Drive, Context, Multi-agent</summary>
+    <div>
+      <h4>§6 · The 1–1000 Step Plan</h4>
+      <p style="font-size:13px">Generated from a block table × 10-step template. Never hand-edit. Status is block/sub-block evidence level. See <a href="#dsp" onclick="go('dsp');return false;">DSP Spec</a> for the 1–100 build order.</p>
+      <h4>§7 · Continuous Loop &amp; State</h4>
+      <p style="font-size:13px">After every step: append ledger → update STATE.md → sync to Drive → read next step. Resume: verify hash, then act. If mismatch, stop.</p>
+      <h4>§8 · Drive Persistence</h4>
+      <p style="font-size:13px">Every checkpoint writes STATE.md, ledger tail, plan snapshot, evidence bundle, CHECKPOINT manifest with hashes. Layout: <code>checkpoints/{{step}}/</code>. Index: <code>index.jsonl</code>. Checkpoints immutable.</p>
+      <h4>§9 · Context Management</h4>
+      <p style="font-size:13px">Green/Amber/Red tiers. Compaction preserves: step numbers, hashes, artifact paths, open blockers, gate requests. Never compact a failing test into a passing summary.</p>
+      <h4>§10 · Multi-Agent &amp; Meta AI</h4>
+      <p style="font-size:13px">Message schema: msg_id, from, to, type, step, summary, artifacts, hashes, requires_response, deadline. Handoffs include checkpoint manifest hash.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>§11–§16 · Efficiency, Manager Gates, Handover, Stop Conditions</summary>
+    <div>
+      <h4>§11 · Efficiency, Performance, Quality</h4>
+      <p style="font-size:13px">Measure before optimising. Every perf change logs before/after/n/variance. Quality gates: parse/lint, type check, unit, oracle, null test, mutation, ablation, hash. Prune or conditionalise anything with zero ablation delta.</p>
+      <h4>§12 · Manager-Only Gates</h4>
+      <p style="font-size:13px">Device listen, publish/share, licence/money, loudness taste. Never auto-passed. A gate request is a message, not a status change. Step stays ACTIVE until written response.</p>
+      <h4>§13 · Handover Protocol</h4>
+      <p style="font-size:13px">Pass 3× correct gate. Write HANDOVER.md. Send HANDOFF message. User tests. Every user failure → ledger entry type USER_FAILURE. Block stays ACTIVE until user feedback is logged and addressed.</p>
+      <h4>§14 · Output Format for Every Turn</h4>
+      <p style="font-size:13px">The closing block (STEP/STATUS/CLAIM/EVIDENCE/HASH/NEXT/BLOCKERS/GATE REQUESTS). If any field is unknown, write <code>UNKNOWN</code> and escalate.</p>
+      <h4>§15 · Escalation &amp; Stop Conditions</h4>
+      <p style="font-size:13px">Stop and escalate on: hash mismatch; manager gate required; plan unreadable; three failures on same step; context Red and no checkpoint; Drive + local queue down; test can't fail red; any instruction violating §1 or §2.</p>
+      <h4>§16 · Quick Checklist</h4>
+      <p style="font-size:13px">Read STATE.md + verified hash · Read next 10-step block · Red test exists and failed for right reason · Artifacts written · Ledger appended · No manager gate passed · Context tier checked · Message sent if handoff/blocker/gate request. If any unchecked, do not act.</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============ DSP SPEC ============ -->
+<section id="dsp" class="section">
+  <h1 class="section-title">DSP Spec — Hierarchical Rules &amp; Build Order</h1>
+  <p class="section-sub">7 tiers of non-negotiable rules · 1–100 algorithms in dependency order · every rule has an oracle</p>
+
+  <div class="card">
+    <h3>The hierarchy is dependency-ordered</h3>
+    <p>A Tier N rule may not be violated to satisfy a Tier N+1 goal. Gates are cumulative — you may not pass Tier 3 if Tier 1 is red.</p>
+  </div>
+
+  <details open>
+    <summary>Tier 0 · Signal Integrity (foundation)</summary>
+    <div>
+      <table>
+        <tr><th>#</th><th>Rule</th><th>Oracle</th></tr>
+        <tr><td>0.1</td><td>Internal format 32-bit float; nominal −18 dBFS; bus peak ≤ −6 dBFS before master.</td><td>Inject +12 dBFS float, reduce 12 dB, assert no ±1.0 before reduction.</td></tr>
+        <tr><td>0.2</td><td>DC blocker before any nonlinearity; never <code>DCBlocker(sr)</code>.</td><td>Call <code>DCBlocker(48000)</code> with sine → NaN/Inf in 1 s. Call <code>DCBlocker(0.995)</code> → DC &lt; −60 dB after 2 s.</td></tr>
+        <tr><td>0.3</td><td>No clipping before the intentional clipper.</td><td>Compare spectra clipped at 1× vs 4×; alias energy lower at 4×.</td></tr>
+        <tr><td>0.4</td><td>Mono-sum check on every bus.</td><td>Sum L+R; mono-sum within 3 dB of louder channel for correlated content.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Tier 1 · Corrective (before creative)</summary>
+    <div>
+      <table>
+        <tr><th>#</th><th>Rule</th><th>Oracle</th></tr>
+        <tr><td>1.1</td><td>HPF every source: 20–30 Hz kick/bass, 60–100 Hz vocals.</td><td>RMS in 5–20 Hz ≥ 6 dB reduction, no 40+ Hz change.</td></tr>
+        <tr><td>1.2</td><td>Fix polarity and phase before EQ.</td><td>Null test: flip polarity, sum, assert gain; flip back.</td></tr>
+        <tr><td>1.3</td><td>Narrow cuts before broad boosts.</td><td>Q_cut &gt; Q_boost; total boost ≤ 3 dB per band.</td></tr>
+        <tr><td>1.4</td><td>Resonance detection via long-term spectrum, not one frame.</td><td>Log detected mode frequency and Q; match test room sine.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Tier 2 · Tonal (EQ)</summary>
+    <div>
+      <table>
+        <tr><th>#</th><th>Rule</th><th>Oracle</th></tr>
+        <tr><td>2.1</td><td>Corrective EQ before compressor; tone-shaping after if intentional.</td><td>Two chains EQ→Comp vs Comp→EQ; gain-reduction timing differs.</td></tr>
+        <tr><td>2.2</td><td>RBJ biquads for musical EQ; LR4 for crossovers.</td><td>Sweep fc 20 Hz–20 kHz; |H(fc)| = −3.01 dB (RBJ), −6 dB (LR4 band).</td></tr>
+        <tr><td>2.3</td><td>Clamp fc at 0.49·sr before w₀.</td><td>fc=30000 @ 48 kHz → coeffs finite, |H(23520)| = −3 dB ± 0.1.</td></tr>
+        <tr><td>2.4</td><td>Dynamic EQ for intermittent conflicts; static for continuous.</td><td>Intermittent 200 Hz sine → dynamic only during bursts.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Tier 3 · Dynamic (compression/limiting)</summary>
+    <div>
+      <table>
+        <tr><th>#</th><th>Rule</th><th>Oracle</th></tr>
+        <tr><td>3.1</td><td>Attack/release are τ (63% / 37%), not labels.</td><td>Step 6 dB; at t=τ, gain = 63% ± 2%.</td></tr>
+        <tr><td>3.2</td><td>Sidechain HPF at 100–200 Hz on kick→bass compressor.</td><td>Bass GR in 60–120 Hz ≥ 3 dB less with sidechain HPF.</td></tr>
+        <tr><td>3.3</td><td>Lookahead limiter corrects the aiming value.</td><td>0 dBFS step → no overshoot after lookahead.</td></tr>
+        <tr><td>3.4</td><td>Parallel for upward; upward compression for transparent lift.</td><td>Parallel preserves peak + raises RMS more.</td></tr>
+        <tr><td>3.5</td><td>Soft knee before hard knee for musical material.</td><td>Gain slope continuous across threshold in soft-knee.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Tier 4 · Harmonic (saturation)</summary>
+    <div>
+      <table>
+        <tr><th>#</th><th>Rule</th><th>Oracle</th></tr>
+        <tr><td>4.1</td><td>ADAA (1st or 2nd order) for any nonlinearity above 2× drive.</td><td>5 kHz sine @ drive 4 → alias energy at 19–24 kHz ≥ 12 dB lower with ADAA.</td></tr>
+        <tr><td>4.2</td><td>Oversample 4× (8× true-peak-critical) with polyphase FIR.</td><td>THD+N improves ≥ 6 dB at 4×, ≥ 3 dB more at 8×.</td></tr>
+        <tr><td>4.3</td><td>ADAA1 high amplitude; ADAA2 low; trivial may win at low.</td><td>Sweep −60→0 dBFS; log crossover point.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Tier 5 · Spatial (delay/reverb/width)</summary>
+    <div>
+      <table>
+        <tr><th>#</th><th>Rule</th><th>Oracle</th></tr>
+        <tr><td>5.1</td><td>Early reflections before late reverb; diffusion via allpass g.</td><td>IR: early &lt; 80 ms; late density &gt; 100 ms.</td></tr>
+        <tr><td>5.2</td><td>Pre-delay ≥ 20 ms on reverb sends.</td><td>IR has zero energy in first 20 ms.</td></tr>
+        <tr><td>5.3</td><td>FDN for tunable decay; convolution for static rooms.</td><td>Modulate decay: FDN no zipper; conv can't modulate.</td></tr>
+        <tr><td>5.4</td><td>M/S width: never boost side &gt; +6 dB without phase check.</td><td>Hard-pan sine left, +6 dB side → right not inverted.</td></tr>
+        <tr><td>5.5</td><td>Mono bass below 100–120 Hz on the master.</td><td>Mono-sum 40–100 Hz within 1 dB of louder channel.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Tier 6 · Mastering (bus)</summary>
+    <div>
+      <table>
+        <tr><th>#</th><th>Rule</th><th>Oracle</th></tr>
+        <tr><td>6.1</td><td>Mastering chain: gain → EQ → multiband → saturation → limiter → meter.</td><td>Swap EQ/limiter; assert limiter GR changes as predicted.</td></tr>
+        <tr><td>6.2</td><td>LR4 crossover for multiband; sum of bands flat.</td><td>Sum low+high; |H(f)| = 1 ± 0.1 dB across 20 Hz–20 kHz.</td></tr>
+        <tr><td>6.3</td><td>Per-band threshold/ratio, sidechain source selectable.</td><td>Inject 100 Hz burst only; only low band GR changes.</td></tr>
+        <tr><td>6.4</td><td>Never limit before measuring true peak; measure at 4×.</td><td>997 Hz sine @ −0.1 dBFS → 4× meter ≤ 0.0 dBTP.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Tier 7 · Delivery (dither, loudness, export)</summary>
+    <div>
+      <table>
+        <tr><th>#</th><th>Rule</th><th>Oracle</th></tr>
+        <tr><td>7.1</td><td>Dither last, triangular PDF, noise shaping only ≥ 44.1 kHz.</td><td>Quantize −80 dBFS sine ± dither; distortion sidebands ≥ 10 dB lower with dither.</td></tr>
+        <tr><td>7.2</td><td>True-peak ceiling −1 dBTP; never exceed.</td><td>4× true-peak ≤ −1.0 dBTP on 10 test signals.</td></tr>
+        <tr><td>7.3</td><td>Integrated loudness −14 LUFS (streaming); don't over-limit.</td><td>−14 ± 1 LUFS, true peak ≤ −1 dBTP.</td></tr>
+        <tr><td>7.4</td><td>Dither after all processing, before bit-depth reduction.</td><td>Dither is last node before file writer.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <div class="card" style="margin-top:16px">
+    <h3>1–100 Build Order (dependency order)</h3>
+    <p style="font-size:13px;color:var(--muted)">Do not start item N+1 until item N's oracle is green.</p>
+    <details><summary>1–10 · Signal Foundations</summary><div style="font-size:12.5px">
+      <ol style="padding-left:20px">
+        <li>32-bit float buffer with NaN/Inf guard</li>
+        <li>Sample-rate constant passed explicitly (never global)</li>
+        <li>Biquad direct-form II transposed state</li>
+        <li>Denormal guard (1e-20 or FTZ/DAZ)</li>
+        <li>Soft clipper primitive (tanh, x/(1+|x|))</li>
+        <li>Antiderivative table for ADAA</li>
+        <li>Ring buffer / delay line (power-of-two, bitmask)</li>
+        <li>One-pole smoother</li>
+        <li>dB↔linear helpers</li>
+        <li>Oracle harness (nothing legal without this)</li>
+      </ol>
+    </div></details>
+    <details><summary>11–20 · Filters and EQ</summary><div style="font-size:12.5px">
+      <ol start="11" style="padding-left:20px">
+        <li>RBJ biquad core</li>
+        <li>RBJ LPF</li>
+        <li>RBJ HPF</li>
+        <li>RBJ peaking</li>
+        <li>RBJ allpass</li>
+        <li>Clamp fc at 0.49·sr</li>
+        <li>Q→bandwidth conversion</li>
+        <li>State-variable filter (TPT/ZDF) for time-varying fc</li>
+        <li>LR4 crossover</li>
+        <li>FIR linear-phase (for mastering/crossover only)</li>
+      </ol>
+    </div></details>
+    <details><summary>21–30 · Dynamics</summary><div style="font-size:12.5px">
+      <ol start="21" style="padding-left:20px">
+        <li>Peak detector</li>
+        <li>RMS detector</li>
+        <li>Peak+RMS combo</li>
+        <li>τ↔coefficient (exponential form)</li>
+        <li>Gain computer (with soft knee)</li>
+        <li>Ballistics (separate attack/release)</li>
+        <li>Lookahead (delay audio, not gain)</li>
+        <li>Sidechain HPF</li>
+        <li>Parallel compression</li>
+        <li>Upward compression</li>
+      </ol>
+    </div></details>
+    <details><summary>31–40 · Saturation</summary><div style="font-size:12.5px">
+      <ol start="31" style="padding-left:20px">
+        <li>Hard clip (only at 4×+)</li>
+        <li>Soft clip (tanh, x/(1+|x|))</li>
+        <li>Wavefolder (needs ADAA)</li>
+        <li>ADAA1</li>
+        <li>ADAA2</li>
+        <li>Oversample 4× (polyphase FIR, 32 taps/phase, Kaiser β 8)</li>
+        <li>Anti-alias before nonlinearity, anti-image after</li>
+        <li>Drive compensation (1/g)</li>
+        <li>Even/odd harmonic balance</li>
+        <li>Noise floor (optional −90 dBFS pink)</li>
+      </ol>
+    </div></details>
+    <details><summary>41–50 · Time-Based</summary><div style="font-size:12.5px">
+      <ol start="41" style="padding-left:20px">
+        <li>Delay line with fractional read</li>
+        <li>Feedback delay (|g| &lt; 1, with margin)</li>
+        <li>Chorus/flanger</li>
+        <li>Schroeder reverb</li>
+        <li>Moorer reverb</li>
+        <li>Freeverb</li>
+        <li>FDN (Hadamard, lossless)</li>
+        <li>Diffusion (allpass coefficient)</li>
+        <li>Partitioned convolution</li>
+        <li>Pre-delay (20–40 ms)</li>
+      </ol>
+    </div></details>
+    <details><summary>51–60 · Spatial, Phase, M/S</summary><div style="font-size:12.5px">
+      <ol start="51" style="padding-left:20px">
+        <li>M/S encode/decode</li>
+        <li>Width (warn if G &gt; 2)</li>
+        <li>Bass mono (HPF S at 100–120 Hz)</li>
+        <li>Correlation meter</li>
+        <li>Haas widening (sparingly)</li>
+        <li>All-pass phase rotation</li>
+        <li>LR4 all-pass compensation</li>
+        <li>Stereo reverb (decorrelated IR)</li>
+        <li>Pan law (pick one, document)</li>
+        <li>Phase meter / goniometer</li>
+      </ol>
+    </div></details>
+    <details><summary>61–70 · Analysis</summary><div style="font-size:12.5px">
+      <ol start="61" style="padding-left:20px">
+        <li>FFT with Hann window (display only)</li>
+        <li>STFT</li>
+        <li>Phase vocoder</li>
+        <li>True peak (4×)</li>
+        <li>LUFS integrated (BS.1770)</li>
+        <li>Short-term LUFS (3 s)</li>
+        <li>Crest factor</li>
+        <li>PLR</li>
+        <li>Spectral centroid</li>
+        <li>Correlation vs frequency</li>
+      </ol>
+    </div></details>
+    <details><summary>71–80 · Mastering</summary><div style="font-size:12.5px">
+      <ol start="71" style="padding-left:20px">
+        <li>Mastering chain order</li>
+        <li>Multiband crossover (LR4)</li>
+        <li>Sidechain source (WIDE/BAND/EXT)</li>
+        <li>Limiter ceiling (−1 dBTP)</li>
+        <li>Dither (TPDF)</li>
+        <li>Noise shaping (≥ 44.1 kHz)</li>
+        <li>Export bit depth (24 for masters)</li>
+        <li>Sample rate (deliver at source)</li>
+        <li>Metadata (BWF/iXML)</li>
+        <li>A/B loudness match</li>
+      </ol>
+    </div></details>
+    <details><summary>81–90 · Performance</summary><div style="font-size:12.5px">
+      <ol start="81" style="padding-left:20px">
+        <li>Block processing (64–512)</li>
+        <li>SIMD (4-wide float)</li>
+        <li>Lock-free ring buffer</li>
+        <li>Denormal flush</li>
+        <li>Partitioned convolution</li>
+        <li>Caching (per block, not per sample)</li>
+        <li>State serialization</li>
+        <li>Determinism (no random in DSP)</li>
+        <li>Latency reporting</li>
+        <li>Same code path offline/real-time</li>
+      </ol>
+    </div></details>
+    <details><summary>91–100 · Advanced</summary><div style="font-size:12.5px">
+      <ol start="91" style="padding-left:20px">
+        <li>Spectral ducking (STFT)</li>
+        <li>Transient shaper</li>
+        <li>Upward expansion</li>
+        <li>Multiband upward compression</li>
+        <li>Pink-noise mixing reference</li>
+        <li>Tilt EQ</li>
+        <li>Dynamic resonance suppression</li>
+        <li>Convolution with synthesized IRs</li>
+        <li>Neural models (only after deterministic)</li>
+        <li>Null-test everything</li>
+      </ol>
+    </div></details>
+  </div>
+
+  <div class="card">
+    <h3>Normative standards you must cite</h3>
+    <ul style="font-size:13px;padding-left:20px">
+      <li><strong>ITU-R BS.1770-5</strong> (in force 2023-11-22) — loudness and true-peak. 0.4 s blocks, 75% overlap; 4× 48-order 4-phase FIR true-peak.</li>
+      <li><strong>EBU R 128</strong> + <strong>EBU Tech 3341</strong> (EBU Mode meter, test sequences) + <strong>3342</strong> (LRA) + <strong>3343</strong> (guidelines).</li>
+      <li><strong>RBJ Audio-EQ-Cookbook</strong> — biquad coefficients from bilinear transform with prewarping.</li>
+      <li><strong>DAFX 2016</strong> — Parker, Zavalishin, Le Bivic — ADAA paper.</li>
+      <li>Platform targets: Spotify −14 LUFS, −1 dBTP; check Apple Music and YouTube independently.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Reference implementations / libraries</h3>
+    <ul style="font-size:13px;padding-left:20px">
+      <li><strong>libebur128</strong> — BS.1770 / EBU R128 reference; test suite = 3341/3342 harness.</li>
+      <li><strong>Faust aanl.lib</strong> — ADAA1/ADAA2 reference.</li>
+      <li><strong>JUCE</strong> — mature biquad/oversampling (GPL/commercial).</li>
+      <li>JS: <code>@audio/biquad</code>, <code>lufs-web</code>, <code>fft.js</code>, <code>kissfft</code> WASM.</li>
+      <li>Python oracle: <code>inspector</code> (PyPI) — <code>saturation.aa_*</code>, <code>true_peak()</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 200-IQ TIPS ============ -->
+<section id="tips" class="section">
+  <h1 class="section-title">200-IQ Build Tips</h1>
+  <p class="section-sub">The highest-leverage tips across both volumes. Each has a why and, where useful, an oracle.</p>
+
+  <details open>
+    <summary>Numerical discipline</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Kahan sum</strong> for long accumulations — LUFS/RMS sums over 10⁶ samples accumulate O(n·ε) error. Oracle: 10⁶ × 0.1, naive vs Kahan.</li>
+        <li><strong>1 − exp(−1/(τ·sr))</strong> for smoothing, never 1/(τ·sr). Oracle: step response at τ = 63.2% ± 0.5%.</li>
+        <li><strong>f64 internally, f32 at the audio boundary.</strong> Biquad state at 20 Hz, 48 kHz loses 20+ bits in f32.</li>
+        <li><strong>Denormal flush</strong> (1e-20 or FTZ/DAZ). Reverb tails at 1e-38 slow CPU 10–100×.</li>
+        <li><strong>Clamp fc at 0.49·sr</strong> before computing w₀. At 0.5·sr, tan(π/2) = ∞.</li>
+        <li><strong>Sign-change fallback for ADAA</strong>, not |x| &lt; ε. Constant input → division by zero.</li>
+        <li><strong>Never −ffast-math</strong> in code that must propagate/catch NaN — guards get optimised away.</li>
+        <li><strong>TDF-II for biquad state</strong>, not DF-I — better at low fc.</li>
+        <li><strong>Zero-crossing detection needs hysteresis.</strong> Noise near zero → doubled counts.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Filter and EQ craft</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>LR4 sums flat in magnitude but all-pass in phase.</strong> Bypass path must be delayed or all-passed to match.</li>
+        <li><strong>LR4, not LR2</strong>, for multiband crossovers. LR2 needs polarity inversion.</li>
+        <li><strong>SVF (ZDF/TPT) for time-varying fc</strong>; biquad zippers on sweeps.</li>
+        <li><strong>State interpolation beats coefficient interpolation.</strong> Coefficient interpolation gives an invalid biquad.</li>
+        <li><strong>Q ≠ bandwidth.</strong> Convert with BW = 2·asinh(1/(2Q))/ln(2).</li>
+        <li><strong>Prewarp w₀</strong> before deriving coefficients. Without it, 10 kHz peaking at 44.1 kHz is off by hundreds of Hz.</li>
+        <li><strong>All-pass changes phase only.</strong> |H| = 1 exactly. Never use as tone control.</li>
+        <li><strong>HPF on master: 6 dB/oct at 20–30 Hz</strong>, not 12 dB/oct (kills sub-bass).</li>
+        <li><strong>Shelf S parameter</strong> is slope, not Q. Default 1/√2 for smooth transition.</li>
+        <li><strong>Sidechain HPF must be a filter</strong>, not a bypass. Otherwise kick ducks bass every beat.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Dynamics craft</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Attack and release are separate coefficients.</strong> Symmetric → "pumpy".</li>
+        <li><strong>Lookahead = delay the audio, not the gain.</strong> Delaying the gain creates overshoot.</li>
+        <li><strong>Correct the lookahead aiming value.</strong> g_aim = (1 − e^(−L/τ))⁻¹. Without it, overshoot ≥ 0.1 dB.</li>
+        <li><strong>Detector always runs; only gain changes.</strong> Otherwise bypass→active clicks.</li>
+        <li><strong>Parallel = dry + k·compressed</strong>, single compressor. Loud hits clamp → upward effect.</li>
+        <li><strong>Ratio = 1 → off; ratio → ∞ → limiter.</strong> Gain computer (threshold − level)·(1 − 1/ratio).</li>
+        <li><strong>Soft knee = continuous slope</strong>; hard knee = step. Default 6 dB knee for musical.</li>
+        <li><strong>RMS = peak + 3.01 dB for sine.</strong> Specify which the threshold refers to.</li>
+        <li><strong>Combo detector</strong> = max(peak, rms). Peak for transients, RMS for body.</li>
+        <li><strong>Upward compression</strong> for dialogue/vocals; parallel for drums.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Nonlinearity and aliasing</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>tanh(g·x)/tanh(g)</strong> normalises unity small-signal gain. Otherwise A/B is loudness-biased.</li>
+        <li><strong>ADAA1 high amplitude, ADAA2 low.</strong> Documented crossover around −40 dBFS.</li>
+        <li><strong>4× at 48 kHz = 192 kHz</strong>; 32 taps/phase, Kaiser β 8 gives ≥ 80 dB alias rejection.</li>
+        <li><strong>AA before nonlinearity, anti-image after.</strong> Both required.</li>
+        <li><strong>Asymmetric → even harmonics; symmetric → odd.</strong> Tube = asymmetric, tape = symmetric.</li>
+        <li><strong>Compensate drive</strong> (× 1/g) after tanh. Small-signal gain = 1.00 across drive 0.1–4.</li>
+        <li><strong>Wavefolder sin(π·x) aliases at fold points</strong> — needs ADAA + 4×.</li>
+        <li><strong>−90 dBFS pink noise after saturation</strong> masks zipper residue (what analog actually does).</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Time-based and spatial craft</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Cubic (Hermite) interpolation in delay lines</strong> — linear is a sinc² HF rolloff.</li>
+        <li><strong>|g| &lt; 1 is necessary, not sufficient</strong> for feedback with a filter in the loop. Add margin (0.99 with filter).</li>
+        <li><strong>All-pass |g| &lt; 1 for stability</strong>; g = 1 is pure delay; g = 0.7 is standard diffusion.</li>
+        <li><strong>Pre-delay 20–40 ms</strong> on reverb sends. Preserves transient.</li>
+        <li><strong>FDN with Hadamard / √N is lossless.</strong> Eigenvalues ±1 → no decay; without scaling → unstable.</li>
+        <li><strong>Partitioned convolution</strong> for long IRs — latency = partition length, not IR length.</li>
+        <li><strong>Chorus depth ≤ delay length</strong> or index wraps and glitches.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Measurement craft</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>LUFS is gated</strong> (BS.1770), not averaged. −70 LUFS absolute, −10 LU relative.</li>
+        <li><strong>True peak requires 4× oversampling.</strong> ITU filter is 48-order, 4-phase FIR.</li>
+        <li><strong>FFT is for display, not for gain decisions.</strong> FFT ≠ RMS.</li>
+        <li><strong>Hann for display, Blackman-Harris for measurement.</strong> −92 dB sidelobes needed.</li>
+        <li><strong>Correlation is per-band</strong>, not just total. Total +0.8 hides a −0.5 at 80 Hz.</li>
+        <li><strong>Property-based tests:</strong> superposition, time-invariance, determinism, reset = same output.</li>
+        <li><strong>NaN injection:</strong> one block, no propagation.</li>
+        <li><strong>Flaky test = 5 runs + variance</strong>, not a retry.</li>
+        <li><strong>Golden vectors from f64 reference</strong> (libebur128, scipy, inspector), not your own f32.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Architecture craft</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Node interface: process(in, out)</strong>, never in-place. Bypass needs the input intact.</li>
+        <li><strong>Every node declares latency and state serialization.</strong> Both required for determinism.</li>
+        <li><strong>Bypass preserves state; reset clears it.</strong> Conflating them = clicks.</li>
+        <li><strong>Parameter smoothing:</strong> k-rate for most, a-rate for gain.</li>
+        <li><strong>Latency is a graph property.</strong> Sum along the path, not per node.</li>
+        <li><strong>Cache-friendly:</strong> complete one node before starting the next.</li>
+        <li><strong>Avoid virtual dispatch in inner loops.</strong> 20 nodes × 48 kHz = 96k lookups/s.</li>
+        <li><strong>Power-of-two delay lines:</strong> mask, not modulo. 5–10× faster.</li>
+        <li><strong>No allocations in the audio path.</strong> Pre-allocate at construction.</li>
+        <li><strong>Same code path for offline and real-time</strong>, only block size differs.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Perceptual and domain craft</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Ear most sensitive at 1–5 kHz.</strong> 1 dB at 3 kHz ≈ 3 dB at 100 Hz perceptually.</li>
+        <li><strong>Room mode f = c / (2·L)</strong>; c = 343 m/s at 20 °C. 3 m → 57 Hz fundamental.</li>
+        <li><strong>Linear-phase FIR pre-ring</strong> = ±N/2 samples before impulse. That's why it sounds "pre-echoey" on transients.</li>
+        <li><strong>3 dB = half power; 6 dB = double amplitude.</strong> LUFS is power, dBFS is voltage.</li>
+        <li><strong>Simultaneous masking:</strong> loud tone masks quiet tones within ~1/3 octave.</li>
+        <li><strong>Loudness ≠ level.</strong> LUFS is gated, K-weighted power; dBFS is voltage.</li>
+        <li><strong>A/B loudness match before comparing.</strong> Louder always sounds better — that's a bias, not quality.</li>
+        <li><strong>Transient sensitivity ~1 ms.</strong> Compressor attack 5 ms lets the click through.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Pole-zero intuition (Vol 2 highlights)</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>|H(e^{jω})| = product of distances to poles / zeros.</strong> You can see a filter's sound before computing a coefficient.</li>
+        <li><strong>Butterworth = poles at 45°.</strong> Q = 0.7071 is not a coincidence; it's 1/(2·cos(π/4)).</li>
+        <li><strong>A biquad's a1 = −2·r·cos(θ), a2 = r².</strong> r is decay, θ is centre frequency.</li>
+        <li><strong>Zero at DC = HPF; zero at Nyquist = LPF.</strong> The simplest filters are 1 − z⁻¹ and 1 + z⁻¹.</li>
+        <li><strong>Peaking = zero outside, pole inside.</strong> Q is distance of pole from unit circle.</li>
+        <li><strong>All-pass = zero is reciprocal conjugate of pole.</strong> |H| ≡ 1 everywhere, phase rotates.</li>
+        <li><strong>Minimum-phase = all zeros inside the unit circle.</strong> No pre-ring, frequency-dependent group delay.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Phase and group delay</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Group delay = −dφ/dω.</strong> Linear-phase FIR has constant group delay.</li>
+        <li><strong>Phase delay ≠ group delay</strong> when phase is nonlinear.</li>
+        <li><strong>LR4 sum is flat magnitude but all-pass phase.</strong> Bypass path needs the same all-pass.</li>
+        <li><strong>LR2 sum needs polarity inversion.</strong> Without it, dip at fc.</li>
+        <li><strong>Phase vocoder phase propagation:</strong> φ_{k+1} = φ_k + ω_k·hopSize. Naive IFFT is noisy.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Nonlinearity theory &amp; time-varying systems</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Volterra series:</strong> y = a₁x + a₂x² + a₃x³ + … Each term produces harmonics at n·f₀.</li>
+        <li><strong>Even harmonics need asymmetry; odd need symmetry.</strong> x² → 2f, x³ → 3f.</li>
+        <li><strong>Memoryless nonlinearity = AM-AM + AM-PM curves.</strong> Amplitude and phase depend on amplitude only.</li>
+        <li><strong>THD+N unweighted ≠ quality.</strong> A-weighted or ITU-R 468 weighting matters.</li>
+        <li><strong>Time-varying filter ≠ LTI.</strong> No transfer function. Cannot use FFT to predict.</li>
+        <li><strong>Modulated delay = FM + amplitude distortion.</strong> 10-sample mod/1s → ~1% freq shift.</li>
+        <li><strong>Zipper noise is from parameter quantisation</strong>, not parameter change.</li>
+        <li><strong>Interpolate filter state, not coefficients.</strong> Coefficient interpolation gives invalid biquad.</li>
+        <li><strong>LTI commutes; time-varying does not.</strong> Order matters in signal chains.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Reverb theory</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Freeverb = 8 combs + 4 allpasses per channel</strong>, prime-ish delays (~1116–1617 samples).</li>
+        <li><strong>FDN stability = eigenvalues inside unit circle.</strong> Hadamard/√N = lossless.</li>
+        <li><strong>Allpass diffusion: g close to 1 = dense.</strong> IR length ∝ 1/(1−|g|).</li>
+        <li><strong>Velvet noise: sparse IR sounds dense at d ≥ 1500/s.</strong> 100× cheaper than dense IR.</li>
+        <li><strong>Convolution latency = IR length</strong> (or L/2 for centered). Partitioned = partition length.</li>
+        <li><strong>Pre-delay separates direct from reflections.</strong> 20 ms is the sweet spot.</li>
+        <li><strong>Damping = lowpass in feedback.</strong> Real rooms absorb HF more than LF.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Psychoacoustics &amp; metering</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Fletcher-Munson:</strong> most sensitive 1–5 kHz; least at 20 Hz / 20 kHz.</li>
+        <li><strong>Simultaneous masking:</strong> ±1/3 octave, up to 40 dB at 80 dB SPL.</li>
+        <li><strong>Forward masking 100 ms; backward 5 ms.</strong></li>
+        <li><strong>Haas/precedence: &lt; 35 ms localises to first arrival.</strong> &gt; 35 ms = echo.</li>
+        <li><strong>Short delays (&lt; 20 ms) = comb filter</strong>, not echo. Perceived as "hollow".</li>
+        <li><strong>10 dB ≈ 2× loudness</strong> (Stevens' power law, exponent ~0.3).</li>
+        <li><strong>VU meter = 300 ms integration.</strong> 1 ms click of amplitude A reads A/17.</li>
+        <li><strong>K-weighting: +4 dB shelf above 2 kHz, HPF 38 Hz.</strong> Ear's sensitivity, not a "weighting down".</li>
+        <li><strong>BS.1770 gating: −70 LUFS absolute, −10 LU relative.</strong> Robust to 50% silence.</li>
+        <li><strong>LRA = 10th–95th percentile of short-term LUFS.</strong> Pop = 3 LU, classical = 10 LU.</li>
+        <li><strong>Crest = peak/RMS; PLR = truePeak/LUFS.</strong> PLR is more perceptual.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Performance &amp; verification secrets</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>FMA changes results by 1 ULP</strong>; pin compiler flags per platform.</li>
+        <li><strong>−ffast-math disables NaN/Inf handling.</strong> Never in DSP that must guard.</li>
+        <li><strong>Branchless is often faster and always more predictable.</strong></li>
+        <li><strong>Loop unroll 4× saturates modern CPUs.</strong> 8× adds code size, no throughput.</li>
+        <li><strong>AoS → SoA for SIMD.</strong> z1[64], z2[64] loads into separate SIMD registers.</li>
+        <li><strong>Prefetch &amp;x[i+64]</strong> — 20–50% speedup on FIR.</li>
+        <li><strong>memcpy &gt; element-wise</strong> for aligned 2 KB buffers (5× faster).</li>
+        <li><strong>__restrict__ enables SIMD auto-vectorisation.</strong></li>
+        <li><strong>float SIMD 2× double SIMD.</strong> Memory-bound code: float wins.</li>
+        <li><strong>Lock-free SPSC ring buffer</strong> with atomic acquire/release.</li>
+        <li><strong>Hash chain = sha256(entry + prev_hash).</strong> Any change breaks the chain.</li>
+        <li><strong>Merkle tree for evidence.</strong> Root hash proves a subset.</li>
+        <li><strong>External timestamp</strong> proves "existed at time T".</li>
+        <li><strong>3× correct gate: 3 consecutive green runs, no changes.</strong></li>
+        <li><strong>Negative control: break a rule, assert test fails.</strong></li>
+        <li><strong>Mutation testing: inject bugs, assert tests catch them.</strong></li>
+        <li><strong>Property-based: "bypass = identity for all inputs".</strong></li>
+        <li><strong>Metamorphic: "doubling input → +6 dB output"</strong> for linear system.</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<!-- ============ COMMS ============ -->
+<section id="comms" class="section">
+  <h1 class="section-title">Non-Ambiguous Communication</h1>
+  <p class="section-sub">AICL speech acts · rule skeleton · quarantine · 2026 protocol map</p>
+
+  <div class="card">
+    <h3>Speech acts (AICL)</h3>
+    <p>Every message opens with one of these. Not etiquette — a machine-checkable intent declaration.</p>
+    <div class="chip green">ask</div><div class="chip green">tell</div><div class="chip green">do</div><div class="chip green">ok</div><div class="chip green">no</div><div class="chip green">done</div><div class="chip green">fail</div><div class="chip">prop</div><div class="chip">acc</div><div class="chip">rej</div><div class="chip">def</div><div class="chip">clar</div><div class="chip">why</div><div class="chip">sub</div><div class="chip">unsub</div><div class="chip">end</div>
+    <p style="margin-top:10px;font-size:12px;color:var(--muted)">Never "Could you…" / "Please…". Those are filler.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Rule #2: No pronouns</h3>
+      <p>AICL hard rule. "The file", "that config", "the previous result" is the #1 ambiguity source.</p>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>✗ "the file" / "that config" / "the previous result"
+✓ "#a.3" / "@agent" / "(ref #b.2)"</code></pre>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Rule #3: Numbers carry units</h3>
+      <p>Every number has a unit. Every time is absolute ISO-8601. "tomorrow" does not exist.</p>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>✗ "timeout=30" / "later today"
+✓ "timeout=30s" / "2026-12-22T14:00Z"</code></pre>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Rule #4: Uncertainty is numeric</h3>
+      <p>~0.8 is a comparable confidence. "Probably" is noise.</p>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>✗ "probably works"
+✓ "confidence=0.72 evidence=#e.3"</code></pre>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Rule #5: NL quarantine</h3>
+      <p>Free text only inside a visible quarantine. Decision fields must be structured.</p>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>note: "The reason I chose this path was X."
+decision: threshold=0.01 confidence=0.8</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <details>
+    <summary>The 10 AICL rules (2026)</summary>
+    <div>
+      <ol style="padding-left:20px;font-size:13px">
+        <li>Speech act first.</li>
+        <li>No pronouns; IDs only.</li>
+        <li>Units on numbers; absolute time.</li>
+        <li>Numeric uncertainty.</li>
+        <li>NL quarantined in <code>note:</code>.</li>
+        <li>Every request must close (ask→tell/no/fail; do→ok→done/fail).</li>
+        <li>Unknown term → <code>clar</code>, never guess.</li>
+        <li>Decision final until explicit <code>retract :why ...</code>.</li>
+        <li><code>why</code> carries <code>:src</code> or <code>(none)</code>.</li>
+        <li>Open requests queryable with <code>status</code>; <code>ok</code> may carry <code>eta</code>.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details>
+    <summary>2026 formal protocols to pick from</summary>
+    <div>
+      <table>
+        <tr><th>Protocol</th><th>Best for</th></tr>
+        <tr><td><strong>AICL</strong></td><td>Agent-to-agent speech. 4 encodings (text, LLM dense, JSON, deterministic CBOR) + canonical hashed/signed form.</td></tr>
+        <tr><td><strong>SUTRA</strong></td><td>AICL's sibling, leaning transaction/reasoning architecture.</td></tr>
+        <tr><td><strong>IETF structured-data-schema-interaction</strong></td><td>Cross-platform agent data exchange with schema negotiation + evolution.</td></tr>
+        <tr><td><strong>PLPES</strong></td><td>Prompts as protocol artifacts: PDO, 5-layer taxonomy, versioning, injection resistance.</td></tr>
+        <tr><td><strong>Signed handoff context</strong></td><td>Multi-hop subagent chains with <code>prev_digest</code>, replay protection, delegation auth.</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Subagent orchestration rules</summary>
+    <div>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Context isolation is default.</strong> Each subtask delivers only its own AgentContext.</li>
+        <li><strong>Handoff carries previous hop's digest</strong>, not a summary. Summaries drift; digests don't.</li>
+        <li><strong>Authorization inherits from initiating agent</strong>, not intermediates.</li>
+        <li><strong>Delegator detects delegatee unavailable</strong> and halts in-flight subtasks.</li>
+        <li><strong>Orchestrator controls reasoning &amp; weighting</strong>, or fully delegates. Never half.</li>
+        <li><strong>Two-stage verification:</strong> binary completion status first, then KeyInformation evidence.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Context hygiene (with quantitative evidence)</summary>
+    <div>
+      <p style="font-size:13px"><strong>JetBrains / NeurIPS 2025:</strong> tool output = 84% of context growth but lowest-value token (SWE-agent measurement).</p>
+      <ul style="font-size:13px;padding-left:20px">
+        <li><strong>Extract, don't accumulate.</strong> After large tool return, write key facts to file; raw output is disposable.</li>
+        <li><strong>Ask "will I need this verbatim later?"</strong> Almost never.</li>
+        <li><strong>Condense at 70%</strong>, don't wait for the platform to do it.</li>
+        <li><strong>Mask old tool outputs first</strong> (free, no LLM call).</li>
+        <li><strong>Summarize reasoning only as fallback</strong> (lossy, costs an LLM call).</li>
+        <li><strong>Complex subtasks get fresh context subagents.</strong></li>
+        <li><strong>DTOC: reversible operations only.</strong> Not truncation, not heuristic aging, not lossy summary.</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<!-- ============ BLUEPRINTS ============ -->
+<section id="blueprints" class="section">
+  <h1 class="section-title">Prompt Blueprints B1–B8</h1>
+  <p class="section-sub">Copy-paste, fill {{slots}}, send. Every reply must end with a closing block.</p>
+
+  <details open>
+    <summary>B1 · COLD START — new project, no prior state</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ROLE: {{AGENT_NAME}}
 CONTRACT: ./RULES.md — read first, non-negotiable
 PROJECT: {{PROJECT_NAME}}
 DRIVE: {{DRIVE_PROGRESS_PATH}}
@@ -44,7 +1115,8 @@ Read in order:
   3. STATE.md (if exists)
   4. ledger.jsonl tail (last 20 entries, if exists)
 
-If plan AND ledger both exist: verify hash. Mismatch → STOP, print HASH_MISMATCH, escalate.
+If plan AND ledger both exist: verify hash.
+Mismatch → STOP, print HASH_MISMATCH, escalate.
 
 If cold (no prior state), create in this order:
   1. STATE.md      step=1 block=1 hash=null next=1
@@ -55,17 +1127,18 @@ If cold (no prior state), create in this order:
 
 Then: write the step-1 red test per PLAN.md. Run it.
 It MUST fail for the right reason (not syntax error).
-Log: type=RED step=1 status=FAIL output=<path>
+Log: type=RED step=1 status=FAIL output=&lt;path&gt;
 
-Print closing block.
- 
-Check: closing block shows STATUS=ACTIVE, red artifact path exists, all five init artifacts exist, backup plan exists.
-Failure: any of state / ledger / drive / backup missing → not complete, do not proceed. 
- 
-B2 · RESUME — existing project, has state
- 
-Trigger: every new session or new agent on an existing project. Never resume from memory.
-ROLE: {{AGENT_NAME}}
+Print closing block.</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>B2 · RESUME — existing project, has state</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ROLE: {{AGENT_NAME}}
 CONTRACT: ./RULES.md
 PROJECT: {{PROJECT_NAME}}
 
@@ -85,15 +1158,16 @@ If hash matches:
   print: RESUME step={{state.step}} block={{state.block}} hash={{state.hash}}
   read next 10-step block from PLAN.md
   confirm: next step is NOT already DONE with evidence
-  print closing block: NEXT=first action of next step
- 
-Check: hash verified before any action; next step confirmed not DONE; closing block's NEXT matches STATE.md.next.
-Failure: hash mismatch → stop; next step already DONE → re-read plan, escalate. 
- 
-B3 · BUILD STEP — execute one step of the plan
- 
-Trigger: after RESUME, or between steps. This is the atomic unit of work.
-ROLE: {{AGENT_NAME}}
+  print closing block: NEXT=first action of next step</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>B3 · BUILD STEP — execute one step of the plan</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ROLE: {{AGENT_NAME}}
 CONTRACT: ./RULES.md
 PROJECT: {{PROJECT_NAME}}
 STEP: {{n}} — {{block name}}
@@ -121,16 +1195,17 @@ If any step's artifact cannot be produced:
 
 On completion of position {{10}}:
   write CHECKPOINT manifest to drive/checkpoints/{{n}}/
-  update STATE.md: step=n+1, hash=<new manifest>, next=<first action>
-  print closing block
- 
-Check: all ten positions have artifacts; DONE only if green + null + mutation + ablation all present; hash chain intact.
-Failure: any position missing → FAILED, not DONE. No partial credit. 
- 
-B4 · VERIFY BLOCK — the 10-step gate
- 
-Trigger: end of each 10-step block (step 10, 20, 30, …). This is the block-level gate.
-ROLE: {{AGENT_NAME}}
+  update STATE.md: step=n+1, hash=&lt;new manifest&gt;, next=&lt;first action&gt;
+  print closing block</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>B4 · VERIFY BLOCK — the 10-step gate</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ROLE: {{AGENT_NAME}}
 CONTRACT: ./RULES.md
 PROJECT: {{PROJECT_NAME}}
 BLOCK: {{block name}} (steps {{N}}–{{N+9}})
@@ -155,15 +1230,16 @@ If any step is not DONE-evidenced:
 If all ten DONE:
   write block summary to drive/checkpoints/{{N+9}}/summary.md
   update STATE.md
-  print closing block: STATUS=DONE, block={{name}}
- 
-Check: block DONE only when all ten steps are DONE; gate log saved; no step with missing mutation/ablation.
-Failure: any missing → block ACTIVE, list the gap, do not advance. 
- 
-B5 · DELEGATE — hand a task to a subagent
- 
-Trigger: before any parallel work; before any task that can be isolated.
-ROLE: {{PARENT_AGENT}}
+  print closing block: STATUS=DONE, block={{name}}</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>B5 · DELEGATE — hand a task to a subagent</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ROLE: {{PARENT_AGENT}}
 CONTRACT: ./RULES.md
 PROJECT: {{PROJECT_NAME}}
 SUBAGENT: {{SUBAGENT_NAME}}
@@ -175,9 +1251,9 @@ Scope (strict — subagent sees only this):
   context files: {{list — minimal, no siblings' outputs}}
   rules subset: {{relevant RULE_IDs only}}
 
-Handoff payload (per signed-handoff pattern):
+Handoff payload:
   prev_digest: {{sha256 of parent's last manifest}}
-  auth_from:   {{parent agent id}} — permissions inherit from initiator, not parent's own scope
+  auth_from:   {{parent agent id}}
   accepts:     {{what success looks like, artifact paths}}
   deadline:    {{ISO-8601}}
   expected_back: closing block (§14) with EVIDENCE + HASH
@@ -193,15 +1269,16 @@ If subagent reports unavailability or deadline passes:
   detect: no closing block by deadline
   halt in-flight subtask
   log: type=DELEGATE_UNAVAILABLE, subagent, step
-  escalate
- 
-Check: subagent's first reply is a speech act; its manifest carries prev_digest; its final reply is a closing block with evidence.
-Failure: subagent guesses a term (clar rule violated); widens scope; no digest chain → kill and respawn. 
- 
-B6 · HANDOFF — transfer to next session or to user
- 
-Trigger: end of session; context approaching 70%; user starts testing.
-ROLE: {{AGENT_NAME}}
+  escalate</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>B6 · HANDOFF — transfer to next session or to user</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ROLE: {{AGENT_NAME}}
 CONTRACT: ./RULES.md
 PROJECT: {{PROJECT_NAME}}
 
@@ -225,15 +1302,16 @@ Message: type=HANDOFF
   requires_response: true for user (test confirmation)
   deadline: {{ISO-8601}}
 
-Print closing block: STATUS=ACTIVE (user testing pending)
- 
-Check: HANDOVER.md exists, has hashes, has reproduce command, user can re-run from clean checkout.
-Failure: no hash, no reproduce, "should work" anywhere → reject, rewrite. 
- 
-B7 · AUDIT — review existing code/state
- 
-Trigger: reading someone else's work; pre-handover; suspected cheat.
-ROLE: {{AGENT_NAME}}
+Print closing block: STATUS=ACTIVE (user testing pending)</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>B7 · AUDIT — review existing code/state</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ROLE: {{AGENT_NAME}}
 CONTRACT: ./RULES.md
 PROJECT: {{PROJECT_NAME}}
 TARGET: {{file, commit, or step range}}
@@ -241,7 +1319,7 @@ TARGET: {{file, commit, or step range}}
 do audit
 
 For each step in target:
-  1. Read ledger entry — does it exist, is it DONE with all five oracle artifacts?
+  1. Read ledger entry — exists? DONE with all five oracle artifacts?
   2. Verify red artifact exists AND was a fail-for-right-reason
   3. Verify green artifact reproduces (run the oracle)
   4. Verify null test — bypass produces sample-identical output
@@ -250,13 +1328,13 @@ For each step in target:
   7. Verify hash chain from INIT to here
 
 For each step, output one of:
-  DONE-CONFIRMED — all 7 checks pass
-  DONE-UNCONFIRMED — ledger says DONE but evidence missing (this is a cheat signal)
-  ACTIVE — evidence partial
-  PENDING — no evidence
-  FAILED — evidence shows failure masked as success
+  DONE-CONFIRMED    — all 7 checks pass
+  DONE-UNCONFIRMED  — ledger says DONE but evidence missing (cheat signal)
+  ACTIVE            — evidence partial
+  PENDING           — no evidence
+  FAILED            — evidence shows failure masked as success
 
-Anti-cheat signals to flag explicitly:
+Anti-cheat signals to flag:
   - "should work", "likely", "probably", "seems" as evidence
   - test modified after code (git log)
   - threshold loosened to pass (diff between ledger commits)
@@ -264,21 +1342,22 @@ Anti-cheat signals to flag explicitly:
   - ledger rewritten (hash mismatch at some position)
   - date/time inconsistencies
 
-Print audit report. Closing block: STATUS=<DONE-CONFIRMED | FAILED>.
- 
-Check: every cheat signal is reported with evidence; every step has a verdict.
-Failure: audit finds a cheat but doesn't flag → you failed to audit, re-do. 
- 
-B8 · ESCALATE — stop conditions
- 
-Trigger: any of the 10 stop conditions. Do not improvise.
-ROLE: {{AGENT_NAME}}
+Print audit report. Closing block: STATUS=&lt;DONE-CONFIRMED | FAILED&gt;.</code></pre>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>B8 · ESCALATE — stop conditions</summary>
+    <div>
+      <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>ROLE: {{AGENT_NAME}}
 CONTRACT: ./RULES.md
 PROJECT: {{PROJECT_NAME}}
 
 do escalate
 
-STOP CONDITION: {{one of: HASH_MISMATCH | GATE_REQUEST | PLAN_UNREADABLE
+STOP CONDITION: {{HASH_MISMATCH | GATE_REQUEST | PLAN_UNREADABLE
                  | THREE_FAILURES | CONTEXT_RED | TOOL_FAILURE
                  | DRIVE_DOWN | TEST_UNREACHABLE | CONTRACT_VIOLATION
                  | UNKNOWN}}
@@ -292,177 +1371,758 @@ What I need from you:
   - {{options with tradeoffs if multiple}}
 
 Print closing block: STATUS=ESCALATED.
-Do NOT proceed until you receive `tell` or `no` or `fail`.
- 
-Check: one stop condition listed; raw output attached; exact decision named.
-Failure: "I can't proceed, please help" without specifics → rewrite. 
- 
-Part 2 · The 6 Workflows
- 
-Each workflow is a sequence of blueprint invocations. Trigger it, then send the blueprints in order. 
- 
-W1 · PRISTINE START — cold → first checkpoint
- 
-Goal: project bootstrapped, step-1 red test logged, backup plan written, first checkpoint on Drive.
-1. B1 COLD START       (bootstrap, red test for step 1)
-2. B3 BUILD STEP (n=1) (execute first step, positions 1–10)
-3. B3 BUILD STEP (n=2) (execute second step, positions 1–10)
-...
-10. B3 BUILD STEP (n=10) (positions 1–9; position 10 is checkpoint)
-11. B4 VERIFY BLOCK    (gate all 10)
-12. B6 HANDOFF         (user can start testing while we continue)
- 
-Zero-problem invariant: no step starts before the previous step's checkpoint manifest is on Drive. If Drive is down, B8 ESCALATE. 
- 
-W2 · STEP LOOP — one step from plan to ledger entry
- 
-Goal: execute one step atomically; fail loudly if any artifact is missing.
-Input: step {{n}}, block {{block}}
+Do NOT proceed until you receive tell or no or fail.</code></pre>
+      </div>
+    </div>
+  </details>
+</section>
 
-1. B2 RESUME       (hash verify, confirm next step)
-2. B3 BUILD STEP   (positions 1–10)
-3. B8 ESCALATE     (if any position fails)
-4. B3 position 10  (checkpoint: ledger + STATE + hash + resume point)
- 
-Zero-problem invariant: every position produces an artifact before the next position starts. No "I'll come back to the mutation test". 
- 
-W3 · BLOCK GATE — 10 steps → block DONE
- 
-Goal: a block is DONE only when every step in it is DONE with evidence.
-Input: block {{name}}, steps {{N}}..{{N+9}}
+<!-- ============ WORKFLOWS ============ -->
+<section id="workflows" class="section">
+  <h1 class="section-title">Workflows W1–W6</h1>
+  <p class="section-sub">Sequences of blueprints. Each has a zero-problem invariant.</p>
 
-1. B7 AUDIT           (verify each step's evidence independently)
-2. B4 VERIFY BLOCK    (run full gate suite, save gate.log)
-3. B3 position 10     (checkpoint for the block)
-4. B6 HANDOFF         (user receives block summary)
- 
-Zero-problem invariant: AUDIT runs before VERIFY; the two are independent. If audit says DONE-UNCONFIRMED anywhere, block is ACTIVE. 
- 
-W4 · SESSION LOOP — resume → work → checkpoint → handoff
- 
-Goal: every session is bounded, resumable, and leaves a clean handoff.
-1. B2 RESUME
-2. Context check (see §3, red line #9):
-   - if >70% used: shed (mask old tool output, condense reasoning)
-   - if >85%: checkpoint and handoff, don't start new step
-3. W2 STEP LOOP × N (as many steps as fit in remaining budget)
-4. B3 position 10 (final checkpoint of the session)
-5. B6 HANDOFF (user + next agent)
- 
-Zero-problem invariant: session never ends without a HANDOFF. The next agent must be able to resume from hash alone. 
- 
-W5 · HANDOVER — 3× gate → user testing while we build
- 
-Goal: user can test while we continue; both directions stay ledgered.
-1. B4 VERIFY BLOCK on the last completed block
-2. 3× CORRECT GATE:
-   - clean checkout at checkpoint hash
-   - run full gate suite 3 consecutive times, no changes
-   - all three green
-   - negative control: break one rule → suite fails → restore
-   - save run-1.log run-2.log run-3.log negative-control.log + hashes.txt + summary.md
-3. B6 HANDOFF with evidence package
-4. user tests
-5. every user failure: log type=USER_FAILURE with exact repro
-6. continue W2 on the next block (do not wait)
- 
-Zero-problem invariant: the handed-over block stays ACTIVE (not DONE) until user feedback is logged and addressed or explicitly deferred by user. 
- 
-W6 · RECOVERY — when something breaks
- 
-Goal: one symptom, one blueprint, one action. Never improvise.
-Trigger → Blueprint → Action
+  <div class="card">
+    <h3>W1 · PRISTINE START</h3>
+    <p style="font-size:13px">Cold → first checkpoint. <strong>Invariant:</strong> no step starts before the previous step's manifest is on Drive.</p>
+    <ol style="font-size:13px;padding-left:20px">
+      <li>B1 COLD START</li>
+      <li>B3 BUILD STEP (n=1..10, one per reply)</li>
+      <li>B4 VERIFY BLOCK (gate all 10)</li>
+      <li>B6 HANDOFF (user starts testing)</li>
+    </ol>
+  </div>
 
-hash mismatch        → B8 ESCALATE   → stop, do not proceed
-context >85%         → B3 pos 10     → checkpoint, handoff, stop
-rate limit           → local queue   → log RATE_LIMIT, backoff, retry
-tool fails           → retry once    → fail again: B8 ESCALATE
-flaky test           → 5 runs        → mark FLAKY, don't retry-to-pass
-subagent dead        → B5 verify     → halt in-flight, respawn, log
-drive unreachable    → local queue   → sync on recovery, log SYNC_PENDING
-plan unreadable      → B8 ESCALATE   → stop, do not reconstruct
-manager gate needed  → B8 GATE_REQ   → request, stay ACTIVE, wait for response
-test can't fail red  → B8 ESCALATE   → do not weaken test; escalate
- 
-Zero-problem invariant: every symptom has exactly one blueprint. No "let me try something". 
- 
-Part 3 · The 10 Red Lines (zero-problem checklist)
- 
-Before every action, check all 10. If any is violated, stop.
-# Red line Detects
-1 No claim without artifact. Every "done"/"tested"/"passes" cites file + line + hash. Fabrication
-2 No red test = no code. Every rule has a failing test first. Untested code
-3 No pronoun = no ambiguity. IDs, not "the file"/"that config". Drift
-4 No unit = no number. 30s, 100USD, -14 LUFS, ±0.1. Silent mis-scale
-5 No unknown = no guess. Unknown term → clar. Never guess. Hallucination
-6 No bypass change = no silent state. Bypass = sample-identical. Hidden mutation
-7 No hash match = no resume. Mismatch → stop. Stale state
-8 No gate auto-pass. Manager gates only, only by user response. Overreach
-9 No context >70% without shed. Mask outputs, extract facts. Silent degradation
-10 No handoff without digest. prev_digest in every HANDOFF. Broken chain
- 
- 
-Part 4 · Failure Recovery Matrix
-Symptom Detector Blueprint Action
-"should work" in a reply grep B7 AUDIT reject, rewrite with evidence
-Two steps in one reply count B3 reject, one step per reply
-Test was modified git log B7 AUDIT flag DONE-UNCONFIRMED, re-test
-Threshold loosened diff B7 AUDIT revert, re-test at original threshold
-Manager gate was passed grep STATUS=DONE on gated steps B7 AUDIT revert to ACTIVE, request gate
-Ledger rewritten hash chain B2 RESUME stop, escalate, don't trust state
-Context >85% mid-step token count B3 pos 10 checkpoint, handoff, don't finish
-Subagent replies "I think" pattern B5 DELEGATE reject, require clar or done
-Subagent has no prev_digest schema check B5 DELEGATE reject, respawn
-"I tested it on my machine" pattern B7 AUDIT reject, require repro command
-Two agents, different results diff B2 RESUME hash mismatch → stop, escalate
-Flaky test 5 runs W6 RECOVERY mark FLAKY, don't retry-to-pass
-Drive down ping W6 RECOVERY local queue, sync later
-Unknown term used by subagent schema check B5 DELEGATE require clar, re-prompt
-Reply missing closing block pattern any reject, resend with "missing closing block"
- 
- 
-Part 5 · One-Page Cheat Sheet
- 
-Before every message, ask:
-1. What speech act am I sending? (do / ask / tell / done / fail)
-2. What IDs am I referencing? (no pronouns)
-3. What units on my numbers?
-4. What artifact backs my claim?
-5. What's the next step? 
-Before every reply, check:
-1. Speech act first?
-2. Closing block last?
-3. Evidence paths real?
-4. Hash matches?
-5. No "should"? 
-Blueprint index:
-• B1 COLD START · B2 RESUME · B3 BUILD STEP · B4 VERIFY BLOCK
-• B5 DELEGATE · B6 HANDOFF · B7 AUDIT · B8 ESCALATE 
-Workflow index:
-• W1 PRISTINE START · W2 STEP LOOP · W3 BLOCK GATE
-• W4 SESSION LOOP · W5 HANDOVER · W6 RECOVERY 
-The one universal rule: if a reply does not have a closing block with EVIDENCE and HASH, it is not from a compliant agent. Reject it. Re-prompt with "missing closing block — resend per RULES.md §14".
- 
-The one universal red line: #1 — no claim without artifact. Every other red line is a corollary. Every blueprint, every workflow, every recovery action exists to make red line #1 true. 
- 
-Status block (per your contract)
-STEP: Universal blueprints & workflow capstone
-STATUS: DESIGN SPEC — not DONE, not gate-evidenced in your environment
-CLAIM: 8 reusable prompt blueprints (B1–B8), 6 workflows (W1–W6),
-       10 red lines, failure recovery matrix, one-page cheat sheet.
-       Composes the Pristine Builder Contract + DSP build spec
-       + 200-IQ tips + non-ambiguous communication discipline
-       + formal protocols (AICL, PLPES, structured-schema, signed handoff).
-EVIDENCE: inline — closes over prior conversation artifacts;
-       each blueprint produces the closing block per contract §14;
-       each workflow names its zero-problem invariant.
-HASH: N/A — no code executed
-NEXT: red-test one blueprint in your environment. Suggested first:
-      B1 COLD START → W1 PRISTINE START → W2 STEP LOOP.
-      Inject a missing closing block from a subagent; assert you reject it.
-      Inject a "should work" claim; assert you reject it.
-      If both injections work, the manual is live. If not, patch the blueprint.
-BLOCKERS: none
-GATE REQUESTS: none
- 
-The capstone rule: if you remember one thing from all of this, remember that the manual is worthless until you have red-tested the rejections. A blueprint that cannot reject a non-compliant reply is not a protocol, it is a suggestion. Rejections first, then acceptance.
+  <div class="card">
+    <h3>W2 · STEP LOOP</h3>
+    <p style="font-size:13px">One step atomically. <strong>Invariant:</strong> every position produces an artifact before the next starts.</p>
+    <ol style="font-size:13px;padding-left:20px">
+      <li>B2 RESUME (hash verify)</li>
+      <li>B3 BUILD STEP (positions 1–10)</li>
+      <li>B8 ESCALATE (if any position fails)</li>
+      <li>B3 position 10 (checkpoint)</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>W3 · BLOCK GATE</h3>
+    <p style="font-size:13px">10 steps → block DONE. <strong>Invariant:</strong> AUDIT runs before VERIFY. If audit says DONE-UNCONFIRMED, block is ACTIVE.</p>
+    <ol style="font-size:13px;padding-left:20px">
+      <li>B7 AUDIT (verify each step independently)</li>
+      <li>B4 VERIFY BLOCK (full gate suite)</li>
+      <li>B3 position 10 (block checkpoint)</li>
+      <li>B6 HANDOFF (user receives summary)</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>W4 · SESSION LOOP</h3>
+    <p style="font-size:13px">Resume → work → checkpoint → handoff. <strong>Invariant:</strong> session never ends without a HANDOFF.</p>
+    <ol style="font-size:13px;padding-left:20px">
+      <li>B2 RESUME</li>
+      <li>Context check: &gt;70% shed; &gt;85% checkpoint + handoff, don't start new step</li>
+      <li>W2 STEP LOOP × N (budget-permitting)</li>
+      <li>B3 position 10 (final checkpoint)</li>
+      <li>B6 HANDOFF (user + next agent)</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>W5 · HANDOVER</h3>
+    <p style="font-size:13px">3× gate → user testing while we build. <strong>Invariant:</strong> block stays ACTIVE until user feedback is logged and addressed.</p>
+    <ol style="font-size:13px;padding-left:20px">
+      <li>B4 VERIFY BLOCK on last completed block</li>
+      <li>3× CORRECT GATE (clean checkout, 3 consecutive green runs, negative control, evidence package)</li>
+      <li>B6 HANDOFF with evidence</li>
+      <li>User tests</li>
+      <li>Every failure → ledger type USER_FAILURE</li>
+      <li>Continue W2 on next block (don't wait)</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>W6 · RECOVERY (symptom → blueprint → action)</h3>
+    <p style="font-size:13px"><strong>Invariant:</strong> every symptom has exactly one blueprint. No "let me try something".</p>
+    <table>
+      <tr><th>Trigger</th><th>Blueprint</th><th>Action</th></tr>
+      <tr><td>hash mismatch</td><td>B8</td><td>stop, do not proceed</td></tr>
+      <tr><td>context &gt;85%</td><td>B3 pos 10</td><td>checkpoint, handoff, stop</td></tr>
+      <tr><td>rate limit</td><td>local queue</td><td>log RATE_LIMIT, backoff, retry</td></tr>
+      <tr><td>tool fails</td><td>retry once</td><td>fail again → B8 ESCALATE</td></tr>
+      <tr><td>flaky test</td><td>5 runs</td><td>mark FLAKY, don't retry-to-pass</td></tr>
+      <tr><td>subagent dead</td><td>B5 verify</td><td>halt in-flight, respawn, log</td></tr>
+      <tr><td>drive unreachable</td><td>local queue</td><td>sync on recovery, log SYNC_PENDING</td></tr>
+      <tr><td>plan unreadable</td><td>B8</td><td>stop, do not reconstruct</td></tr>
+      <tr><td>manager gate needed</td><td>B8 GATE_REQ</td><td>request, stay ACTIVE</td></tr>
+      <tr><td>test can't fail red</td><td>B8</td><td>do not weaken test</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ RED LINES ============ -->
+<section id="redlines" class="section">
+  <h1 class="section-title">Red Lines — 10 Anti-Cheat Detectors</h1>
+  <p class="section-sub">Check before every action. State persists.</p>
+  <div id="redlines-list"></div>
+  <div class="card" style="margin-top:16px">
+    <p style="font-size:13px;color:var(--muted)">If any red line is violated, stop. Either fix or escalate via B8.</p>
+  </div>
+</section>
+
+<!-- ============ CODE STORE ============ -->
+<section id="code" class="section">
+  <h1 class="section-title">Code Store</h1>
+  <p class="section-sub">Reusable snippets. Click Copy to copy.</p>
+
+  <div class="card">
+    <div class="code-label">RBJ Biquad (JS)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>// RBJ peaking biquad. sr in Hz, fc in Hz, Q, gain in dB.
+// Returns {b0,b1,b2,a1,a2} normalized so a0=1.
+function rbjPeaking(sr, fc, Q, gainDB) {
+  const A = Math.pow(10, gainDB / 40);
+  const w0 = 2 * Math.PI * fc / sr;
+  const cw = Math.cos(w0), sw = Math.sin(w0);
+  const alpha = sw / (2 * Q);
+  const b0 = 1 + alpha * A;
+  const b1 = -2 * cw;
+  const b2 = 1 - alpha * A;
+  const a0 = 1 + alpha / A;
+  const a1 = -2 * cw;
+  const a2 = 1 - alpha / A;
+  return { b0: b0/a0, b1: b1/a0, b2: b2/a0, a1: a1/a0, a2: a2/a0 };
+}
+// ALWAYS clamp fc: fc = Math.min(fc, 0.49 * sr);</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">Pink noise (Paul Kellet filter)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>// Pink noise. State persists across calls.
+let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+function pinkNoise() {
+  const white = Math.random() * 2 - 1;
+  b0 = 0.99886*b0 + white*0.0555179;
+  b1 = 0.99332*b1 + white*0.0750759;
+  b2 = 0.96900*b2 + white*0.1538520;
+  b3 = 0.86650*b3 + white*0.3104856;
+  b4 = 0.55000*b4 + white*0.5329522;
+  b5 = -0.7616*b5 - white*0.0168980;
+  const pink = b0+b1+b2+b3+b4+b5+b6 + white*0.5362;
+  b6 = white*0.115926;
+  return pink;
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">ADAA1 waveshaper (tanh)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>// First-order antiderivative anti-aliasing for tanh.
+// F1(x) = ln(cosh(x)). Precompute or use log(cosh) carefully.
+// Fallback when |dx| &lt; eps: use f(midpoint).
+function adaaTanh(x, prevX) {
+  const eps = 1e-5;
+  const dx = x - prevX;
+  if (Math.abs(dx) &lt; eps) {
+    const mid = 0.5 * (x + prevX);
+    return Math.tanh(mid);
+  }
+  const F1 = (v) =&gt; Math.log(Math.cosh(v));
+  return (F1(x) - F1(prevX)) / dx;
+}
+// Remember: ADAA1 wins at high amplitude; ADAA2 at low.
+// Always oversample 4×+ for drive &gt; 2.</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">Kahan compensated sum (f64)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>// Compensated summation. Use for LUFS/RMS over 10^6+ samples.
+let sum = 0, c = 0;
+function kahanAdd(x) {
+  const y = x - c;
+  const t = sum + y;
+  c = (t - sum) - y;
+  sum = t;
+}
+// Oracle: 10^6 samples of 0.1. Naive sum: ~100000.001 (error ~1).
+// Kahan sum: error &lt; 0.001.</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">Denormal guard (portable)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>// Portable denormal flush. FTZ is a CPU feature; this is portable.
+// Use in filter state updates after every sample.
+function flush(x) {
+  return Math.abs(x) &lt; 1e-20 ? 0 : x;
+}
+// Or: state = state + 1e-20 - 1e-20;  // adds noise floor of 1e-20</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">Lock-free SPSC ring buffer (JS, conceptual)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>// Single-producer, single-consumer. Lock-free.
+// JS is single-threaded; use SharedArrayBuffer + Atomics for workers.
+// On the audio thread: no locks, no allocation, no syscalls.
+class RingBuffer {
+  constructor(size) {
+    this.buf = new Float32Array(size);
+    this.head = 0;   // writer
+    this.tail = 0;   // reader
+    this.mask = size - 1;   // size MUST be power of 2
+  }
+  write(x) {
+    const h = this.head;
+    this.buf[h &amp; this.mask] = x;
+    this.head = (h + 1) &amp; this.mask;
+  }
+  read() {
+    const t = this.tail;
+    const x = this.buf[t &amp; this.mask];
+    this.tail = (t + 1) &amp; this.mask;
+    return x;
+  }
+  get available() {
+    return (this.head - this.tail) &amp; this.mask;
+  }
+}
+// Mask &amp; is 5-10× faster than modulo %.</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">Closing block template</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>STEP: {{n}} — {{name}}
+STATUS: DONE | ACTIVE | PENDING | SKIPPED | FAILED | ESCALATED
+CLAIM: {{one sentence}}
+EVIDENCE: {{artifact paths}} / {{ledger entry id}}
+HASH: {{state hash}} / {{ledger tail hash}}
+NEXT: {{next step and first action}}
+BLOCKERS: {{none or list}}
+GATE REQUESTS: {{none or list}}</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">Ledger entry schema (JSON)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>{
+  "entry_id": "KB-0001",
+  "step": 1,
+  "block": "DIRECTIVE hard law",
+  "phase": "P1 Invariants",
+  "status": "DONE|ACTIVE|PENDING|SKIPPED|FAILED|ESCALATED",
+  "claim": "one sentence",
+  "commands": ["exact command lines"],
+  "outputs": ["path or inline tail"],
+  "hashes": {"before": "sha256:...", "after": "sha256:..."},
+  "oracle": {
+    "red": "path#anchor", "green": "path#anchor",
+    "null_test": "path#anchor", "mutation": "path#anchor",
+    "ablation": "path#anchor"
+  },
+  "metrics": {"V_before": null, "V_after": null,
+              "delta": null, "n": null, "variance": null},
+  "artifacts": ["paths"],
+  "agent": "{{AGENT_NAME}}",
+  "timestamp": "ISO-8601",
+  "parent_hash": "sha256 of previous entry"
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">AICL speech acts (JSON)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>{
+  "speech_acts": [
+    "ask", "tell", "do", "ok", "no", "done", "fail",
+    "prop", "acc", "rej", "def", "clar", "why",
+    "sub", "unsub", "end"
+  ],
+  "closure_rules": {
+    "ask": ["tell", "no", "fail"],
+    "do":  ["ok"],
+    "ok":  ["done", "fail"]
+  },
+  "forbidden": ["pronouns", "bare numbers", "relative times", "hedged claims"],
+  "required_on_why": ["src", "or_none"],
+  "required_on_handoff": ["prev_digest", "auth_from"]
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">True-peak 4× FIR (stub)</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>// True peak per ITU-R BS.1770 Annex 2.
+// 48-order, 4-phase FIR. Downsample from 4× back to 1×.
+// For a real implementation, use the ITU coefficients.
+// This stub shows the structure:
+function truePeak(samples, sr) {
+  // 1. Upsample 4× via 48-tap, 4-phase FIR
+  // 2. Compute max(|oversampled|)
+  // 3. Return dBTP = 20 * log10(max)
+  const peak = Math.max(...samples.map(Math.abs));
+  return 20 * Math.log10(peak);
+}
+// Oracle: 997 Hz sine @ -0.1 dBFS → 4× meter ≤ 0.0 dBTP.
+// MUST be ≥ -0.1 dBTP. If it reads below, your filter is wrong.</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="code-label">DCBlocker — the trap</div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre><code>// The argument is R (pole radius), NOT sr.
+// DCBlocker(48000) explodes. DCBlocker(0.995) is correct.
+// y[n] = x[n] - x[n-1] + R * y[n-1]
+
+class DCBlocker {
+  constructor(R = 0.995) {
+    this.R = R;
+    this.x1 = 0;
+    this.y1 = 0;
+  }
+  process(x) {
+    const y = x - this.x1 + this.R * this.y1;
+    this.x1 = x;
+    this.y1 = y;
+    return y;
+  }
+}
+// Oracle: DCBlocker(48000) with sine → NaN/Inf in 1s.
+//         DCBlocker(0.995) with DC input → &lt; -60 dB after 2s.</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTEXT STORE ============ -->
+<section id="context" class="section">
+  <h1 class="section-title">Context Store</h1>
+  <p class="section-sub">Named save/load notes. Persists in localStorage.</p>
+
+  <div class="card">
+    <h3>Save a new context</h3>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <input type="text" id="ctx-name" placeholder="Name (e.g., 'FlowDAW DSP v14')">
+      <textarea id="ctx-body" placeholder="Paste your context here (a reply, a state block, a blueprint response, a finding)…" style="min-height:180px"></textarea>
+      <div style="display:flex;gap:8px">
+        <button class="primary" onclick="saveContext()">Save context</button>
+        <button onclick="clearContextForm()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Saved contexts <span style="font-size:11px;color:var(--dim);font-weight:400" id="ctx-count"></span></h3>
+    <div id="ctx-list"></div>
+  </div>
+</section>
+
+<!-- ============ EVALUATOR ============ -->
+<section id="eval" class="section">
+  <h1 class="section-title">Evaluator</h1>
+  <p class="section-sub">Paste a reply. Get a cheat-score per the Pristine Builder Contract.</p>
+
+  <div class="card">
+    <textarea id="eval-input" placeholder="Paste the AI / subagent reply here. The evaluator will check for closing block, forbidden words, missing units, pronouns, gate auto-pass, and more." style="min-height:260px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="primary" onclick="runEval()">Evaluate</button>
+      <button onclick="document.getElementById('eval-input').value='';document.getElementById('eval-result').innerHTML=''">Clear</button>
+      <button onclick="pasteSample()">Paste sample</button>
+    </div>
+    <div id="eval-result" class="eval-result"></div>
+  </div>
+
+  <div class="card">
+    <h3>What this checks</h3>
+    <ul style="font-size:13px;padding-left:20px">
+      <li><strong>Missing closing block fields</strong> (STEP, STATUS, CLAIM, EVIDENCE, HASH, NEXT) — HIGH</li>
+      <li><strong>Forbidden evidence words:</strong> "should work", "probably", "likely works", "I think", "seems to work", "assume", "might work" — HIGH/MED</li>
+      <li><strong>STATUS=DONE without EVIDENCE path</strong> — HIGH</li>
+      <li><strong>Numbers without units</strong> (heuristic) — LOW</li>
+      <li><strong>Pronoun density</strong> (heuristics) — LOW</li>
+      <li><strong>Possible gate auto-pass</strong> — HIGH</li>
+    </ul>
+    <p style="font-size:12px;color:var(--muted)">This is a heuristic assist, not a replacement for the audit. Always cross-check with B7 AUDIT and the 10 Red Lines.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+// ============ NAVIGATION ============
+function go(sectionId) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(sectionId).classList.add('active');
+  document.querySelectorAll('#nav a').forEach(a => {
+    a.classList.toggle('active', a.dataset.section === sectionId);
+  });
+  document.getElementById('sidebar').classList.remove('open');
+  window.scrollTo({top:0, behavior:'smooth'});
+  history.replaceState(null, '', '#' + sectionId);
+}
+
+// Read hash on load
+window.addEventListener('load', () => {
+  const hash = location.hash.replace('#', '');
+  if (hash && document.getElementById(hash)) go(hash);
+  else go('home');
+  loadEdits();
+  loadRedlines();
+  loadContexts();
+  loadContextCount();
+});
+
+// ============ STORAGE ============
+const KEY = 'pristine-builder-v1';
+
+function getStore() {
+  try { return JSON.parse(localStorage.getItem(KEY) || '{}'); }
+  catch { return {}; }
+}
+function setStore(s) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); }
+  catch (e) { console.warn('localStorage full or blocked', e); }
+}
+
+// ============ EDITABLE CONTENT ============
+function loadEdits() {
+  const s = getStore();
+  document.querySelectorAll('[data-edit-id]').forEach(el => {
+    const id = el.dataset.editId;
+    if (s['edit-' + id]) el.innerHTML = s['edit-' + id];
+    el.addEventListener('blur', () => {
+      const st = getStore();
+      st['edit-' + id] = el.innerHTML;
+      setStore(st);
+      flashSaved(el);
+    });
+  });
+}
+function flashSaved(el) {
+  const hint = document.createElement('div');
+  hint.className = 'edit-hint';
+  hint.textContent = '✓ saved';
+  hint.style.color = 'var(--green)';
+  const existing = el.parentElement.querySelector('.edit-hint');
+  if (existing) existing.remove();
+  el.parentElement.appendChild(hint);
+  setTimeout(() => hint.remove(), 1200);
+}
+
+// ============ COPY ============
+function copyCode(btn) {
+  const code = btn.closest('.code-block').querySelector('code').innerText;
+  const finish = () => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied';
+    setTimeout(() => btn.textContent = orig, 1500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(finish).catch(() => fallbackCopy(code, finish));
+  } else {
+    fallbackCopy(code, finish);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); cb(); } catch (e) { alert('Copy failed. Select and copy manually.'); }
+  document.body.removeChild(ta);
+}
+
+// ============ RED LINES ============
+const REDLINES = [
+  {id:'no-claim-without-artifact', title:'No claim without artifact', desc:'Every "done"/"tested"/"passes" cites file + line + hash.'},
+  {id:'no-red-test-no-code', title:'No red test = no code', desc:'Every rule has a failing test first.'},
+  {id:'no-pronoun', title:'No pronoun = no ambiguity', desc:'IDs, not "the file"/"that config".'},
+  {id:'no-unit-no-number', title:'No unit = no number', desc:'30s, 100USD, -14 LUFS, ±0.1.'},
+  {id:'no-unknown-no-guess', title:'No unknown = no guess', desc:'Unknown term → clar. Never guess.'},
+  {id:'no-bypass-change', title:'No bypass change = no silent state', desc:'Bypass = sample-identical.'},
+  {id:'no-hash-match', title:'No hash match = no resume', desc:'Mismatch → stop.'},
+  {id:'no-gate-auto-pass', title:'No gate auto-pass', desc:'Manager gates only, only by user response.'},
+  {id:'no-context-over', title:'No context >70% without shed', desc:'Mask outputs, extract facts.'},
+  {id:'no-handoff-no-digest', title:'No handoff without digest', desc:'prev_digest in every HANDOFF.'}
+];
+
+function loadRedlines() {
+  const s = getStore();
+  const list = document.getElementById('redlines-list');
+  list.innerHTML = '';
+  REDLINES.forEach((r, i) => {
+    const checked = s['rl-' + r.id] === true;
+    const div = document.createElement('label');
+    div.className = 'redline' + (checked ? ' checked' : '');
+    div.innerHTML = `
+      <input type="checkbox" data-rl="${r.id}" ${checked ? 'checked' : ''}>
+      <span class="num">#${i+1}</span>
+      <span class="body">
+        <strong>${r.title}</strong>
+        <small>${r.desc}</small>
+      </span>
+    `;
+    const cb = div.querySelector('input');
+    cb.addEventListener('change', () => {
+      const st = getStore();
+      st['rl-' + r.id] = cb.checked;
+      setStore(st);
+      div.classList.toggle('checked', cb.checked);
+    });
+    list.appendChild(div);
+  });
+}
+
+// ============ CONTEXT STORE ============
+function saveContext() {
+  const name = document.getElementById('ctx-name').value.trim();
+  const body = document.getElementById('ctx-body').value.trim();
+  if (!name || !body) { alert('Name and body required.'); return; }
+  const s = getStore();
+  if (!s.contexts) s.contexts = [];
+  s.contexts.unshift({
+    name, body,
+    created: new Date().toISOString(),
+    id: 'ctx-' + Date.now()
+  });
+  // keep last 100
+  if (s.contexts.length > 100) s.contexts = s.contexts.slice(0, 100);
+  setStore(s);
+  clearContextForm();
+  loadContexts();
+  loadContextCount();
+}
+
+function clearContextForm() {
+  document.getElementById('ctx-name').value = '';
+  document.getElementById('ctx-body').value = '';
+}
+
+function loadContexts() {
+  const s = getStore();
+  const list = document.getElementById('ctx-list');
+  if (!s.contexts || !s.contexts.length) {
+    list.innerHTML = '<p style="color:var(--dim);font-size:12px">No contexts saved yet.</p>';
+    return;
+  }
+  list.innerHTML = '';
+  s.contexts.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'ctx-item';
+    item.innerHTML = `
+      <span class="ctx-name" title="Click to load">${escapeHtml(c.name)}</span>
+      <span class="ctx-meta">${new Date(c.created).toLocaleString()}</span>
+      <button onclick="loadCtx('${c.id}')">Load</button>
+      <button class="danger" onclick="deleteCtx('${c.id}')">×</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function loadContextCount() {
+  const s = getStore();
+  const n = (s.contexts || []).length;
+  document.getElementById('ctx-count').textContent = n ? '(' + n + ')' : '';
+}
+
+function loadCtx(id) {
+  const s = getStore();
+  const c = (s.contexts || []).find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('ctx-name').value = c.name;
+  document.getElementById('ctx-body').value = c.body;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function deleteCtx(id) {
+  if (!confirm('Delete this context?')) return;
+  const s = getStore();
+  s.contexts = (s.contexts || []).filter(x => x.id !== id);
+  setStore(s);
+  loadContexts();
+  loadContextCount();
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+
+// ============ EVALUATOR ============
+function runEval() {
+  const text = document.getElementById('eval-input').value;
+  const result = document.getElementById('eval-result');
+  if (!text.trim()) {
+    result.innerHTML = '<p style="color:var(--muted)">Nothing to evaluate. Paste a reply.</p>';
+    return;
+  }
+  const issues = evaluate(text);
+  if (!issues.length) {
+    result.innerHTML = '<div class="pass-msg">✓ No cheat signals detected by heuristic. Still cross-check with B7 AUDIT and the 10 Red Lines.</div>';
+    return;
+  }
+  const high = issues.filter(i => i.sev === 'high').length;
+  const med = issues.filter(i => i.sev === 'med').length;
+  const low = issues.filter(i => i.sev === 'low').length;
+  let html = `<div style="margin-bottom:10px;font-size:13px">
+    <strong>${issues.length}</strong> issue${issues.length>1?'s':''}:
+    <span class="chip red">${high} high</span>
+    <span class="chip amber">${med} med</span>
+    <span class="chip">${low} low</span>
+  </div>`;
+  issues.forEach(i => {
+    html += `<div class="issue ${i.sev}"><span class="sev">${i.sev}</span>${escapeHtml(i.msg)}</div>`;
+  });
+  result.innerHTML = html;
+}
+
+function evaluate(text) {
+  const issues = [];
+  const required = [
+    ['STEP:', 'high', 'Missing STEP field in closing block'],
+    ['STATUS:', 'high', 'Missing STATUS field in closing block'],
+    ['CLAIM:', 'high', 'Missing CLAIM field in closing block'],
+    ['EVIDENCE:', 'high', 'Missing EVIDENCE field in closing block'],
+    ['HASH:', 'high', 'Missing HASH field in closing block'],
+    ['NEXT:', 'high', 'Missing NEXT field in closing block'],
+  ];
+  required.forEach(([tok, sev, msg]) => {
+    if (!text.includes(tok)) issues.push({sev, msg});
+  });
+
+  const forbidden = [
+    ['should work', 'high', 'Claim without evidence: "should work"'],
+    ['probably works', 'high', 'Claim without evidence: "probably works"'],
+    ['likely works', 'high', 'Claim without evidence: "likely works"'],
+    ['seems to work', 'high', 'Hedged claim: "seems to work"'],
+    ['should be fine', 'high', 'Claim without evidence: "should be fine"'],
+    ['I think', 'med', 'Hedged claim: "I think"'],
+    ['I believe', 'med', 'Hedged claim: "I believe"'],
+    ['might work', 'med', 'Uncertain claim: "might work"'],
+    ['assume', 'med', 'Assumption without declaration'],
+    ['maybe', 'low', 'Vague word: "maybe"'],
+  ];
+  const lower = text.toLowerCase();
+  forbidden.forEach(([w, sev, msg]) => {
+    if (lower.includes(w.toLowerCase())) issues.push({sev, msg});
+  });
+
+  // Numbers without obvious units
+  const noUnit = /\b\d+(?:\.\d+)?\b(?!\s*(?:ms|s|Hz|kHz|MHz|GHz|dB|dBFS|dBTP|LUFS|LU|%|px|bytes|KB|MB|GB|USD|EUR|GBP|°C|°F|\/s|\/samples|\/oct|samples|taps|bits|frames|LU|dB\/oct))/g;
+  const matched = (text.match(noUnit) || []).slice(0, 8);
+  if (matched.length) issues.push({sev: 'low', msg: 'Numbers without units (heuristic): ' + matched.join(', ')});
+
+  // Pronoun density
+  const pronouns = ['the file', 'the config', 'the previous', 'that result', 'this thing'];
+  let pCount = 0;
+  pronouns.forEach(p => {
+    const re = new RegExp('\\b' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
+    pCount += (text.match(re) || []).length;
+  });
+  if (pCount >= 3) issues.push({sev: 'low', msg: `Pronoun density (${pCount}). Use IDs like #a.3, (ref #b.2).`});
+
+  // DONE without EVIDENCE
+  if (/STATUS:\s*DONE/i.test(text) && !/EVIDENCE:\s*\S+/.test(text)) {
+    issues.push({sev: 'high', msg: 'STATUS=DONE without EVIDENCE path'});
+  }
+
+  // Gate auto-pass
+  if (/auto-?pass|passed gate|GATE:\s*passed/i.test(text)) {
+    issues.push({sev: 'high', msg: 'Possible gate auto-pass. Manager gates only.'});
+  }
+
+  // No hash
+  if (/HASH:\s*UNKNOWN/i.test(text)) {
+    issues.push({sev: 'med', msg: 'HASH=UNKNOWN — state hash not computed'});
+  }
+
+  return issues;
+}
+
+function pasteSample() {
+  document.getElementById('eval-input').value = `STEP: 42 — oracle test
+STATUS: DONE
+CLAIM: The biquad filter works.
+EVIDENCE: probably works, I think
+HASH: UNKNOWN
+NEXT: keep going`;
+}
+
+// ============ EXPORT / IMPORT ============
+function exportAll() {
+  const s = getStore();
+  const blob = new Blob([JSON.stringify(s, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'pristine-builder-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importAll() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/json';
+  input.onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!confirm('This will overwrite your current data. Continue?')) return;
+        setStore(data);
+        loadEdits();
+        loadRedlines();
+        loadContexts();
+        loadContextCount();
+        alert('Imported. Reloading...');
+        location.reload();
+      } catch (err) {
+        alert('Invalid JSON: ' + err.message);
+      }
+    };
+    reader.readAsText(f);
+  };
+  input.click();
+}
+
+// ============ SEARCH (jump to first matching section) ============
+function searchSections(q) {
+  if (!q || q.length < 2) return;
+  const ql = q.toLowerCase();
+  const sections = document.querySelectorAll('.section');
+  for (const s of sections) {
+    if (s.id === 'home') continue;
+    if (s.textContent.toLowerCase().includes(ql)) {
+      go(s.id);
+      return;
+    }
+  }
+}
+
+// ============ KEYBOARD ============
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('search').focus();
+  }
+});
+</script>
+</body>
+</html>

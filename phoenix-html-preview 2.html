@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pristine Builder</title>
+<style>
+:root{--bg:#0b0d10;--surface:#14181d;--surface2:#1a2027;--line:#2a333e;--text:#e8ecf0;--muted:#9aa7b4;--primary:#ffb020;--primary-ink:#1a1200;--green:#7ee787;--teal:#5eead4;--red:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:16px 16px 60px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+h1{font-size:1.6em;margin:0 0 4px}
+h2{font-size:1.15em;margin:20px 0 8px;color:var(--primary)}
+p{margin:.5em 0}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+.hero{color:var(--muted);font-size:13px;margin-bottom:24px}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:20px}
+.tool{display:block;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:12px;text-align:center;transition:background .15s}
+.tool:hover{background:var(--surface2);text-decoration:none}
+.tool .icon{font-size:28px;margin-bottom:6px}
+.tool .name{font-weight:700;font-size:14px}
+.tool .desc{font-size:11px;color:var(--muted);margin-top:4px}
+.tool.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.tool.primary .desc{color:var(--primary-ink);opacity:.7}
+.section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.section h2{margin-top:0}
+.doc-list{display:flex;flex-direction:column;gap:4px}
+.doc-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--surface2);border-radius:8px;font-size:14px;color:var(--text)}
+.doc-row:hover{background:#222a33;text-decoration:none}
+.doc-row .name{font-weight:600}
+.doc-row .size{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace}
+#viewer{display:none;position:fixed;inset:0;background:var(--bg);z-index:100;overflow:auto;padding:16px;padding-bottom:60px}
+#viewer.open{display:block}
+#viewer-bar{position:sticky;top:0;background:var(--bg);padding:8px 0 12px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:16px}
+#viewer-bar .title{flex:1;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewer-bar button{background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
+#viewer-content{max-width:780px;margin:0 auto;font-size:15px;line-height:1.7}
+#viewer-content h1,#viewer-content h2,#viewer-content h3{color:var(--primary);margin:1.4em 0 .4em}
+#viewer-content h1{font-size:1.5em}
+#viewer-content h2{font-size:1.25em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+#viewer-content h3{font-size:1.1em}
+#viewer-content code{background:var(--surface2);padding:2px 6px;border-radius:4px;font-family:ui-monospace,monospace;font-size:.9em}
+#viewer-content pre{background:var(--surface2);padding:12px;border-radius:8px;overflow-x:auto;font-size:12.5px;line-height:1.55}
+#viewer-content pre code{background:transparent;padding:0}
+#viewer-content ul,#viewer-content ol{padding-left:22px}
+#viewer-content li{margin:.25em 0}
+#viewer-content blockquote{border-left:3px solid var(--line);padding-left:12px;color:var(--muted);margin:1em 0}
+#viewer-content table{border-collapse:collapse;width:100%;font-size:13px;margin:1em 0}
+#viewer-content th,#viewer-content td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+#viewer-content th{background:var(--surface2);font-size:11px;text-transform:uppercase}
+.hidden-input{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.refresh-btn{padding:8px 14px;background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<h1>Pristine Builder</h1>
+<p class="hero">Mastering · Editing · Reference docs · Your uploads</p>
+
+<div class="tool-grid">
+  <a class="tool primary" href="master-lite.html">
+    <div class="icon">🎛</div>
+    <div class="name">Master Lite</div>
+    <div class="desc">Upload · measure · master · export</div>
+  </a>
+  <a class="tool" href="editor.html">
+    <div class="icon">✏️</div>
+    <div class="name">Editor</div>
+    <div class="desc">Code · find · save</div>
+  </a>
+  <a class="tool" href="https://github.com/YOURNAME/pristine-builder" target="_blank">
+    <div class="icon">📁</div>
+    <div class="name">Repo</div>
+    <div class="desc">Source · uploads · history</div>
+  </a>
+</div>
+
+<div class="section">
+  <h2 style="display:flex;justify-content:space-between;align-items:center">
+    Reference docs
+    <button class="refresh-btn" onclick="refreshDocs()">↻ Refresh</button>
+  </h2>
+  <div id="docs-list" class="doc-list">
+    <p style="color:var(--muted);font-size:13px">Loading…</p>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Your uploads</h2>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:10px">
+    Upload any file to <code>uploads/</code> in the repo — it appears here automatically.
+  </p>
+  <div id="uploads-list" class="doc-list">
+    <p style="color:var(--muted);font-size:13px">Loading…</p>
+  </div>
+</div>
+
+<div id="viewer">
+  <div id="viewer-bar">
+    <button onclick="closeViewer()">← Back</button>
+    <span class="title" id="viewer-title"></span>
+    <a class="refresh-btn" id="viewer-gh" target="_blank" style="text-decoration:none">GitHub</a>
+  </div>
+  <div id="viewer-content"></div>
+</div>
+
+<script>
+'use strict';
+
+// ============================================================
+// CONFIG — replace these two values after setup
+// ============================================================
+const GH_USER = 'YOURNAME';
+const GH_REPO = 'pristine-builder';
+const GH_BRANCH = 'main';
+
+// If you opened this from your own GitHub Pages site,
+// these defaults work. Otherwise edit above.
+if (location.hostname.endsWith('.github.io')) {
+  const parts = location.hostname.split('.')[0];
+  const pathParts = location.pathname.split('/').filter(Boolean);
+  if (parts && pathParts[0]) {
+    window.__gh = { user: parts, repo: pathParts[0] };
+  }
+} else {
+  window.__gh = { user: GH_USER, repo: GH_REPO };
+}
+
+const USER = window.__gh.user;
+const REPO = window.__gh.repo;
+const BRANCH = GH_BRANCH;
+const API = `https://api.github.com/repos/${USER}/${REPO}/contents`;
+
+const $ = id => document.getElementById(id);
+
+// ============================================================
+// LIST DIRECTORIES
+// ============================================================
+async function listDir(path) {
+  try {
+    const res = await fetch(`${API}/${path}?ref=${BRANCH}`);
+    if (!res.ok) {
+      if (res.status === 404) return [];
+      throw new Error('HTTP ' + res.status);
+    }
+    const data = await res.json();
+    if (!Array.isArray(data)) return [];
+    return data.filter(f => f.type === 'file');
+  } catch (e) {
+    console.warn('listDir', path, e.message);
+    return [];
+  }
+}
+
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+
+async function refreshDocs() {
+  const docs = await listDir('docs');
+  const uploads = await listDir('uploads');
+  renderList('docs-list', docs, 'docs', 'No docs yet. Create docs/contract.md in the repo to start.');
+  renderList('uploads-list', uploads, 'uploads', 'No uploads yet. Add files to uploads/ in the repo.');
+}
+
+function renderList(containerId, files, path, emptyMsg) {
+  const c = $(containerId);
+  if (!files.length) {
+    c.innerHTML = `<p style="color:var(--muted);font-size:13px">${emptyMsg}</p>`;
+    return;
+  }
+  c.innerHTML = files.map(f => {
+    const name = f.name;
+    const size = fmtSize(f.size);
+    const isMd = name.toLowerCase().endsWith('.md');
+    const isTxt = name.toLowerCase().endsWith('.txt');
+    const isHtml = name.toLowerCase().endsWith('.html');
+    const canView = isMd || isTxt || isHtml;
+    const row = canView
+      ? `<a class="doc-row" href="#" onclick="openDoc('${path}/${name}','${name.replace(/'/g,"\\'")}');return false;">
+           <span class="name">${name}</span>
+           <span class="size">${size}</span>
+         </a>`
+      : `<a class="doc-row" href="${f.download_url}" target="_blank">
+           <span class="name">${name}</span>
+           <span class="size">${size} ↓</span>
+         </a>`;
+    return row;
+  }).join('');
+}
+
+// ============================================================
+// MARKDOWN VIEWER
+// ============================================================
+async function openDoc(path, name) {
+  $('viewer-title').textContent = name;
+  $('viewer-gh').href = `https://github.com/${USER}/${REPO}/blob/${BRANCH}/${path}`;
+  $('viewer-content').innerHTML = '<p style="color:var(--muted)">Loading…</p>';
+  $('viewer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  try {
+    const url = `https://raw.githubusercontent.com/${USER}/${REPO}/${BRANCH}/${path}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    if (name.toLowerCase().endsWith('.html')) {
+      // Show HTML source, not execute
+      $('viewer-content').innerHTML = `<pre>${escapeHtml(text)}</pre>`;
+    } else {
+      $('viewer-content').innerHTML = renderMarkdown(text);
+    }
+  } catch (e) {
+    $('viewer-content').innerHTML = `<p style="color:var(--red)">Failed to load: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+function closeViewer() {
+  $('viewer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Minimal markdown renderer — headings, bold, italic, code, lists, links, tables
+function renderMarkdown(md) {
+  // Normalize line endings
+  md = md.replace(/\r\n?/g, '\n');
+
+  // Extract fenced code blocks first so we don't process their contents
+  const codeBlocks = [];
+  md = md.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre><code>${escapeHtml(code)}</code></pre>`);
+    return `\u0000CODE${idx}\u0000`;
+  });
+
+  // Split lines
+  const lines = md.split('\n');
+  const out = [];
+  let inList = false;
+  let listType = '';
+  let inTable = false;
+  let tableRows = [];
+
+  const flushList = () => {
+    if (inList) {
+      out.push(`</${listType}>`);
+      inList = false;
+      listType = '';
+    }
+  };
+  const flushTable = () => {
+    if (inTable) {
+      if (tableRows.length > 1) {
+        out.push('<table>');
+        // First row = header
+        out.push('<tr>' + tableRows[0].map(c => `<th>${c}</th>`).join('') + '</tr>');
+        for (let i = 2; i < tableRows.length; i++) {
+          out.push('<tr>' + tableRows[i].map(c => `<td>${c}</td>`).join('') + '</tr>');
+        }
+        out.push('</table>');
+      }
+      tableRows = [];
+      inTable = false;
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+
+    // Code placeholder
+    if (/^\u0000CODE\d+\u0000$/.test(line.trim())) {
+      flushList(); flushTable();
+      out.push(line.trim().replace(/\u0000CODE(\d+)\u0000/, (_, n) => codeBlocks[+n]));
+      continue;
+    }
+
+    // Table detection
+    if (line.includes('|') && line.trim().startsWith('|')) {
+      flushList();
+      if (!inTable) { inTable = true; tableRows = []; }
+      const cells = line.split('|').slice(1, -1).map(c => c.trim());
+      // Skip separator row
+      if (!/^[\s\-:|]+$/.test(line)) {
+        tableRows.push(cells);
+      } else {
+        // Mark that separator was seen
+        tableRows.push(['__SEP__']);
+      }
+      continue;
+    } else if (inTable) {
+      flushTable();
+    }
+
+    // Headings
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      flushList();
+      const level = h[1].length;
+      out.push(`<h${level}>${inline(h[2])}</h${level}>`);
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(\*{3,}|-{3,}|_{3,})$/.test(line.trim())) {
+      flushList();
+      out.push('<hr>');
+      continue;
+    }
+
+    // Blockquote
+    if (line.startsWith('> ')) {
+      flushList();
+      out.push(`<blockquote>${inline(line.slice(2))}</blockquote>`);
+      continue;
+    }
+
+    // Lists
+    const ul = line.match(/^(\s*)[-*+]\s+(.*)$/);
+    const ol = line.match(/^(\s*)(\d+)\.\s+(.*)$/);
+    if (ul) {
+      if (!inList || listType !== 'ul') {
+        flushList(); flushTable();
+        out.push('<ul>'); inList = true; listType = 'ul';
+      }
+      out.push(`<li>${inline(ul[2])}</li>`);
+      continue;
+    }
+    if (ol) {
+      if (!inList || listType !== 'ol') {
+        flushList(); flushTable();
+        out.push('<ol>'); inList = true; listType = 'ol';
+      }
+      out.push(`<li>${inline(ol[3])}</li>`);
+      continue;
+    }
+
+    // Empty line
+    if (!line.trim()) {
+      flushList();
+      out.push('');
+      continue;
+    }
+
+    // Paragraph
+    flushList();
+    out.push(`<p>${inline(line)}</p>`);
+  }
+  flushList(); flushTable();
+  return out.join('\n');
+}
+
+function inline(s) {
+  // Inline code
+  s = s.replace(/`([^`]+)`/g, (_, c) => `<code>${escapeHtml(c)}</code>`);
+  // Bold + italic
+  s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  // Links [text](url)
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  // Auto-link URLs (bare)
+  s = s.replace(/(^|\s)(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank">$2</a>');
+  return s;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+$('docs-list').innerHTML = '<p style="color:var(--muted);font-size:13px">Loading…</p>';
+$('uploads-list').innerHTML = '<p style="color:var(--muted);font-size:13px">Loading…</p>';
+
+if (!USER || USER === 'YOURNAME' || !REPO) {
+  $('docs-list').innerHTML = '<p style="color:var(--red);font-size:13px">Edit index.html — set <code>GH_USER</code> and <code>GH_REPO</code> at the top of the script.</p>';
+  $('uploads-list').innerHTML = '<p style="color:var(--muted);font-size:13px">—</p>';
+} else {
+  refreshDocs();
+}
+
+// Live update — poll every 30s to reflect new commits
+setInterval(refreshDocs, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+🔌 Standalone Open-Source Mastering Plugins
+ 
+If you already have a DAW and just want a free mastering chain that measures and assists:
+ 
+master_me is a free, professional, open-source "one-stop" mastering tool that fills the gap between free tools and commercial suites like iZotope Ozone. It is aimed at streaming and live use, with EQ (high-pass, tilt, side EQ), compression, and loudness management.‌￼‌￼
+ 
+oXygen is a free open-source VST3 mastering plugin built with C++ and JUCE. It has a reorderable processing rack (Graphic EQ → Dynamic EQ → Multiband Comp → Stereo Imager → Gain → Maximizer) and an automatic Master Assistant that listens to the incoming mix and writes settings into the modules. You can also import a reference track; the assistant compares tone without treating a volume difference as EQ. BSD 3-Clause licensed.‌￼
