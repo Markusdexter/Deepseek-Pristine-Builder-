@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pristine Master v8</title>
+<style>
+:root{--bg:#0b0d10;--surface:#14181d;--surface2:#1a2027;--line:#2a333e;--text:#e8ecf0;--muted:#9aa7b4;--dim:#6b7a89;--primary:#ffb020;--primary-ink:#1a1200;--green:#7ee787;--red:#ff6b6b;--amber:#ffb020;--teal:#5eead4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.5;font-size:14px;padding-bottom:60px}
+header{position:sticky;top:0;z-index:10;background:rgba(11,13,16,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{width:28px;height:28px;border-radius:7px;background:var(--primary);display:grid;place-items:center;color:var(--primary-ink);font-weight:800}
+h1{font-size:16px;margin:0}
+.sub{font-size:11px;color:var(--muted)}
+main{max-width:1000px;margin:0 auto;padding:20px 20px 40px}
+h2{font-size:1.25em;margin:0 0 4px;color:var(--primary)}
+h3{font-size:1.05em;margin:0 0 8px}
+p{margin:.5em 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-bottom:4px}
+input,select,button{font-family:inherit;font-size:14px}
+input[type=file]{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%;color:var(--text)}
+select,input[type=number],input[type=text]{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;color:var(--text)}
+button{cursor:pointer;background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font-weight:600}
+button:hover{background:#222a33}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+button.green{background:var(--green);color:#0a1a0a;border-color:var(--green)}
+button.teal{background:var(--teal);color:#0a1a1a;border-color:var(--teal)}
+button.small{padding:5px 9px;font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.num{font-family:ui-monospace,monospace}
+.ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:10px;color:var(--muted);margin:2px}
+.chip.ok{border-color:var(--green);color:var(--green)}
+.chip.bad{border-color:var(--red);color:var(--red)}
+.chip.warn{border-color:var(--amber);color:var(--amber)}
+.note{font-size:11.5px;color:var(--dim);font-style:italic}
+.hero{font-size:13px;color:var(--muted);margin:0 0 18px}
+.progress{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:8px 0}
+.progress>div{height:100%;background:var(--primary);width:0%;transition:width .2s}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.feature{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:13px}
+.feature input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);margin-top:2px;flex-shrink:0;cursor:pointer}
+.feature .body{flex:1}
+.feature .body strong{display:block;margin-bottom:2px}
+.feature .body small{color:var(--muted);font-size:11.5px;display:block;margin-bottom:4px}
+.feature .body .settings{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.feature .body .settings label{display:flex;align-items:center;gap:4px;font-size:11px;text-transform:none;color:var(--text);font-weight:400;margin:0}
+.feature .body .settings input[type=number]{width:70px;padding:4px 6px;font-size:12px}
+canvas{width:100%;border-radius:8px;background:var(--surface2);border:1px solid var(--line);display:block}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+audio{width:100%;margin-top:10px}
+.chain-step{padding:5px 10px;background:var(--surface2);border-left:3px solid var(--dim);margin-bottom:3px;font-size:12px;display:flex;justify-content:space-between;gap:10px}
+.chain-step.done{border-left-color:var(--green);color:var(--green)}
+/* Diagnostics bar */
+#diag-bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 16px;display:flex;gap:10px;align-items:center;font-size:12px;font-family:ui-monospace,monospace;z-index:50}
+#diag-bar .badge{padding:2px 8px;background:var(--green);color:#0a1a0a;border-radius:4px;font-weight:700}
+#diag-bar .badge.err{background:var(--red);color:#fff}
+#diag-bar .badge.warn{background:var(--amber);color:var(--primary-ink)}
+#diag-bar .msg{flex:1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Files overlay */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.overlay .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:720px;width:100%;max-height:80vh;overflow:auto}
+.file-row{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:13px}
+.file-row .name{flex:1;font-weight:600}
+.file-row .meta{font-size:11px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">P</div>
+  <div>
+    <h1>Pristine Master v8</h1>
+    <div class="sub">core mastering · files · diagnostics</div>
+  </div>
+  <span style="flex:1"></span>
+  <button id="filesBtn" class="small">📁 Files <span id="filesCount">(0)</span></button>
+  <button id="logBtn" class="small">📋 Log</button>
+</header>
+<main>
+<p class="hero">Upload a WAV. Analyze. Toggle features. Run. Files auto-save on export. Diagnostic bar at bottom shows errors in real time.</p>
+
+<div class="card">
+  <div class="grid">
+    <div><label>Audio file</label><input type="file" id="file" accept="audio/*"></div>
+    <div><label>Loudness target</label>
+      <select id="target">
+        <option value="spotify">Spotify — −14 LUFS / −1.0 dBTP</option>
+        <option value="apple">Apple Music — −16 LUFS / −1.0 dBTP</option>
+        <option value="club">Club / CD — −9 LUFS / −0.3 dBTP</option>
+        <option value="broadcast">EBU R128 — −23 LUFS / −1.0 dBTP</option>
+      </select></div>
+    <div><label>Pink target</label>
+      <select id="pinkTarget">
+        <option value="tilted">Tilted pink (−4.5 dB/oct)</option>
+        <option value="flat">Flat pink</option>
+      </select></div>
+    <div><label>Export bit depth</label>
+      <select id="bitDepth">
+        <option value="16" selected>16-bit (TPDF dither)</option>
+        <option value="24">24-bit (delivery)</option>
+        <option value="32">32-bit float</option>
+      </select></div>
+    <div><label>Output sample rate</label>
+      <select id="targetSR">
+        <option value="0" selected>Same as source</option>
+        <option value="44100">44.1 kHz</option>
+        <option value="48000">48 kHz</option>
+        <option value="96000">96 kHz</option>
+      </select></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="primary" id="analyzeBtn" disabled>Analyze</button>
+    <button class="teal" id="autopilotBtn" disabled>✨ Auto-pilot</button>
+    <button class="primary" id="runBtn" disabled>▶ Run master</button>
+    <button id="resetBtn">Reset</button>
+    <span id="status" class="note"></span>
+  </div>
+  <div class="progress"><div id="progressBar"></div></div>
+</div>
+
+<div class="card" id="measureCard" style="display:none">
+  <h2>Initial measurements</h2>
+  <div id="measureTable"></div>
+</div>
+
+<div class="card" id="waveformCard" style="display:none">
+  <h2>Waveform</h2>
+  <canvas id="waveformCanvas" height="100"></canvas>
+</div>
+
+<div class="card" id="analysisCard" style="display:none">
+  <h2>Pink skeleton</h2>
+  <canvas id="spectrumCanvas" height="240"></canvas>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--green)"></span>±2 dB</span>
+    <span><span class="dot" style="background:var(--amber)"></span>±2–4 dB</span>
+    <span><span class="dot" style="background:var(--red)"></span>&gt;±4 dB</span>
+    <span><span class="dot" style="background:var(--teal)"></span>target</span>
+  </div>
+  <h3 style="margin-top:16px">Loudness over time</h3>
+  <canvas id="loudnessCanvas" height="140"></canvas>
+  <div id="detectInfo" style="margin-top:12px"></div>
+</div>
+
+<div class="card" id="featuresCard" style="display:none">
+  <h2>Processing</h2>
+  <div id="features"></div>
+</div>
+
+<div class="card" id="chainCard" style="display:none">
+  <h2>Processing chain</h2>
+  <div id="chainDisplay"></div>
+</div>
+
+<div class="card" id="resultCard" style="display:none">
+  <h2>Result</h2>
+  <div id="resultSummary"></div>
+  <div id="convergenceLog"></div>
+  <h3 style="margin-top:16px">Preview</h3>
+  <audio id="previewPlayer" controls></audio>
+  <h3 style="margin-top:16px">Delivery</h3>
+  <div class="row">
+    <label style="display:flex;align-items:center;gap:6px;text-transform:none;color:var(--text);font-weight:400;margin:0">
+      <input type="checkbox" id="ditherEnabled" checked> TPDF dither (16-bit)
+    </label>
+    <label style="display:flex;align-items:center;gap:6px;text-transform:none;color:var(--text);font-weight:400;margin:0">
+      <input type="checkbox" id="noiseShaping"> Noise shaping
+    </label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="green" id="downloadBtn">⬇ Download WAV</button>
+    <button id="saveToFilesBtn">💾 Save to Files</button>
+    <span id="downloadInfo" class="note"></span>
+  </div>
+</div>
+
+<div class="card" id="finalMeasureCard" style="display:none">
+  <h2>Final measurements</h2>
+  <div id="finalMeasureTable"></div>
+</div>
+</main>
+
+<!-- Diagnostic bar -->
+<div id="diag-bar">
+  <span id="diagBadge" class="badge">0 ERR · 0 WARN</span>
+  <span id="diagMsg" class="msg">Ready.</span>
+  <button id="diagCopy" class="small">Copy log</button>
+  <button id="diagClear" class="small">Clear</button>
+</div>
+
+<!-- Files overlay -->
+<div class="overlay" id="filesOverlay">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">📁 Files</h2>
+      <button onclick="closeFiles()">Close</button>
+    </div>
+    <p class="note">Exports auto-save here. Stored in IndexedDB — persists across reloads. Max ~200 MB total (browser-dependent).</p>
+    <div id="filesList">Loading…</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   DIAGNOSTIC — ALWAYS ON
+   ============================================================ */
+const DIAG = {
+  errors: [],
+  warnings: [],
+  events: [],
+  startTime: performance.now()
+};
+const diagBar = {
+  badge: document.getElementById('diagBadge'),
+  msg: document.getElementById('diagMsg')
+};
+function diagPush(kind, detail) {
+  const e = Object.assign({ ts: Math.round(performance.now()), kind }, detail);
+  if (kind === 'error') DIAG.errors.push(e);
+  else if (kind === 'warning') DIAG.warnings.push(e);
+  DIAG.events.push(e);
+  if (DIAG.events.length > 1000) DIAG.events.splice(0, 500);
+  diagUpdate();
+  if (kind === 'error') console.error('[DIAG]', detail.msg || detail);
+}
+function diagUpdate() {
+  const e = DIAG.errors.length, w = DIAG.warnings.length;
+  diagBar.badge.textContent = `${e} ERR · ${w} WARN`;
+  diagBar.badge.className = 'badge' + (e > 0 ? ' err' : w > 0 ? ' warn' : '');
+  const last = DIAG.events[DIAG.events.length - 1];
+  diagBar.msg.textContent = last ? `[${last.ts}ms ${last.kind}] ${last.msg || last.fn || JSON.stringify(last).slice(0,100)}` : 'Ready.';
+}
+window.addEventListener('error', e => {
+  diagPush('error', { msg: e.message, file: e.filename, line: e.lineno, col: e.colno, stack: e.error && e.error.stack });
+});
+window.addEventListener('unhandledrejection', e => {
+  diagPush('error', { msg: 'Unhandled rejection: ' + (e.reason && e.reason.message || e.reason), stack: e.reason && e.reason.stack });
+});
+document.getElementById('diagCopy').onclick = async () => {
+  const log = {
+    userAgent: navigator.userAgent,
+    started: new Date(Date.now() - (performance.now() - DIAG.startTime)).toISOString(),
+    errors: DIAG.errors,
+    warnings: DIAG.warnings,
+    events: DIAG.events.slice(-200)
+  };
+  const txt = JSON.stringify(log, null, 2);
+  try {
+    await navigator.clipboard.writeText(txt);
+    diagBar.msg.textContent = `Copied ${txt.length} chars to clipboard.`;
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:60%;z-index:9999';
+    document.body.appendChild(ta);
+    ta.select();
+    diagBar.msg.textContent = 'Copy failed — manual copy: select-all + copy.';
+  }
+};
+document.getElementById('diagClear').onclick = () => {
+  DIAG.errors = []; DIAG.warnings = []; DIAG.events = [];
+  diagUpdate();
+};
+
+/* ============================================================
+   YIELD — microtask with MessageChannel, fallback setTimeout
+   ============================================================ */
+let yieldFn;
+try {
+  const ch = new MessageChannel();
+  let yr = null;
+  ch.port1.onmessage = () => { if (yr) { yr(); yr = null; } };
+  yieldFn = () => new Promise(r => { yr = r; ch.port2.postMessage(0); });
+} catch (e) {
+  yieldFn = () => new Promise(r => setTimeout(r, 0));
+}
+const Y = yieldFn;
+
+/* ============================================================
+   FFT / STFT
+   ============================================================ */
+function fft(re, im, inv) {
+  const n = re.length; let j = 0;
+  for (let i = 0; i < n; i++) {
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    let b = n >> 1; while (j & b) { j ^= b; b >>= 1; } j ^= b;
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len * (inv ? -1 : 1);
+    const wR = Math.cos(ang), wI = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let wr = 1, wi = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const aR = re[i + k], aI = im[i + k];
+        const bR = re[i + k + len / 2] * wr - im[i + k + len / 2] * wi;
+        const bI = re[i + k + len / 2] * wi + im[i + k + len / 2] * wr;
+        re[i + k] = aR + bR; im[i + k] = aI + bI;
+        re[i + k + len / 2] = aR - bR; im[i + k + len / 2] = aI - bI;
+        const tr = wr * wR - wi * wI; wi = wr * wI + wi * wR; wr = tr;
+      }
+    }
+  }
+  if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+function hann(n) {
+  const w = new Float32Array(n);
+  for (let i = 0; i < n; i++) w[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / n));
+  return w;
+}
+async function stftAsync(s, fs, hop, win) {
+  const nF = Math.floor((s.length - fs) / hop) + 1;
+  const frames = [];
+  for (let f = 0; f < nF; f++) {
+    const st = f * hop;
+    const re = new Float32Array(fs), im = new Float32Array(fs);
+    for (let i = 0; i < fs; i++) re[i] = (s[st + i] || 0) * win[i];
+    fft(re, im, false);
+    frames.push({ re, im });
+    if (f > 0 && f % 100 === 0) await Y();
+  }
+  return frames;
+}
+async function istftAsync(frames, fs, hop, win) {
+  const nF = frames.length;
+  const outL = (nF - 1) * hop + fs;
+  const out = new Float32Array(outL), norm = new Float32Array(outL);
+  for (let f = 0; f < nF; f++) {
+    const re = new Float32Array(frames[f].re);
+    const im = new Float32Array(frames[f].im);
+    fft(re, im, true);
+    for (let i = 0; i < fs; i++) {
+      out[f * hop + i] += re[i] * win[i];
+      norm[f * hop + i] += win[i] * win[i];
+    }
+    if (f > 0 && f % 100 === 0) await Y();
+  }
+  for (let i = 0; i < outL; i++) if (norm[i] > 1e-10) out[i] /= norm[i];
+  return out;
+}
+
+/* ============================================================
+   BS.1770-4 MEASUREMENT (all async with yields)
+   ============================================================ */
+const PI = Math.PI;
+function kCoeffs(sr) {
+  const f0S = 1681.974450955533, G = 3.999843853973347, QS = 0.7071752369554196;
+  const KS = Math.tan(PI * f0S / sr);
+  const Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416);
+  const a0S = 1 + KS / QS + KS * KS;
+  const shB0 = (Vh + Vb * KS / QS + KS * KS) / a0S;
+  const shB1 = 2 * (KS * KS - Vh) / a0S;
+  const shB2 = (Vh - Vb * KS / QS + KS * KS) / a0S;
+  const shA1 = 2 * (KS * KS - 1) / a0S;
+  const shA2 = (1 - KS / QS + KS * KS) / a0S;
+  const f0H = 38.13547087602444, QH = 0.5003270373238773;
+  const KH = Math.tan(PI * f0H / sr);
+  const a0H = 1 + KH / QH + KH * KH;
+  return { shB0, shB1, shB2, shA1, shA2, hpB0: 1, hpB1: -2, hpB2: 1, hpA1: 2 * (KH * KH - 1) / a0H, hpA2: (1 - KH / QH + KH * KH) / a0H };
+}
+async function kWeightAsync(samples, c) {
+  const n = samples.length;
+  const tmp = new Float32Array(n);
+  let z1 = 0, z2 = 0;
+  for (let i = 0; i < n; i++) {
+    const x = samples[i];
+    const y = c.shB0 * x + z1;
+    z1 = c.shB1 * x - c.shA1 * y + z2;
+    z2 = c.shB2 * x - c.shA2 * y;
+    tmp[i] = y;
+    if (i > 0 && i % 100000 === 0) await Y();
+  }
+  const out = new Float32Array(n);
+  z1 = 0; z2 = 0;
+  for (let i = 0; i < n; i++) {
+    const x = tmp[i];
+    const y = c.hpB0 * x + z1;
+    z1 = c.hpB1 * x - c.hpA1 * y + z2;
+    z2 = c.hpB2 * x - c.hpA2 * y;
+    out[i] = y;
+    if (i > 0 && i % 100000 === 0) await Y();
+  }
+  return out;
+}
+const LUFSOFF = -0.691;
+function lufsToLin(l) { return Math.pow(10, (l - LUFSOFF) / 10); }
+function msToLUFS(z) { return z > 0 ? LUFSOFF + 10 * Math.log10(z) : -120; }
+function gated(blocks, rel) {
+  const a = blocks.filter(b => b > -70);
+  if (!a.length) return -70;
+  const meanLin = a.reduce((s, b) => s + lufsToLin(b), 0) / a.length;
+  const meanLUFS = LUFSOFF + 10 * Math.log10(meanLin);
+  const r = a.filter(b => b > meanLUFS + rel);
+  if (!r.length) return meanLUFS;
+  return LUFSOFF + 10 * Math.log10(r.reduce((s, b) => s + lufsToLin(b), 0) / r.length);
+}
+async function integratedLUFS(channels, sr) {
+  if (!channels?.length) return -70;
+  const c = kCoeffs(sr);
+  const kCh = [];
+  for (const ch of channels) kCh.push(await kWeightAsync(ch, c));
+  const len = kCh[0].length;
+  const bL = Math.floor(0.4 * sr), st = Math.floor(0.1 * sr);
+  const blocks = [];
+  let bi = 0;
+  for (let s = 0; s + bL <= len; s += st) {
+    let z = 0;
+    for (const k of kCh) {
+      let sum = 0;
+      for (let i = 0; i < bL; i++) { const v = k[s + i]; sum += v * v; }
+      z += sum / bL;
+    }
+    blocks.push(msToLUFS(z));
+    if (++bi % 50 === 0) await Y();
+  }
+  return gated(blocks, -10);
+}
+async function measureLRA(channels, sr) {
+  if (!channels?.length) return 0;
+  const c = kCoeffs(sr);
+  const kCh = [];
+  for (const ch of channels) kCh.push(await kWeightAsync(ch, c));
+  const len = kCh[0].length;
+  const bL = Math.floor(3 * sr), st = Math.floor(0.1 * sr);
+  if (len < bL) return 0;
+  const blocks = [];
+  let bi = 0;
+  for (let s = 0; s + bL <= len; s += st) {
+    let z = 0;
+    for (const k of kCh) {
+      let sum = 0;
+      for (let i = 0; i < bL; i++) { const v = k[s + i]; sum += v * v; }
+      z += sum / bL;
+    }
+    blocks.push(msToLUFS(z));
+    if (++bi % 50 === 0) await Y();
+  }
+  const a = blocks.filter(b => b > -70);
+  if (!a.length) return 0;
+  const meanLin = a.reduce((s, b) => s + lufsToLin(b), 0) / a.length;
+  const meanLUFS = LUFSOFF + 10 * Math.log10(meanLin);
+  const r = a.filter(b => b > meanLUFS - 20).sort((a, b) => a - b);
+  if (!r.length) return 0;
+  return r[Math.floor(r.length * 0.95)] - r[Math.floor(r.length * 0.1)];
+}
+async function shortTermOverTime(channels, sr, stepSec = 0.5) {
+  const c = kCoeffs(sr);
+  const kCh = [];
+  for (const ch of channels) kCh.push(await kWeightAsync(ch, c));
+  const len = kCh[0].length;
+  const bL = Math.floor(3 * sr), st = Math.floor(stepSec * sr);
+  const out = [];
+  let bi = 0;
+  for (let s = 0; s + bL <= len; s += st) {
+    let z = 0;
+    for (const k of kCh) {
+      let sum = 0;
+      for (let i = 0; i < bL; i++) { const v = k[s + i]; sum += v * v; }
+      z += sum / bL;
+    }
+    out.push({ t: s / sr, lufs: msToLUFS(z) });
+    if (++bi % 20 === 0) await Y();
+  }
+  return out;
+}
+let _tpBank = null;
+function getTPBank() {
+  if (_tpBank) return _tpBank;
+  const OS = 4, HT = 12, KL = 24;
+  _tpBank = [];
+  for (let ph = 0; ph < OS; ph++) {
+    const c = new Float32Array(KL);
+    for (let k = 0; k < KL; k++) {
+      const n = k - HT, x = n + ph / OS;
+      const sinc = Math.abs(x) < 1e-9 ? 1 : Math.sin(PI * x) / (PI * x);
+      const wn = (k + ph / OS) / KL;
+      const win = 0.35875 - 0.48829 * Math.cos(2 * PI * wn) + 0.14128 * Math.cos(4 * PI * wn) - 0.01168 * Math.cos(6 * PI * wn);
+      c[k] = sinc * win;
+    }
+    let dc = 0; for (let k = 0; k < KL; k++) dc += c[k];
+    if (Math.abs(dc) > 1e-9) for (let k = 0; k < KL; k++) c[k] /= dc;
+    _tpBank.push(c);
+  }
+  return _tpBank;
+}
+async function truePeakAsync(channels) {
+  const bank = getTPBank();
+  let peak = 0;
+  const HT = 12, KL = 24, OS = 4;
+  let counter = 0;
+  for (const ch of channels) {
+    for (let i = HT; i < ch.length - HT; i++) {
+      let p = Math.abs(ch[i]);
+      for (let ph = 1; ph < OS; ph++) {
+        let ip = 0;
+        const c = bank[ph];
+        for (let k = 0; k < KL; k++) ip += ch[i + k - HT] * c[k];
+        if (Math.abs(ip) > p) p = Math.abs(ip);
+      }
+      if (p > peak) peak = p;
+      if (++counter % 30000 === 0) await Y();
+    }
+  }
+  return { db: peak > 0 ? Math.min(20 * Math.log10(peak), 0) : -70, lin: peak };
+}
+async function measureAll(channels, sr) {
+  diagPush('info', { msg: `measureAll start (${channels.length}ch × ${channels[0].length})` });
+  const lufs = await integratedLUFS(channels, sr);
+  const lra = await measureLRA(channels, sr);
+  const tp = await truePeakAsync(channels);
+  let monoLUFS = lufs, monoDelta = 0;
+  if (channels.length >= 2) {
+    const mono = new Float32Array(channels[0].length);
+    for (let i = 0; i < mono.length; i++) mono[i] = 0.5 * (channels[0][i] + channels[1][i]);
+    monoLUFS = await integratedLUFS([mono], sr);
+    monoDelta = lufs - monoLUFS;
+  }
+  diagPush('info', { msg: `measureAll done: LUFS ${lufs.toFixed(2)}, TP ${tp.db.toFixed(2)}` });
+  return { lufs, lra, tp: tp.db, tpLin: tp.lin, monoLUFS, monoDelta };
+}
+
+/* ============================================================
+   SPECTRUM
+   ============================================================ */
+const TOCT = [20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
+const AN_FS = 2048, AN_HOP = 1024, AN_WIN = hann(AN_FS);
+async function thirdOctave(channels, sr) {
+  const n = TOCT.length;
+  const sums = new Float64Array(n), cnts = new Float64Array(n);
+  const binBand = new Int8Array(AN_FS / 2);
+  for (let b = 0; b < AN_FS / 2; b++) {
+    const f = b * sr / AN_FS;
+    let idx = -1;
+    for (let i = 0; i < n; i++) {
+      if (f >= TOCT[i] / Math.pow(2, 1 / 6) && f <= TOCT[i] * Math.pow(2, 1 / 6)) { idx = i; break; }
+    }
+    binBand[b] = idx;
+  }
+  for (const ch of channels) {
+    const frames = await stftAsync(ch, AN_FS, AN_HOP, AN_WIN);
+    for (const fr of frames) {
+      for (let b = 1; b < AN_FS / 2; b++) {
+        const i = binBand[b];
+        if (i >= 0) {
+          const mag = Math.sqrt(fr.re[b] * fr.re[b] + fr.im[b] * fr.im[b]);
+          sums[i] += mag * mag; cnts[i]++;
+        }
+      }
+    }
+  }
+  const bands = [];
+  for (let i = 0; i < n; i++) {
+    const avg = cnts[i] > 0 ? sums[i] / cnts[i] : 1e-12;
+    bands.push({ fc: TOCT[i], db: 10 * Math.log10(avg + 1e-20) });
+  }
+  const refDb = bands.find(b => b.fc === 1000)?.db || -60;
+  bands.forEach(b => b.relDb = b.db - refDb);
+  return bands;
+}
+function pinkTarget(mode) {
+  if (mode === 'flat') return TOCT.map(fc => ({ fc, relDb: 0 }));
+  return TOCT.map(fc => ({ fc, relDb: -4.5 * Math.log2(fc / 1000) }));
+}
+function pinkDelta(spectrum, target) {
+  return spectrum.map((b, i) => ({
+    fc: b.fc, measured: b.relDb, target: target[i].relDb,
+    delta: b.relDb - target[i].relDb
+  }));
+}
+function detectResonances(delta) {
+  const r = [];
+  for (let i = 2; i < delta.length - 2; i++) {
+    const nAvg = (delta[i-2].measured + delta[i-1].measured + delta[i+1].measured + delta[i+2].measured) / 4;
+    const excess = delta[i].measured - nAvg;
+    if (excess > 4) r.push({ fc: delta[i].fc, excess });
+  }
+  return r;
+}
+function detectSibilance(delta) {
+  const sib = delta.find(b => b.fc === 6300) || delta.find(b => b.fc === 5000);
+  const ref = delta.find(b => b.fc === 3150) || delta.find(b => b.fc === 4000);
+  if (!sib || !ref) return null;
+  const ex = sib.measured - ref.measured;
+  return ex > 6 ? { fc: sib.fc, excess: ex } : null;
+}
+function checkMonoBass(channels, sr) {
+  if (channels.length < 2) return { needs: false, corr: 1 };
+  const L = channels[0], R = channels[1];
+  const k = Math.exp(-2 * Math.PI * 100 / sr);
+  let lL = 0, lR = 0, sL = 0, sR = 0, sLR = 0;
+  for (let i = 0; i < L.length; i++) {
+    lL = L[i] + k * (lL - L[i]); lR = R[i] + k * (lR - R[i]);
+    sL += lL * lL; sR += lR * lR; sLR += lL * lR;
+  }
+  const den = Math.sqrt(sL * sR);
+  const corr = den > 0 ? sLR / den : 1;
+  return { needs: corr < 0.8, corr };
+}
+
+/* ============================================================
+   DSP
+   ============================================================ */
+async function biquadAsync(s, b0, b1, b2, a1, a2) {
+  let z1 = 0, z2 = 0;
+  const o = new Float32Array(s.length);
+  for (let i = 0; i < s.length; i++) {
+    const x = s[i];
+    const y = b0 * x + z1;
+    z1 = b1 * x - a1 * y + z2;
+    z2 = b2 * x - a2 * y;
+    o[i] = y;
+    if (i > 0 && i % 100000 === 0) await Y();
+  }
+  return o;
+}
+function biquadSync(s, b0, b1, b2, a1, a2) {
+  let z1 = 0, z2 = 0;
+  const o = new Float32Array(s.length);
+  for (let i = 0; i < s.length; i++) {
+    const x = s[i];
+    const y = b0 * x + z1;
+    z1 = b1 * x - a1 * y + z2;
+    z2 = b2 * x - a2 * y;
+    o[i] = y;
+  }
+  return o;
+}
+function applyGain(channels, gainDb) {
+  const g = Math.pow(10, gainDb / 20);
+  return channels.map(c => {
+    const o = new Float32Array(c.length);
+    for (let i = 0; i < c.length; i++) o[i] = c[i] * g;
+    return o;
+  });
+}
+function applyGainFloat(s, gainDb) {
+  if (gainDb === 0) return s;
+  const g = Math.pow(10, gainDb / 20);
+  const o = new Float32Array(s.length);
+  for (let i = 0; i < s.length; i++) o[i] = s[i] * g;
+  return o;
+}
+async function applyLimiterAsync(channels, ceilingDb, sr, lookMs = 5, relMs = 50) {
+  const ceil = Math.pow(10, ceilingDb / 20);
+  const look = Math.floor(lookMs * sr / 1000);
+  const rel = Math.floor(relMs * sr / 1000);
+  const n = channels[0].length;
+  const pk = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let p = 0;
+    for (const ch of channels) p = Math.max(p, Math.abs(ch[i]));
+    pk[i] = p;
+    if (i > 0 && i % 100000 === 0) await Y();
+  }
+  const tgt = new Float32Array(n);
+  for (let i = 0; i < n; i++) tgt[i] = pk[i] > ceil ? ceil / pk[i] : 1;
+  const gain = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let g = 1;
+    for (let j = 0; j < look && i + j < n; j++) g = Math.min(g, tgt[i + j]);
+    gain[i] = g;
+    if (i > 0 && i % 100000 === 0) await Y();
+  }
+  let cur = 1;
+  const rc = Math.exp(-1 / rel);
+  for (let i = 0; i < n; i++) {
+    if (gain[i] < cur) cur = gain[i];
+    else cur = gain[i] + (cur - gain[i]) * rc;
+    gain[i] = cur;
+  }
+  return channels.map(c => {
+    const o = new Float32Array(n);
+    for (let i = 0; i < n; i++) o[i] = c[i] * gain[i];
+    return o;
+  });
+}
+function butterLP2(sr, fc) {
+  const w0 = 2 * Math.PI * fc / sr, cw = Math.cos(w0), sw = Math.sin(w0);
+  const alpha = sw / (2 * 0.70710678);
+  const b0 = (1 - cw) / 2, b1 = 1 - cw, b2 = (1 - cw) / 2;
+  const a0 = 1 + alpha, a1 = -2 * cw, a2 = 1 - alpha;
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+}
+function butterHP2(sr, fc) {
+  const w0 = 2 * Math.PI * fc / sr, cw = Math.cos(w0), sw = Math.sin(w0);
+  const alpha = sw / (2 * 0.70710678);
+  const b0 = (1 + cw) / 2, b1 = -(1 + cw), b2 = (1 + cw) / 2;
+  const a0 = 1 + alpha, a1 = -2 * cw, a2 = 1 - alpha;
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+}
+function lr4LP(s, sr, fc) {
+  const c = butterLP2(sr, fc);
+  const o1 = biquadSync(s, c.b0, c.b1, c.b2, c.a1, c.a2);
+  return biquadSync(o1, c.b0, c.b1, c.b2, c.a1, c.a2);
+}
+function lr4HP(s, sr, fc) {
+  const c = butterHP2(sr, fc);
+  const o1 = biquadSync(s, c.b0, c.b1, c.b2, c.a1, c.a2);
+  return biquadSync(o1, c.b0, c.b1, c.b2, c.a1, c.a2);
+}
+function rbjHPF(sr, fc, Q) {
+  const w0 = 2 * Math.PI * fc / sr, cw = Math.cos(w0), sw = Math.sin(w0);
+  const a = sw / (2 * Q);
+  const b0 = (1 + cw) / 2, b1 = -(1 + cw), b2 = (1 + cw) / 2;
+  const a0 = 1 + a, a1 = -2 * cw, a2 = 1 - a;
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+}
+function rbjShelf(sr, fc, gainDb) {
+  const A = Math.pow(10, gainDb / 40);
+  const w0 = 2 * Math.PI * fc / sr, cw = Math.cos(w0), sw = Math.sin(w0);
+  const S = 1;
+  const alpha = sw / 2 * Math.sqrt((A + 1 / A) * (1 / S - 1) + 2);
+  const b0 = A * ((A + 1) + (A - 1) * cw + 2 * Math.sqrt(A) * alpha);
+  const b1 = -2 * A * ((A - 1) + (A + 1) * cw);
+  const b2 = A * ((A + 1) + (A - 1) * cw - 2 * Math.sqrt(A) * alpha);
+  const a0 = (A + 1) - (A - 1) * cw + 2 * Math.sqrt(A) * alpha;
+  const a1 = 2 * ((A - 1) - (A + 1) * cw);
+  const a2 = (A + 1) - (A - 1) * cw - 2 * Math.sqrt(A) * alpha;
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0 };
+}
+function applyMonoBass(channels, sr, cutoff = 100) {
+  if (channels.length < 2) return channels;
+  const L = channels[0], R = channels[1];
+  const M = new Float32Array(L.length), S = new Float32Array(L.length);
+  for (let i = 0; i < L.length; i++) {
+    M[i] = 0.5 * (L[i] + R[i]); S[i] = 0.5 * (L[i] - R[i]);
+  }
+  const hp = rbjHPF(sr, cutoff, 0.707);
+  const Sf = biquadSync(S, hp.b0, hp.b1, hp.b2, hp.a1, hp.a2);
+  const oL = new Float32Array(L.length), oR = new Float32Array(L.length);
+  for (let i = 0; i < L.length; i++) { oL[i] = M[i] + Sf[i]; oR[i] = M[i] - Sf[i]; }
+  return [oL, oR, ...channels.slice(2)];
+}
+function compressBand(s, sr, opts) {
+  const { thresholdDb, ratio, attackMs, releaseMs } = opts;
+  const thLin = Math.pow(10, thresholdDb / 20);
+  const attC = Math.exp(-1 / (attackMs * sr / 1000));
+  const relC = Math.exp(-1 / (releaseMs * sr / 1000));
+  const out = new Float32Array(s.length); let env = 0;
+  for (let i = 0; i < s.length; i++) {
+    const m = Math.abs(s[i]);
+    if (m > env) env = attC * env + (1 - attC) * m;
+    else env = relC * env + (1 - relC) * m;
+    let gr = 1;
+    if (env > thLin) {
+      const overDb = 20 * Math.log10(env / thLin);
+      const grDb = overDb * (1 - 1 / ratio);
+      gr = Math.pow(10, -grDb / 20);
+    }
+    out[i] = s[i] * gr;
+  }
+  return out;
+}
+async function multibandCompressAsync(channels, sr, opts) {
+  const { fLowMid, fMidHigh, low, mid, high } = opts;
+  const out = [];
+  for (const ch of channels) {
+    const lowB = lr4LP(ch, sr, fLowMid);
+    const hp200 = lr4HP(ch, sr, fLowMid);
+    const midB = lr4LP(hp200, sr, fMidHigh);
+    const highB = lr4HP(hp200, sr, fMidHigh);
+    const lowC = low.enabled ? compressBand(lowB, sr, low) : lowB;
+    const midC = mid.enabled ? compressBand(midB, sr, mid) : midB;
+    const highC = high.enabled ? compressBand(highB, sr, high) : highB;
+    const lowM = applyGainFloat(lowC, low.makeup || 0);
+    const midM = applyGainFloat(midC, mid.makeup || 0);
+    const highM = applyGainFloat(highC, high.makeup || 0);
+    const o = new Float32Array(ch.length);
+    for (let i = 0; i < ch.length; i++) o[i] = lowM[i] + midM[i] + highM[i];
+    out.push(o);
+    await Y();
+  }
+  return out;
+}
+function applyDeEsser(channels, sr, opts) {
+  const { thresholdDb = -24, ratio = 4, attackMs = 1, releaseMs = 50, centerHz = 5500 } = opts;
+  const w0 = 2 * Math.PI * centerHz / sr, cw = Math.cos(w0), sw = Math.sin(w0);
+  const alpha = sw / (2 * 0.7071);
+  const lpB0 = (1 - cw) / 2, lpB1 = 1 - cw, lpB2 = (1 - cw) / 2;
+  const lpA0 = 1 + alpha, lpA1 = -2 * cw, lpA2 = 1 - alpha;
+  const lpf = { b0: lpB0 / lpA0, b1: lpB1 / lpA0, b2: lpB2 / lpA0, a1: lpA1 / lpA0, a2: lpA2 / lpA0 };
+  const hpB0 = (1 + cw) / 2, hpB1 = -(1 + cw), hpB2 = (1 + cw) / 2;
+  const hpf = { b0: hpB0 / lpA0, b1: hpB1 / lpA0, b2: hpB2 / lpA0, a1: lpA1 / lpA0, a2: lpA2 / lpA0 };
+  const attC = Math.exp(-1 / (attackMs * sr / 1000));
+  const relC = Math.exp(-1 / (releaseMs * sr / 1000));
+  const thLin = Math.pow(10, thresholdDb / 20);
+  return channels.map(ch => {
+    const lp1 = biquadSync(ch, lpf.b0, lpf.b1, lpf.b2, lpf.a1, lpf.a2);
+    const lp2 = biquadSync(lp1, lpf.b0, lpf.b1, lpf.b2, lpf.a1, lpf.a2);
+    const hp1 = biquadSync(ch, hpf.b0, hpf.b1, hpf.b2, hpf.a1, hpf.a2);
+    const hp2 = biquadSync(hp1, hpf.b0, hpf.b1, hpf.b2, hpf.a1, hpf.a2);
+    const env = new Float32Array(hp2.length); let cur = 0;
+    for (let i = 0; i < hp2.length; i++) {
+      const m = Math.abs(hp2[i]);
+      if (m > cur) cur = attC * cur + (1 - attC) * m;
+      else cur = relC * cur + (1 - relC) * m;
+      env[i] = cur;
+    }
+    const out = new Float32Array(ch.length);
+    for (let i = 0; i < ch.length; i++) {
+      let gr = 1;
+      if (env[i] > thLin) {
+        const overDb = 20 * Math.log10(env[i] / thLin);
+        const grDb = Math.min(12, overDb * (1 - 1 / ratio));
+        gr = Math.pow(10, -grDb / 20);
+      }
+      out[i] = lp2[i] + hp2[i] * gr;
+    }
+    return out;
+  });
+}
+function adaaTanh(x, prevX, drive) {
+  const g = drive;
+  const f = v => Math.tanh(g * v);
+  const F1 = v => Math.log(Math.cosh(g * v)) / g;
+  const dx = x - prevX;
+  if (Math.abs(dx) < 1e-5) return f((x + prevX) / 2);
+  return (F1(x) - F1(prevX)) / dx;
+}
+function applyADAASaturation(channels, drive, mix) {
+  return channels.map(ch => {
+    const o = new Float32Array(ch.length);
+    let prevX = 0;
+    for (let i = 0; i < ch.length; i++) {
+      const y = adaaTanh(ch[i], prevX, drive);
+      o[i] = ch[i] * (1 - mix) + y * mix;
+      prevX = ch[i];
+    }
+    return o;
+  });
+}
+function applyTiltEQ(channels, sr, tiltDb) {
+  if (tiltDb === 0) return channels;
+  const lowS = rbjShelf(sr, 300, -tiltDb);
+  const highS = rbjShelf(sr, 3000, tiltDb);
+  return channels.map(ch => {
+    const a = biquadSync(ch, lowS.b0, lowS.b1, lowS.b2, lowS.a1, lowS.a2);
+    return biquadSync(a, highS.b0, highS.b1, highS.b2, highS.a1, highS.a2);
+  });
+}
+function applyDither(channels, noiseShaping) {
+  const LSB = 1 / 32768;
+  const out = channels.map(c => new Float32Array(c.length));
+  if (!noiseShaping) {
+    for (let c = 0; c < channels.length; c++)
+      for (let i = 0; i < channels[c].length; i++) {
+        const r1 = Math.random() - 0.5, r2 = Math.random() - 0.5;
+        out[c][i] = channels[c][i] + (r1 + r2) * LSB;
+      }
+  } else {
+    for (let c = 0; c < channels.length; c++) {
+      let prevErr = 0;
+      for (let i = 0; i < channels[c].length; i++) {
+        const target = channels[c][i] + prevErr;
+        const r1 = Math.random() - 0.5, r2 = Math.random() - 0.5;
+        const dithered = target + (r1 + r2) * LSB;
+        const q = Math.round(dithered * 32768) / 32768;
+        prevErr = dithered - q;
+        out[c][i] = q;
+      }
+    }
+  }
+  return out;
+}
+async function processPinkSTFT(channels, sr, pink, pinkTh, onP) {
+  const anyPink = pink && pink.some(d => Math.abs(d.delta) > pinkTh);
+  if (!anyPink) return channels.map(c => new Float32Array(c));
+  const FS = 2048, HOP = 1024, win = hann(FS), half = FS / 2;
+  const pinkGain = new Float32Array(half).fill(1);
+  for (let b = 1; b < half; b++) {
+    const f = b * sr / FS;
+    for (const d of pink) {
+      if (f >= d.fc / Math.pow(2, 1 / 6) && f <= d.fc * Math.pow(2, 1 / 6) && Math.abs(d.delta) > pinkTh) {
+        const cl = Math.max(-6, Math.min(6, d.delta));
+        pinkGain[b] = Math.pow(10, -cl / 20);
+        break;
+      }
+    }
+  }
+  const results = [];
+  for (let ci = 0; ci < channels.length; ci++) {
+    const ch = channels[ci];
+    const frames = await stftAsync(ch, FS, HOP, win);
+    for (let fi = 0; fi < frames.length; fi++) {
+      const fr = frames[fi];
+      for (let b = 1; b < half; b++) { fr.re[b] *= pinkGain[b]; fr.im[b] *= pinkGain[b]; }
+      for (let b = 1; b < half; b++) { fr.re[FS - b] = fr.re[b]; fr.im[FS - b] = -fr.im[b]; }
+      if (fi % 100 === 0 && onP) { onP(((ci + fi / frames.length) / channels.length) * 100); await Y(); }
+    }
+    results.push(await istftAsync(frames, FS, HOP, win));
+  }
+  return results;
+}
+async function resampleSincAsync(samples, srcRate, dstRate, L = 12) {
+  if (srcRate === dstRate) return samples.slice();
+  const ratio = srcRate / dstRate;
+  const outLen = Math.floor(samples.length / ratio);
+  const out = new Float32Array(outLen);
+  const cutoff = dstRate < srcRate ? dstRate / srcRate : 1;
+  for (let i = 0; i < outLen; i++) {
+    const srcPos = i * ratio;
+    const i0 = Math.floor(srcPos);
+    const frac = srcPos - i0;
+    let acc = 0, wsum = 0;
+    const kMin = Math.max(-L, -i0);
+    const kMax = Math.min(L, samples.length - 1 - i0);
+    for (let k = kMin; k <= kMax; k++) {
+      const x = frac - k;
+      const arg = PI * x * cutoff;
+      const sinc = Math.abs(arg) < 1e-9 ? 1 : Math.sin(arg) / arg;
+      const w = 0.5 * (1 + Math.cos(PI * x / L));
+      const wt = sinc * w * cutoff;
+      acc += samples[i0 + k] * wt; wsum += wt;
+    }
+    out[i] = wsum > 0 ? acc / wsum : 0;
+    if (i > 0 && i % 50000 === 0) await Y();
+  }
+  return out;
+}
+
+/* ============================================================
+   CLOSED LOOP
+   ============================================================ */
+const PRESETS = {
+  spotify: { lufs: -14, ceiling: -1.0, tol: 0.5, label: 'Spotify' },
+  apple: { lufs: -16, ceiling: -1.0, tol: 0.5, label: 'Apple Music' },
+  club: { lufs: -9, ceiling: -0.3, tol: 0.5, label: 'Club / CD' },
+  broadcast: { lufs: -23, ceiling: -1.0, tol: 0.5, label: 'EBU R128' }
+};
+function getTarget() {
+  return PRESETS[document.getElementById('target').value] || PRESETS.spotify;
+}
+function chainLogDisplay(steps) {
+  const el = document.getElementById('chainDisplay');
+  if (!el) return;
+  el.innerHTML = steps.map(s => `<div class="chain-step done"><span>${s.name}</span><span class="note">${s.note || ''}</span></div>`).join('');
+  document.getElementById('chainCard').style.display = 'block';
+}
+async function closedLoop(channels, sr, target, features, onP, chainSteps) {
+  const log = [];
+  const init = await measureAll(channels, sr);
+  log.push({ r: 0, action: 'measured source', lufs: +init.lufs.toFixed(2), tp: +init.tp.toFixed(2) });
+  let proc = channels.map(c => new Float32Array(c));
+  const step = (name, note) => { chainSteps.push({ name, note }); chainLogDisplay(chainSteps); diagPush('info', { msg: 'step: ' + name }); };
+  
+  if (features.deEsser) {
+    step('De-esser', `${features.deEsser.centerHz}Hz ${features.deEsser.ratio}:1`);
+    proc = applyDeEsser(proc, sr, features.deEsser);
+  }
+  if (features.tilt && features.tilt !== 0) {
+    step('Tilt EQ', `${features.tilt >= 0 ? '+' : ''}${features.tilt} dB`);
+    proc = applyTiltEQ(proc, sr, features.tilt);
+  }
+  if (features.pink) {
+    step('Pink skeleton EQ', 'STFT per-band');
+    await Y();
+    proc = await processPinkSTFT(proc, sr, features.pink, features.pinkTh || 2, p => onP && onP(10 + p * 0.3));
+  }
+  if (features.multiband) {
+    step('Multiband compressor', `${features.multiband.fLowMid}/${features.multiband.fMidHigh} Hz`);
+    await Y();
+    proc = await multibandCompressAsync(proc, sr, features.multiband);
+  }
+  if (features.monoBass) {
+    step('Mono bass', `HPF side @ ${features.monoBassCutoff || 100} Hz`);
+    proc = applyMonoBass(proc, sr, features.monoBassCutoff || 100);
+  }
+  if (features.sat && features.sat.drive > 0) {
+    step('ADAA saturation', `drive ${features.sat.drive}`);
+    proc = applyADAASaturation(proc, features.sat.drive, features.sat.mix);
+  }
+  onP && onP(70);
+  await Y();
+  
+  let gainDb = 0, ceiling = target.ceiling, converged = false;
+  let final = proc;
+  for (let r = 1; r <= 4; r++) {
+    diagPush('info', { msg: `loop render ${r}` });
+    let r2 = proc.map(c => new Float32Array(c));
+    if (gainDb !== 0) r2 = applyGain(r2, gainDb);
+    if (ceiling < 0) r2 = await applyLimiterAsync(r2, ceiling, sr, features.limLookMs || 5, features.limRelMs || 50);
+    const m = await measureAll(r2, sr);
+    const lErr = target.lufs - m.lufs;
+    const tpOver = m.tp - target.ceiling;
+    log.push({ r, action: 'render + measure', gainDb: +gainDb.toFixed(2), ceiling: +ceiling.toFixed(2), lufs: +m.lufs.toFixed(2), tp: +m.tp.toFixed(2), note: `ΔLUFS ${lErr >= 0 ? '+' : ''}${lErr.toFixed(2)}, ΔTP ${tpOver >= 0 ? '+' : ''}${tpOver.toFixed(2)}` });
+    onP && onP(70 + r / 4 * 25);
+    if (Math.abs(lErr) <= target.tol && tpOver <= 0.05) {
+      converged = true; final = r2;
+      log.push({ r, action: 'CONVERGED', lufs: +m.lufs.toFixed(2), tp: +m.tp.toFixed(2), note: 'inside tolerance' });
+      step('Gain + limiter', `converged r${r}`);
+      break;
+    }
+    if (tpOver > 0.05) {
+      ceiling -= Math.min(tpOver, 2.0);
+      log.push({ r, action: 'limiter →', note: `ceiling ${ceiling.toFixed(2)} dBTP` });
+    } else if (Math.abs(lErr) > target.tol) {
+      gainDb += lErr * 0.85;
+      log.push({ r, action: 'gain →', note: `gain ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(2)} dB` });
+    }
+    final = r2;
+    await Y();
+  }
+  onP && onP(100);
+  return { final, log, converged, initial: init };
+}
+
+/* ============================================================
+   WAV ENCODE
+   ============================================================ */
+function encodeWAV(channels, sr, bitDepth = 16) {
+  const nC = channels.length, len = channels[0].length;
+  const bytes = bitDepth === 16 ? 2 : bitDepth === 24 ? 3 : 4;
+  const blk = nC * bytes;
+  const ds = len * blk;
+  const buf = new ArrayBuffer(44 + ds);
+  const v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + ds, true); ws(8, 'WAVE');
+  ws(12, 'fmt '); v.setUint32(16, 16, true);
+  const formatCode = bitDepth === 32 ? 3 : 1;
+  v.setUint16(20, formatCode, true);
+  v.setUint16(22, nC, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * blk, true); v.setUint16(32, blk, true); v.setUint16(34, bitDepth, true);
+  ws(36, 'data'); v.setUint32(40, ds, true);
+  let off = 44;
+  for (let i = 0; i < len; i++) for (let c = 0; c < nC; c++) {
+    const s = Math.max(-1, Math.min(1, channels[c][i]));
+    if (bitDepth === 16) { v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2; }
+    else if (bitDepth === 24) {
+      const int = s < 0 ? s * 0x800000 : s * 0x7FFFFF;
+      v.setUint8(off, int & 0xFF); v.setUint8(off + 1, (int >> 8) & 0xFF);
+      v.setUint8(off + 2, (int >> 16) & 0xFF); off += 3;
+    } else { v.setFloat32(off, channels[c][i], true); off += 4; }
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+/* ============================================================
+   FILE SYSTEM (IndexedDB)
+   ============================================================ */
+const DB_NAME = 'pristine-master-v8';
+const STORE = 'files';
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function saveFile(name, blob, type) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    tx.objectStore(STORE).put({ id, name, type, blob, size: blob.size, createdAt: Date.now() });
+    tx.oncomplete = () => res(id);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function listFiles() {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => res(req.result.sort((a, b) => b.createdAt - a.createdAt));
+    req.onerror = () => rej(req.error);
+  });
+}
+async function deleteFile(id) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function getFile(id) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).get(id);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+async function refreshFilesUI() {
+  try {
+    const files = await listFiles();
+    document.getElementById('filesCount').textContent = '(' + files.length + ')';
+    const list = document.getElementById('filesList');
+    if (!files.length) {
+      list.innerHTML = '<p class="note">No files yet. Run a master and click Save to Files.</p>';
+      return;
+    }
+    list.innerHTML = files.map(f => {
+      const d = new Date(f.createdAt);
+      const dt = d.toLocaleString();
+      return `<div class="file-row">
+        <div class="name">${f.name}<br><span class="meta">${fmtSize(f.size)} · ${dt} · ${f.type}</span></div>
+        <button class="small" onclick="downloadFromFiles('${f.id}')">Download</button>
+        <button class="small" onclick="loadFromFiles('${f.id}')">Load</button>
+        <button class="small" style="background:#2a1515;color:#ffb3b3" onclick="deleteFromFiles('${f.id}')">×</button>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    diagPush('error', { msg: 'refreshFilesUI: ' + e.message });
+    document.getElementById('filesList').innerHTML = '<p class="bad">Error loading files: ' + e.message + '</p>';
+  }
+}
+window.openFiles = async function () {
+  document.getElementById('filesOverlay').classList.add('open');
+  await refreshFilesUI();
+};
+window.closeFiles = function () {
+  document.getElementById('filesOverlay').classList.remove('open');
+};
+window.downloadFromFiles = async function (id) {
+  const f = await getFile(id);
+  if (!f) return;
+  const url = URL.createObjectURL(f.blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = f.name;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+window.loadFromFiles = async function (id) {
+  const f = await getFile(id);
+  if (!f || f.type !== 'wav') { diagPush('warning', { msg: 'loadFromFiles: not a WAV' }); return; }
+  try {
+    const ab = await f.blob.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ctx.decodeAudioData(ab);
+    const chs = [];
+    for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c));
+    decoded = { channels: chs, sr: buf.sampleRate, dur: buf.duration, name: f.name };
+    originalChannels = decoded.channels.map(c => new Float32Array(c));
+    document.getElementById('analyzeBtn').disabled = false;
+    document.getElementById('runBtn').disabled = true;
+    document.getElementById('autopilotBtn').disabled = false;
+    document.getElementById('status').textContent = `Loaded ${f.name} · ${decoded.sr} Hz · ${decoded.dur.toFixed(1)}s`;
+    closeFiles();
+    hideAll();
+    diagPush('info', { msg: 'Loaded from files: ' + f.name });
+  } catch (e) {
+    diagPush('error', { msg: 'Load failed: ' + e.message });
+  }
+};
+window.deleteFromFiles = async function (id) {
+  if (!confirm('Delete this file?')) return;
+  await deleteFile(id);
+  await refreshFilesUI();
+};
+document.getElementById('filesBtn').onclick = openFiles;
+
+/* ============================================================
+   VISUALIZATION
+   ============================================================ */
+function drawWaveform(canvas, channels) {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  if (!cw) return;
+  canvas.width = cw * dpr; canvas.height = ch * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#1a2027'; ctx.fillRect(0, 0, cw, ch);
+  ctx.strokeStyle = '#2a333e';
+  ctx.beginPath(); ctx.moveTo(0, ch / 2); ctx.lineTo(cw, ch / 2); ctx.stroke();
+  const spp = channels[0].length / cw;
+  for (let px = 0; px < cw; px++) {
+    const s = Math.floor(px * spp), e = Math.min(Math.floor((px + 1) * spp), channels[0].length);
+    let min = 1, max = -1;
+    for (const chn of channels) for (let i = s; i < e; i++) {
+      if (chn[i] < min) min = chn[i]; if (chn[i] > max) max = chn[i];
+    }
+    const yT = ch / 2 - max * ch / 2 * 0.9, yB = ch / 2 - min * ch / 2 * 0.9;
+    ctx.fillStyle = '#ffb020';
+    ctx.fillRect(px, yT, 1, Math.max(1, yB - yT));
+  }
+}
+function drawSpectrum(canvas, delta) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth * dpr, H = canvas.clientHeight * dpr;
+  if (!W) return;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  const padL = 42, padR = 12, padT = 12, padB = 34;
+  const pW = cw - padL - padR, pH = ch - padT - padB;
+  const yMax = 40, yMin = -40;
+  const y = v => padT + pH * (1 - (v - yMin) / (yMax - yMin));
+  ctx.fillStyle = '#1a2027'; ctx.fillRect(padL, padT, pW, pH);
+  ctx.strokeStyle = '#2a333e'; ctx.lineWidth = 1;
+  ctx.font = '10px ui-monospace'; ctx.fillStyle = '#6b7a89';
+  for (let db = -40; db <= 40; db += 10) {
+    const yy = y(db);
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + pW, yy); ctx.stroke();
+    ctx.fillText(db + ' dB', 4, yy + 3);
+  }
+  ctx.strokeStyle = '#5a6a7a';
+  ctx.beginPath(); ctx.moveTo(padL, y(0)); ctx.lineTo(padL + pW, y(0)); ctx.stroke();
+  const n = delta.length;
+  const bW = pW / n, hB = bW * 0.42;
+  for (let i = 0; i < n; i++) {
+    const d = delta[i];
+    const x = padL + i * bW + bW / 2;
+    const val = Math.max(-40, Math.min(40, d.measured));
+    const abs = Math.abs(d.delta);
+    const color = abs < 2 ? '#7ee787' : abs < 4 ? '#ffb020' : '#ff6b6b';
+    ctx.fillStyle = color;
+    const yV = y(val);
+    if (val >= 0) ctx.fillRect(x - hB, yV, hB * 2, y(0) - yV);
+    else ctx.fillRect(x - hB, y(0), hB * 2, yV - y(0));
+  }
+  ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = padL + i * bW + bW / 2;
+    const yT = y(Math.max(-40, Math.min(40, delta[i].target)));
+    if (i === 0) ctx.moveTo(x, yT); else ctx.lineTo(x, yT);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#6b7a89'; ctx.font = '9px ui-monospace'; ctx.textAlign = 'center';
+  for (let i = 0; i < n; i += 3) {
+    const x = padL + i * bW + bW / 2;
+    const fc = delta[i].fc;
+    ctx.fillText(fc >= 1000 ? (fc / 1000) + 'k' : String(fc), x, ch - padB + 12);
+  }
+  ctx.textAlign = 'left';
+}
+function drawLoudness(canvas, points, targetLufs) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth * dpr, H = canvas.clientHeight * dpr;
+  if (!W) return;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  const padL = 42, padR = 12, padT = 12, padB = 24;
+  const pW = cw - padL - padR, pH = ch - padT - padB;
+  if (!points.length) return;
+  let minL = Infinity, maxL = -Infinity;
+  for (const p of points) { if (p.lufs > maxL) maxL = p.lufs; if (p.lufs < minL) minL = p.lufs; }
+  const yMin = Math.min(minL - 3, targetLufs - 6), yMax = Math.max(maxL + 3, targetLufs + 6);
+  const maxT = points[points.length - 1].t;
+  const x = t => padL + pW * (t / maxT);
+  const y = v => padT + pH * (1 - (v - yMin) / (yMax - yMin));
+  ctx.fillStyle = '#1a2027'; ctx.fillRect(padL, padT, pW, pH);
+  ctx.strokeStyle = '#2a333e'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#6b7a89'; ctx.font = '10px ui-monospace';
+  for (let l = Math.ceil(yMin / 5) * 5; l <= yMax; l += 5) {
+    const yy = y(l);
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + pW, yy); ctx.stroke();
+    ctx.fillText(l + ' LUFS', 4, yy + 3);
+  }
+  ctx.strokeStyle = '#ffb020'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, y(targetLufs));
+  ctx.lineTo(padL + pW, y(targetLufs)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#7ee787'; ctx.lineWidth = 2; ctx.beginPath();
+  for (let i = 0; i < points.length; i++) {
+    const px = x(points[i].t), py = y(points[i].lufs);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#6b7a89'; ctx.font = '10px ui-monospace'; ctx.textAlign = 'center';
+  const st = Math.max(1, Math.round(maxT / 8));
+  for (let t = 0; t <= maxT; t += st) ctx.fillText(t + 's', x(t), ch - 8);
+  ctx.textAlign = 'left';
+}
+
+/* ============================================================
+   UI STATE
+   ============================================================ */
+const $ = id => document.getElementById(id);
+let decoded = null;
+let analysisResult = null;
+let masteredBlob = null;
+let masteredChannels = null;
+let originalChannels = null;
+
+function setProg(p) { $('progressBar').style.width = p + '%'; }
+async function decodeFile(file) {
+  const ab = await file.arrayBuffer();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ctx.decodeAudioData(ab);
+  const chs = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c));
+  return { channels: chs, sr: buf.sampleRate, dur: buf.duration, name: file.name };
+}
+function hideAll() {
+  ['measureCard', 'waveformCard', 'analysisCard', 'featuresCard', 'resultCard', 'finalMeasureCard', 'chainCard']
+    .forEach(id => $(id).style.display = 'none');
+}
+
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $('status').textContent = 'Decoding…';
+  try {
+    decoded = await decodeFile(f);
+    originalChannels = decoded.channels.map(c => new Float32Array(c));
+    $('analyzeBtn').disabled = false; $('runBtn').disabled = true; $('autopilotBtn').disabled = false;
+    $('status').textContent = `Loaded ${decoded.name} · ${decoded.sr} Hz · ${decoded.dur.toFixed(1)}s`;
+    hideAll();
+    diagPush('info', { msg: 'file loaded: ' + decoded.name });
+  } catch (err) {
+    $('status').textContent = 'Decode failed: ' + err.message;
+    diagPush('error', { msg: 'Decode failed: ' + err.message, stack: err.stack });
+  }
+});
+$('resetBtn').addEventListener('click', () => {
+  $('file').value = '';
+  decoded = null; analysisResult = null; masteredBlob = null; masteredChannels = null; originalChannels = null;
+  $('analyzeBtn').disabled = true; $('runBtn').disabled = true; $('autopilotBtn').disabled = true;
+  $('status').textContent = ''; setProg(0); hideAll();
+});
+
+$('analyzeBtn').addEventListener('click', async () => {
+  if (!decoded) return;
+  $('analyzeBtn').disabled = true;
+  $('status').innerHTML = '<span class="spinner"></span> Analyzing…';
+  setProg(5);
+  diagPush('info', { msg: 'analyzeBtn clicked' });
+  try {
+    await Y();
+    const sr = decoded.sr, chs = decoded.channels;
+    setProg(15);
+    $('waveformCard').style.display = 'block';
+    requestAnimationFrame(() => drawWaveform($('waveformCanvas'), chs));
+    setProg(20);
+    await Y();
+    const initial = await measureAll(chs, sr);
+    setProg(45);
+    await Y();
+    const spectrum = await thirdOctave(chs, sr);
+    setProg(65);
+    await Y();
+    const mode = $('pinkTarget').value;
+    const target = pinkTarget(mode);
+    const delta = pinkDelta(spectrum, target);
+    const resonances = detectResonances(delta);
+    const sibilance = detectSibilance(delta);
+    const monoCheck = checkMonoBass(chs, sr);
+    setProg(75);
+    await Y();
+    const shortTerm = await shortTermOverTime(chs, sr, 0.5);
+    setProg(95);
+    analysisResult = { initial, spectrum, delta, resonances, sibilance, monoCheck, shortTerm, sr, target };
+    renderMeasurements(initial, 'measureTable');
+    renderAnalysis(analysisResult);
+    renderFeatures(analysisResult);
+    setProg(100);
+    $('runBtn').disabled = false;
+    $('analyzeBtn').disabled = false;
+    $('status').textContent = 'Analysis complete. Review, then Run.';
+    diagPush('info', { msg: 'analysis complete' });
+  } catch (err) {
+    $('analyzeBtn').disabled = false;
+    $('status').textContent = 'Analysis error: ' + err.message;
+    diagPush('error', { msg: 'analyzeBtn: ' + err.message, stack: err.stack });
+  }
+});
+
+$('autopilotBtn').addEventListener('click', async () => {
+  if (!decoded || !analysisResult) return;
+  const a = analysisResult;
+  const anyDev = a.delta.some(d => Math.abs(d.delta) > 2);
+  $('enablePink').checked = anyDev;
+  $('enableDeEsser').checked = !!a.sibilance;
+  $('enableMultiband').checked = true;
+  $('enableMonoBass').checked = a.monoCheck.needs;
+  $('enableTilt').checked = false;
+  $('enableSat').checked = true;
+  $('tiltValue').value = 0;
+  $('status').textContent = 'Auto-pilot configured. Running…';
+  await new Promise(r => setTimeout(r, 100));
+  $('runBtn').click();
+});
+
+function renderMeasurements(m, id) {
+  $(id).innerHTML = `<table>
+    <tr><th>Metric</th><th>Value</th></tr>
+    <tr><td>Integrated LUFS</td><td class="num">${m.lufs.toFixed(2)}</td></tr>
+    <tr><td>True Peak</td><td class="num">${m.tp.toFixed(2)} dBTP</td></tr>
+    <tr><td>LRA</td><td class="num">${m.lra.toFixed(2)} LU</td></tr>
+    <tr><td>Mono-sum LUFS</td><td class="num">${m.monoLUFS.toFixed(2)}</td></tr>
+    <tr><td>Mono delta</td><td class="num">${m.monoDelta.toFixed(2)} LU</td></tr>
+  </table>`;
+  $(id === 'measureTable' ? 'measureCard' : 'finalMeasureCard').style.display = 'block';
+}
+function renderAnalysis(a) {
+  $('analysisCard').style.display = 'block';
+  requestAnimationFrame(() => {
+    drawSpectrum($('spectrumCanvas'), a.delta);
+    drawLoudness($('loudnessCanvas'), a.shortTerm, getTarget().lufs);
+  });
+  $('detectInfo').innerHTML =
+    (a.resonances.length ? `<div class="chip warn">${a.resonances.length} resonances</div> ` : '<span class="chip ok">No resonances</span> ') +
+    (a.sibilance ? `<span class="chip warn">Sibilance ${a.sibilance.fc}Hz +${a.sibilance.excess.toFixed(1)}</span> ` : '<span class="chip ok">No sibilance</span> ') +
+    (a.monoCheck.needs ? `<span class="chip warn">LF corr ${a.monoCheck.corr.toFixed(2)} — mono bass</span>` : `<span class="chip ok">LF corr ${a.monoCheck.corr.toFixed(2)}</span>`);
+}
+function renderFeatures(a) {
+  $('featuresCard').style.display = 'block';
+  const bandsFix = a.delta.filter(d => Math.abs(d.delta) > 2).length;
+  let html = '';
+  html += `<h3 style="margin-bottom:10px">Limiter (always on)</h3>
+  <div class="feature">
+    <input type="checkbox" id="enableLimiter" checked>
+    <div class="body">
+      <strong>True-peak limiter</strong>
+      <small>Sample-peak limiter with −0.3 dB safety margin. Verified against true-peak meter at end.</small>
+      <div class="settings">
+        <label>Lookahead: <input type="number" id="limLook" value="5" step="1" min="1" max="20"> ms</label>
+        <label>Release: <input type="number" id="limRel" value="50" step="5" min="10" max="300"> ms</label>
+      </div>
+    </div>
+  </div>`;
+  html += `<h3 style="margin-top:16px;margin-bottom:10px">Processing</h3>`;
+  html += `<div class="feature">
+    <input type="checkbox" id="enableDeEsser" ${a.sibilance ? 'checked' : ''}>
+    <div class="body">
+      <strong>De-esser</strong>
+      <small>${a.sibilance ? `Sibilance at ${a.sibilance.fc} Hz (+${a.sibilance.excess.toFixed(1)} dB)` : 'No sibilance detected'}</small>
+      <div class="settings">
+        <label>Center: <input type="number" id="deEssCenter" value="${a.sibilance?.fc || 5500}" step="100" min="3000" max="12000"> Hz</label>
+        <label>Thresh: <input type="number" id="deEssThresh" value="-24" step="1" min="-60" max="0"> dB</label>
+        <label>Ratio: <input type="number" id="deEssRatio" value="4" step="1" min="2" max="20"></label>
+        <label>Att: <input type="number" id="deEssAtt" value="1" step="0.5" min="0.1" max="10"> ms</label>
+        <label>Rel: <input type="number" id="deEssRel" value="50" step="5" min="10" max="300"> ms</label>
+      </div>
+    </div>
+  </div>`;
+  html += `<div class="feature">
+    <input type="checkbox" id="enableTilt">
+    <div class="body">
+      <strong>Tilt EQ</strong>
+      <small>Broad darken/brighten. Negative = darker.</small>
+      <div class="settings">
+        <label>Tilt dB: <input type="number" id="tiltValue" value="0" step="0.5" min="-6" max="6"></label>
+      </div>
+    </div>
+  </div>`;
+  html += `<div class="feature">
+    <input type="checkbox" id="enablePink" ${bandsFix > 0 ? 'checked' : ''}>
+    <div class="body">
+      <strong>Pink skeleton EQ</strong>
+      <small>${bandsFix} of 31 bands deviate >2 dB. Per-band correction, capped ±6 dB.</small>
+      <div class="settings">
+        <label>Threshold: <input type="number" id="pinkTh" value="2" step="0.5" min="0.5" max="6"> dB</label>
+      </div>
+    </div>
+  </div>`;
+  html += `<div class="feature">
+    <label style="display:flex;align-items:center;gap:8px;text-transform:none;color:var(--text);font-weight:600;font-size:13px;margin:0;cursor:pointer">
+      <input type="checkbox" id="enableMultiband" style="width:18px;height:18px;accent-color:var(--green)">
+      <span>Multiband compressor (3-band LR4)</span>
+    </label>
+    <div class="settings" style="margin-top:8px">
+      <label>Low/Mid: <input type="number" id="mbLowMid" value="200" step="10" min="80" max="500"> Hz</label>
+      <label>Mid/High: <input type="number" id="mbMidHigh" value="2000" step="100" min="1000" max="5000"> Hz</label>
+    </div>
+  </div>`;
+  html += `<div class="feature">
+    <input type="checkbox" id="enableMonoBass" ${a.monoCheck.needs ? 'checked' : ''}>
+    <div class="body">
+      <strong>Mono bass</strong>
+      <small>${a.monoCheck.needs ? `LF corr ${a.monoCheck.corr.toFixed(2)} — recommended` : `LF corr ${a.monoCheck.corr.toFixed(2)} — OK`}</small>
+      <div class="settings">
+        <label>Cutoff: <input type="number" id="monoBassCutoff" value="100" step="10" min="60" max="200"> Hz</label>
+      </div>
+    </div>
+  </div>`;
+  html += `<div class="feature">
+    <label style="display:flex;align-items:center;gap:8px;text-transform:none;color:var(--text);font-weight:600;font-size:13px;margin:0;cursor:pointer">
+      <input type="checkbox" id="enableSat" style="width:18px;height:18px;accent-color:var(--green)">
+      <span>ADAA saturation</span>
+    </label>
+    <div class="settings" style="margin-top:8px">
+      <label>Drive: <input type="number" id="satDrive" value="1.5" step="0.1" min="1" max="10"></label>
+      <label>Mix: <input type="number" id="satMix" value="0.3" step="0.05" min="0" max="1"></label>
+    </div>
+  </div>`;
+  $('features').innerHTML = html;
+}
+
+$('runBtn').addEventListener('click', async () => {
+  if (!decoded || !analysisResult) return;
+  $('runBtn').disabled = true;
+  $('status').innerHTML = '<span class="spinner"></span> Running closed loop…';
+  setProg(0);
+  diagPush('info', { msg: 'runBtn clicked' });
+  try {
+    await Y();
+    const sr = decoded.sr, target = getTarget(), a = analysisResult;
+    const features = {
+      pink: $('enablePink').checked ? a.delta : null,
+      pinkTh: parseFloat($('pinkTh')?.value) || 2,
+      monoBass: $('enableMonoBass').checked,
+      monoBassCutoff: parseFloat($('monoBassCutoff')?.value) || 100,
+      tilt: $('enableTilt').checked ? parseFloat($('tiltValue')?.value) || 0 : 0,
+      deEsser: $('enableDeEsser').checked ? {
+        centerHz: parseFloat($('deEssCenter')?.value) || 5500,
+        thresholdDb: parseFloat($('deEssThresh')?.value) || -24,
+        ratio: parseFloat($('deEssRatio')?.value) || 4,
+        attackMs: parseFloat($('deEssAtt')?.value) || 1,
+        releaseMs: parseFloat($('deEssRel')?.value) || 50
+      } : null,
+      multiband: $('enableMultiband').checked ? {
+        fLowMid: parseFloat($('mbLowMid')?.value) || 200,
+        fMidHigh: parseFloat($('mbMidHigh')?.value) || 2000,
+        low: { enabled: true, thresholdDb: -18, ratio: 4, attackMs: 5, releaseMs: 50, makeup: 0 },
+        mid: { enabled: true, thresholdDb: -18, ratio: 4, attackMs: 5, releaseMs: 50, makeup: 0 },
+        high: { enabled: true, thresholdDb: -20, ratio: 3, attackMs: 3, releaseMs: 100, makeup: 0 }
+      } : null,
+      sat: $('enableSat').checked ? {
+        drive: parseFloat($('satDrive')?.value) || 1.5,
+        mix: parseFloat($('satMix')?.value) || 0.3
+      } : null,
+      limLookMs: parseFloat($('limLook')?.value) || 5,
+      limRelMs: parseFloat($('limRel')?.value) || 50
+    };
+    const chainSteps = [];
+    chainLogDisplay(chainSteps);
+    setProg(5);
+    const result = await closedLoop(decoded.channels, sr, target, features, p => setProg(p), chainSteps);
+    let exportChs = result.final;
+    let exportSR = sr;
+    const targetSR = parseInt($('targetSR').value) || 0;
+    if (targetSR > 0 && targetSR !== sr) {
+      chainSteps.push({ name: 'Sample rate conversion', note: `${sr} → ${targetSR} Hz` });
+      chainLogDisplay(chainSteps);
+      $('status').innerHTML = '<span class="spinner"></span> Resampling…';
+      await Y();
+      exportChs = [];
+      for (const ch of exportChs) exportChs.push(ch);
+      const newChs = [];
+      for (const c of result.final) newChs.push(await resampleSincAsync(c, sr, targetSR, 12));
+      exportChs = newChs;
+      exportSR = targetSR;
+    }
+    const bitDepth = parseInt($('bitDepth').value) || 16;
+    if (bitDepth === 16 && $('ditherEnabled').checked) {
+      exportChs = applyDither(exportChs, $('noiseShaping').checked);
+    }
+    masteredChannels = exportChs;
+    masteredBlob = encodeWAV(exportChs, exportSR, bitDepth);
+    renderResult(result, target, bitDepth, exportSR);
+    const finalM = await measureAll(exportChs, exportSR);
+    renderMeasurements(finalM, 'finalMeasureTable');
+    const previewBlob = encodeWAV(exportChs, exportSR, 16);
+    $('previewPlayer').src = URL.createObjectURL(previewBlob);
+    $('runBtn').disabled = false;
+    $('status').textContent = result.converged ? '✓ Converged.' : '✗ Stopped after 4 renders.';
+    setProg(100);
+    diagPush('info', { msg: 'run complete: ' + (result.converged ? 'converged' : 'not converged') });
+  } catch (err) {
+    $('runBtn').disabled = false;
+    $('status').textContent = 'Run error: ' + err.message;
+    diagPush('error', { msg: 'runBtn: ' + err.message, stack: err.stack });
+  }
+});
+
+function renderResult(result, target, bitDepth, exportSR) {
+  $('resultCard').style.display = 'block';
+  const last = result.log[result.log.length - 1];
+  const chip = result.converged ? '<span class="chip ok">CONVERGED</span>' : '<span class="chip bad">NOT CONVERGED</span>';
+  $('resultSummary').innerHTML = `<p>${chip} Target: <b>${target.label}</b> — ${target.lufs} LUFS / ${target.ceiling} dBTP. Final: <b>${(last.lufs || 0).toFixed(2)} LUFS</b> / <b>${(last.tp || 0).toFixed(2)} dBTP</b>.</p>`;
+  let html = '<table><tr><th>R</th><th>Action</th><th>Gain</th><th>Ceil</th><th>LUFS</th><th>TP</th><th>Note</th></tr>';
+  for (const l of result.log) {
+    html += `<tr><td class="num">${l.r}</td><td>${l.action}</td>
+      <td class="num">${l.gainDb !== undefined ? l.gainDb.toFixed(2) : '—'}</td>
+      <td class="num">${l.ceiling !== undefined ? l.ceiling.toFixed(2) : '—'}</td>
+      <td class="num">${l.lufs !== undefined ? l.lufs.toFixed(2) : '—'}</td>
+      <td class="num">${l.tp !== undefined ? l.tp.toFixed(2) : '—'}</td>
+      <td class="note">${l.note || ''}</td></tr>`;
+  }
+  html += '</table>';
+  $('convergenceLog').innerHTML = html;
+  $('downloadInfo').textContent = `${bitDepth}-bit · ${exportSR} Hz · ${decoded.channels.length} ch`;
+  $('downloadBtn').onclick = () => {
+    const url = URL.createObjectURL(masteredBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (decoded.name || 'master').replace(/\.[^.]+$/, '') + '-master.wav';
+    a.click();
+    URL.revokeObjectURL(url);
+    diagPush('info', { msg: 'downloaded' });
+  };
+  $('saveToFilesBtn').onclick = async () => {
+    const name = (decoded.name || 'master').replace(/\.[^.]+$/, '') + '-master-' + bitDepth + 'bit-' + exportSR + 'hz.wav';
+    try {
+      await saveFile(name, masteredBlob, 'wav');
+      await refreshFilesUI();
+      $('status').textContent = 'Saved to Files: ' + name;
+      diagPush('info', { msg: 'saved to files: ' + name });
+    } catch (e) {
+      diagPush('error', { msg: 'saveToFiles: ' + e.message });
+    }
+  };
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+refreshFilesUI();
+diagUpdate();
+diagPush('info', { msg: 'v8 loaded, waiting for file' });
+</script>
+</body>
+</html>

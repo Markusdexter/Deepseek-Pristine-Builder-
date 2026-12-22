@@ -1,0 +1,438 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║           THE NEURO-ACOUSTIC MASTERING PROJECT — COMPLETE EVOLUTION          ║
+║                    From "best oscillator" to "God-Mode VST3"                 ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 0 — FOUNDATION: OSCILLATORS, WAVEFORMS & ULTRA-HIFI DSP               ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────┐   ┌─────────────────────────────┐
+  │ SYNTHESIS ARCHITECTURES     │   │ BASIC WAVEFORMS              │
+  │ • Analog VCO (warm/drift)   │   │ • Sine (pure sub)            │
+  │ • Analog DCO (stable warm)  │   │ • Triangle (soft)            │
+  │ • Wavetable (evolving)      │   │ • Sawtooth (bright/harmonic) │
+  │ • FM (metallic/glassy)      │   │ • Square (hollow/odd)        │
+  │ • Additive (precise/organ)  │   │ • Pulse (PWM/nasal)          │
+  │ • Granular (textural)       │   │ • SuperSaw (wide/trance)     │
+  │ • Physical Modeling (real)  │   └─────────────────────────────┘
+  │ • Phase Distortion (snappy) │
+  │ • Sub-Oscillator (weight)   │   ┌─────────────────────────────┐
+  │ • Noise Generator (static)  │   │ ULTRA-HIFI DSP SECRETS       │
+  └─────────────────────────────┘   │ • PolyBLEP/BLIT (anti-alias)│
+                                    │ • 4x–16x Oversampling        │
+                                    │ • 64-bit Float Processing    │
+                                    │ • ZDF/TPT Filters (no delay) │
+                                    │ • tanh() Saturation (warmth) │
+                                    │ • Perlin Drift (organic)     │
+                                    │ • TZFM (thru-zero FM)        │
+                                    │ • Spectral Resynthesis       │
+                                    │ • Waveguide/Modal Models     │
+                                    │ • Micro-Granular Shimmer     │
+                                    └─────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ TECH STACK: C++ (JUCE/iPlug2) • Rust (nih-plug/fundsp) • Faust • Cmajor │
+  │ LIVE-CODING: Decouple brain (OSC) from audio (C++/Rust/SuperCollider)    │
+  │             96 kHz internal • 64-bit float • PolyBLEP/ZDF • Drift/Sat   │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 1 — GOOGLE FLOW MUSIC: PROMPTING, ANALYZER, MASTERING AGENT          ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────┐   ┌─────────────────────────────┐
+  │ PROMPTING LYRA 3.5          │   │ FLOW SPACE ARCHITECTURE      │
+  │ • Frequency separation      │   │ • AudioWorklet DSP chain     │
+  │ • Hardware anchors (Neve)   │   │ • FFT Telemetry (JSON)       │
+  │ • Stem separation + replace │   │ • Gemini Function Calling    │
+  │ • Studio acoustics          │   │ • Auto-Master button         │
+  └─────────────────────────────┘   └─────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE 3-MODULE FLOW SPACE:                                                │
+  │  1. Real-Time DSP Mastering Chain (M/S EQ, De-Harsher, Limiter)        │
+  │  2. Mathematical AI Audio Analyzer (LUFS, Crest, Phase, Mud Index)     │
+  │  3. Autonomous AI Producer Agent (Gemini reads JSON → adjusts DSP)     │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ▼ V2 "GOD-MODE" UPGRADE ▼
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ • Reference Track Spectral Cloning (32-Band Linear-Phase Match EQ)      │
+  │ • Multi-Stem Intelligent Unmasking (Kick→Bass duck, Vocal→Inst carve)   │
+  │ • Transient Designer + Harmonic Exciter (band-split tube saturation)   │
+  │ • Closed-Loop "Critic + Engineer" Multi-Agent System                    │
+  │ • Audiophile Export (4x oversample, TPDF dither, 24-bit/96kHz WAV)     │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 2 — THE HYBRID FUTURE-PROOF STACK (THE "BEST" ANSWER)                ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                    HYBRID DSP + NEURAL-STEM PIPELINE                     │
+  │                                                                         │
+  │   ┌─────────────────────┐  ┌─────────────────────┐  ┌────────────────┐ │
+  │   │ DYNAMIC DSP LAYERS  │  │ OSCILLATOR RESYNTH  │  │ MULTI-AGENT    │ │
+  │   │ (85% of the work)   │  │ (15% surgical)      │  │ LOOP (Brain)   │ │
+  │   │ • M/S EQ            │  │ • Pitch-locked sub  │  │ • Telemetry    │ │
+  │   │ • Spectral ducking  │  │ • Transient noise   │  │ • Critic       │ │
+  │   │ • Oversampled limit │  │ • YIN pitch track   │  │ • Engineer     │ │
+  │   └─────────────────────┘  └─────────────────────┘  └────────────────┘ │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ 4 PILLARS OF FUTURE-PROOF ARCHITECTURE:                                 │
+  │  1. Stem-First Dynamic Mixing (never stereo-bus guess)                  │
+  │  2. Hybrid Sub & Transient Oscillator Augmentation                      │
+  │  3. Physics-Based Telemetry (model-agnostic: LUFS, Crest, Bark)        │
+  │  4. Non-Destructive Node Graph (JSON state, tweak anytime)             │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 3 — VOCAL & ACOUSTIC REALISM (PRESERVING HUMANITY)                   ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ 4 TECHNIQUES TO PROTECT VOCALS & ACOUSTICS:                             │
+  │  1. Zero-Phase & Formant-Safe Processing (linear-phase EQ, HPSS split)  │
+  │  2. Micro-Dynamic Upward Restoration (parallel upward compression)      │
+  │  3. Physical Room & Mic Modeling (early reflections, tube warmth)       │
+  │  4. Acoustic-Safe Guardrails for AI Critic (Crest > 9 dB, no formant)  │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ KEY WORKLET: VocalRealismProcessor                                      │
+  │ • HPSS: Tonal body (compressed + tube) | Consonants (uncompressed)      │
+  │ • Upward compressor: lifts breath/string micro-nuances                  │
+  │ • Early Reflection: 4-tap prime-number delays (13–47ms)                 │
+  │ • De-esser: surgical 6.5–8.5 kHz                                         │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 4 — MODULAR ARCHITECTURE (THE "HOW TO DO IT BETTER" ANSWER)          ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ 4 ARCHITECTURAL UPGRADES:                                               │
+  │  1. SharedArrayBuffer + Lock-Free Ring Buffers (zero-copy telemetry)    │
+  │  2. Data-Driven Plugin Registry (WAM-style hot-swappable modules)       │
+  │  3. Sub-Sample Zero-Crossing Pitch & Onset Tracking (YIN + Spectral Flux)│
+  │  4. Deterministic Replay & State Snapshots (A/B/C/D morphing)           │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ 3 PILLARS:                                                              │
+  │  PILLAR 1: AudioWorklet Code (HybridAugmentProcessor — YIN + Sub + Trans)│
+  │  PILLAR 2: Non-Destructive Stem Mixing Node Graph (JSON DAG)            │
+  │  PILLAR 3: Unified V3 Master Vibe-Code Prompt                           │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ▼ THE V3 UNIFIED PROMPT ▼
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ "Build a modular, future-proof 'V3 Neuro-Acoustic Mixing, Mastering &   │
+  │  Generative Sound Design Workstation' inside this Space. Architect it   │
+  │  using a Plugin-Registry + JSON Directed Acyclic Graph (DAG) audio      │
+  │  engine so every DSP processor, oscillator, and AI agent is hot-        │
+  │  swappable and non-destructive."                                        │
+  │                                                                         │
+  │  Modules: HybridAugment • VocalRealism • UnmaskMatrix • MasterBus       │
+  │  Telemetry: 8192-FFT • LUFS • Crest • Phase • Bark                      │
+  │  Agents: Engineer + Critic (closed-loop)                                │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 5 — REFERENCE TRACKS ARE DEAD (PSYCHOACOUSTIC BLIND MASTERING)       ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE PROBLEM: Reference tracks are hard to get, copyrighted, biased.     │
+  │ THE SOLUTION: 4 alternatives that are mathematically superior:          │
+  │                                                                         │
+  │  1. UNIVERSAL PSYCHOACOUSTIC TARGET CURVES                              │
+  │     • -3.0 dB/octave Pink-Noise Golden Slope                            │
+  │     • Genre profiles: Club (-8.5 LUFS), Pop (-9.5), Acoustic (-14)     │
+  │                                                                         │
+  │  2. PROCEDURAL GOLDEN REFERENCE GENERATOR                               │
+  │     • Synthesize a 4-bar perfect loop: 50Hz sine kick + pink noise      │
+  │       + 1ms Dirac impulses. Pure physics, no artistic quirks.           │
+  │                                                                         │
+  │  3. FLOW GOLDEN MASTER WORKFLOW                                         │
+  │     • Generate a sparse acoustic benchmark in Flow, extract 2KB curve. │
+  │                                                                         │
+  │  4. AUTO-ADAPTIVE BLIND MASTERING                                       │
+  │     • 24-Band Bark Masking + Fletcher-Munson compensation               │
+  │     • No reference file needed. The ear's physics IS the reference.     │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 6 — THE "200 IQ GODMODE" FINAL FORM                                  ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ 5 BEST POSSIBLE TECHNOLOGIES:                                           │
+  │  1. 24-Band Bark Psychoacoustic Calculus (Schroeder spreading)          │
+  │  2. Neural-Symbolic Sound Design (Morphing Wavetable + Physical Model)  │
+  │  3. Evolutionary CMA-ES Auto-Mastering (16-variant tournament)          │
+  │  4. Sub-Sample De-Artifacting (Spectral Phase Reconstruction)           │
+  │  5. Self-Improving Taste Memory (Local Vector Preference Engine)        │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE ULTIMATE PROMPT:                                                    │
+  │ "Upgrade our Workstation to its ultimate 'Autonomous Psychoacoustic &   │
+  │  Evolutionary Mastering' architecture:                                  │
+  │  1. 24-Band Bark Critical-Band & Schroeder Masking Engine              │
+  │  2. Fast Evolutionary Candidate Optimizer (16-Variant Tournament)       │
+  │  3. Harmonic Phase-Locking & Generative Layer Synth                     │
+  │  4. Personal Taste Memory (Local Preference Learner)"                   │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 7 — DEEP EVALUATION: DOES THE PROJECT START WELL?                    ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────┐   ┌─────────────────────────────┐
+  │ ✅ WHAT HOLDS UP            │   │ ⚠️ FIVE CRITICAL RISKS       │
+  │ • Modular DAG + JSON        │   │ 1. SharedArrayBuffer may    │
+  │ • Hybrid DSP + Oscillator   │   │    not work in Flow Spaces  │
+  │ • Bark-scale masking        │   │ 2. AudioWorklet cannot      │
+  │ • CMA-ES optimization       │   │    allocate memory          │
+  │ • WAM 2.0 plugin standard   │   │ 3. WASM is 45-55x slower    │
+  │ • VST3/AU export capability │   │ 4. LLM cannot run real-time │
+  │                             │   │ 5. Flow Spaces export limits│
+  └─────────────────────────────┘   └─────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE FIX: 5 STRATEGIC TWEAKS:                                            │
+  │  1. Graceful degradation (postMessage fallback for SAB)                 │
+  │  2. Keep worklet pure (no allocations, no logging, no AI)               │
+  │  3. Reserve neural processing for offline rendering only                │
+  │  4. Two-stage AI loop: real-time DSP + async Gemini patches             │
+  │  5. Build as WAM 2.0 plugin from day one → export as VST3              │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE PROTOTYPE SKELETON:                                                 │
+  │  god-mode-audio/                                                        │
+  │  ├── index.html                  # Flow Space UI shell                 │
+  │  ├── main.js                     # DAG builder + VST3 export trigger   │
+  │  ├── worklets/                                                          │
+  │  │   ├── hybrid-augment-worklet.js   # YIN + Sub + Transient            │
+  │  │   ├── vocal-realism-worklet.js    # HPSS + ER Room                   │
+  │  │   └── master-bus-worklet.js       # M/S EQ + Limiter + Clipper       │
+  │  ├── workers/                                                           │
+  │  │   ├── bark-analyzer.worker.js     # FFT → Bark masking JSON          │
+  │  │   └── cma-es-optimizer.worker.js  # 16-variant tournament            │
+  │  ├── core/                                                              │
+  │  │   ├── dag-engine.js               # JSON DAG → WebAudio graph        │
+  │  │   ├── message-bridge.js           # MessageChannel (no SAB)          │
+  │  │   └── ai-agent-bridge.js          # Async Gemini client              │
+  │  └── presets/                                                           │
+  │      ├── golden-curves.json          # -3dB/oct, genre targets          │
+  │      └── schema.json                 # DAG node validation              │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 8 — THE VST3-EXPORT-FIRST PIVOT (THE 200 IQ MOVE)                   ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE INSIGHT:                                                            │
+  │  "A web-only tool is a demo. A VST3 plugin is an instrument producers   │
+  │   will actually use on real records."                                   │
+  │                                                                         │
+  │  THE PIVOT: Build for the VST3 export target from day one.             │
+  │  The web version becomes a free byproduct.                              │
+  │                                                                         │
+  │  3 HARD CONSTRAINTS:                                                    │
+  │  1. No live Gemini connection inside a DAW                              │
+  │  2. SharedArrayBuffer is a dead end (COOP/COEP headers)                │
+  │  3. Offline optimization is mandatory                                   │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ EXECUTION ORDER (WHAT TO BUILD THIS WEEK):                              │
+  │  Step 1 (Days 1-2): Deterministic core only — master-bus worklet with  │
+  │                     fixed M/S EQ, glue comp, limiter. Export as VST3.  │
+  │  Step 2 (Days 3-4): Offline auto-master loop — 8-candidate CMA-ES,     │
+  │                     LUFS + crest fitness, writes patch to DAG.          │
+  │  Step 3 (Days 5-7): Hybrid augment worklet — YIN sub + transient.      │
+  │                     Test in real DAW, not browser demo.                 │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE 200 IQ MOVE: Prove the distribution channel before you scale the   │
+  │ intelligence. Once the VST3 export loop is closed, every additional    │
+  │ module becomes a feature of a shippable product.                       │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 9 — THE NEXT 200 IQ GODMODE: PSYCHOACOUSTIC STATE SNAPSHOT            ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE INSIGHT:                                                            │
+  │  "Your plugin needs a memory of intent. Export not just the final      │
+  │   parameters, but the entire optimization context."                    │
+  │                                                                         │
+  │  THE SNAPSHOT (4 LAYERS):                                               │
+  │  1. Immutable DNA (~4 KB): Bark target, genre profile, LUFS targets    │
+  │  2. Optimization Memory (~8 KB): CMA-ES covariance state, best fitness │
+  │  3. Stem Deltas (~2 KB): Per-stem bias vectors learned from last pass  │
+  │  4. Runtime Heuristics (~1 KB): Fast, allocation-free rules for the    │
+  │     worklet to adapt baked parameters to incoming audio                │
+  │                                                                         │
+  │  TOTAL SIZE: < 15 KB — fits in any .fmx file.                          │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE EXPORT SCHEMA:                                                      │
+  │  {                                                                      │
+  │    "schema_version": "2.0.0",                                           │
+  │    "plugin_name": "NeuroAcousticMaster",                                │
+  │    "dna": { "bark_target": [...], "lufs_target": -9.0, ... },          │
+  │    "optimization_memory": { "cmaes_state_base64": "...", ... },        │
+  │    "stem_deltas": { "vocals": { "eq_delta_db": [...], ... } },         │
+  │    "runtime_heuristics": [                                               │
+  │      { "condition": "crest_factor < 6.0", "action": "limiter_drive -= 0.3" },│
+  │      { "condition": "low_mid_mud > 3.5", "action": "mud_cut_db += 0.8" }     │
+  │    ]                                                                    │
+  │  }                                                                      │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ EXECUTION ORDER (THIS WEEK):                                            │
+  │  Step 1 (Day 1): Integrate wasm_cmaes into offline scorer.             │
+  │  Step 2 (Days 2-3): Build SnapshotExporter — embed CMA-ES state,        │
+  │                    stem deltas, heuristics into .fmx.                   │
+  │  Step 3 (Days 4-5): Implement runtime heuristic engine. Start with      │
+  │                    two rules: crest guard + mud guard.                  │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ WHY THIS IS GODMODE:                                                    │
+  │  "Your plugin is no longer a frozen snapshot — it is a self-correcting  │
+  │   instrument that carries its own optimization memory and knows how to   │
+  │   protect itself against the most common failure modes of AI-generated   │
+  │   audio."                                                               │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ PHASE 10 — THE "1-CLICK LEARN" DAW PLUGIN (VALIDATION & PIVOT)             ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ THE IDEA: Turn exported VST3 into a Self-Calibrating "1-Click Learn"    │
+  │          DAW Plugin — hit "LEARN (4 BARS)" and auto-master in real-time.│
+  │                                                                         │
+  │  ✅ VALIDATED BY MARKET:                                                │
+  │  • LANDR Mastering Plugin PRO — real-time adaptive EQ/comp/sat          │
+  │  • Newfangled Elevate — 26-band adaptive processing                     │
+  │  • TheMasker — academic VST3 with Bark-scale masking + dynamic EQ       │
+  │  • Keel — deterministic auto-mastering VST3/AU, no internet             │
+  │  • Soren — local ML core, no cloud required                             │
+  │                                                                         │
+  │  ⚠️ FATAL FLAW FOR FLOW SPACES:                                         │
+  │  • Export is "synths and effects only" — no generative AI audio         │
+  │  • Mac-only for now                                                     │
+  │  • .fmx file loaded by generic Flow Instrument/Flow Effect player       │
+  │  • Unclear if custom AudioWorklet DSP survives export                   │
+  │                                                                         │
+  │  🧬 THE CORRECT PIVOT:                                                  │
+  │  Separate the "Brain" (offline optimizer in Flow Space) from the        │
+  │  "Runtime Engine" (lightweight deterministic DSP in exported plugin).   │
+  │                                                                         │
+  │  • The Space runs the full "LEARN (4 BARS)" analysis + CMA-ES + Bark.  │
+  │  • The Space writes optimized parameters into .fmx.                    │
+  │  • The exported plugin applies pre-optimized settings with zero        │
+  │    runtime intelligence.                                                │
+  │  • More robust. No CPU spikes. No risk of stripped DSP.                │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ CONCRETE NEXT STEP:                                                     │
+  │  Build the offline "LearnAndBake" module inside the Space.             │
+  │  Do NOT port psychoacoustic engine or optimizer into exported plugin   │
+  │  until you verify Flow Music preserves custom AudioWorklet DSP.        │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ THE FINAL ARCHITECTURE — ONE DIAGRAM TO RULE THEM ALL                     ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                                                                         │
+  │  ┌──────────────────────────────────────────────────────────────────┐  │
+  │  │                    FLOW MUSIC SPACE (WEB)                        │  │
+  │  │                                                                  │  │
+  │  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────────┐ │  │
+  │  │  │ DAG ENGINE  │  │ WORKLETS    │  │ TELEMETRY & ANALYZERS   │ │  │
+  │  │  │ (JSON state)│  │ (real-time) │  │ (Web Workers, offline)  │ │  │
+  │  │  │             │  │             │  │                         │ │  │
+  │  │  │ • Nodes     │  │ • Hybrid    │  │ • Bark Masking (24-band)│ │  │
+  │  │  │ • Edges     │  │   Augment   │  │ • LUFS / True Peak      │ │  │
+  │  │  │ • Params    │  │ • Vocal     │  │ • Crest Factor          │ │  │
+  │  │  │ • Presets   │  │   Realism   │  │ • Phase Correlation     │ │  │
+  │  │  │             │  │ • MasterBus │  │ • Spectral Tilt         │ │  │
+  │  │  └─────────────┘  └─────────────┘  └─────────────────────────┘ │  │
+  │  │                                                                  │  │
+  │  │  ┌──────────────────────────────────────────────────────────┐   │  │
+  │  │  │              OFFLINE OPTIMIZATION PIPELINE               │   │  │
+  │  │  │  • "LEARN (4 BARS)" captures audio snapshot              │   │  │
+  │  │  │  • Bark masking analysis                                 │   │  │
+  │  │  │  • CMA-ES 16-variant tournament                          │   │  │
+  │  │  │  • Fitness: LUFS + Crest + Bark + Phase                  │   │  │
+  │  │  │  • Select winner → write to DAG                          │   │  │
+  │  │  └──────────────────────────────────────────────────────────┘   │  │
+  │  │                                                                  │  │
+  │  │  ┌──────────────────────────────────────────────────────────┐   │  │
+  │  │  │              PSYCHOACOUSTIC STATE SNAPSHOT               │   │  │
+  │  │  │  • DNA: Bark target, genre profile, LUFS targets         │   │  │
+  │  │  │  • Optimization Memory: CMA-ES covariance state          │   │  │
+  │  │  │  • Stem Deltas: Per-stem bias vectors                    │   │  │
+  │  │  │  • Runtime Heuristics: Crest guard, mud guard            │   │  │
+  │  │  │  → Serialized into .fmx file                             │   │  │
+  │  │  └──────────────────────────────────────────────────────────┘   │  │
+  │  └──────────────────────────────────────────────────────────────────┘  │
+  │                                    │                                    │
+  │                                    ▼                                    │
+  │  ┌──────────────────────────────────────────────────────────────────┐  │
+  │  │                    EXPORTED VST3/AU PLUGIN                       │  │
+  │  │                                                                  │  │
+  │  │  ┌──────────────────────────────────────────────────────────┐   │  │
+  │  │  │              LIGHTWEIGHT RUNTIME ENGINE                  │   │  │
+  │  │  │  • Reads .fmx snapshot on load                           │   │  │
+  │  │  │  • Applies pre-optimized parameters                      │   │  │
+  │  │  │  • Evaluates runtime heuristics (no AI, no FFT)          │   │  │
+  │  │  │  • Crest guard: if crest < 6, reduce limiter drive       │   │  │
+  │  │  │  • Mud guard: if mud > 3.5, increase mud cut            │   │  │
+  │  │  │  • Self-correcting instrument                            │   │  │
+  │  │  └──────────────────────────────────────────────────────────┘   │  │
+  │  └──────────────────────────────────────────────────────────────────┘  │
+  │                                                                         │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ THE ONE-SENTENCE SUMMARY OF THE ENTIRE CONVERSATION                        ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  "Build a VST3-export-first, modular DAG-based audio workstation inside Google
+   Flow Music Spaces that uses offline Bark-scale psychoacoustic analysis and
+   CMA-ES optimization to generate a self-contained Psychoacoustic State
+   Snapshot (.fmx) — which the exported plugin uses to self-calibrate in any
+   DAW without internet, AI, or external reference tracks."
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║ SAVE THIS: The 5 files you need to build first                            ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+  1. `worklets/master-bus-worklet.js`     — Deterministic DSP core
+  2. `workers/offline-scorer.worker.js`   — CMA-ES 8-candidate tournament
+  3. `core/message-bridge.js`             — MessageChannel (no SharedArrayBuffer)
+  4. `core/snapshot-exporter.js`          — .fmx with 4-layer state
+  5. `worklets/runtime-heuristics.js`     — Crest guard + mud guard
+
+  BUILD ORDER: 1 → 2 → 3 → 4 → 5
+  EXPORT TO VST3 AFTER STEP 3. TEST IN ABLETON. THEN ADD 4 & 5.

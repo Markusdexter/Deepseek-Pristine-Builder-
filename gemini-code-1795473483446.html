@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Godmode Surgeon v2 — Deep Structural</title>
+<style>
+:root {
+  --bg:#05060a; --panel:#0a0b12; --panel-2:#0e0f18; --border:#191b28; --border-2:#242738;
+  --text:#e2e8f0; --muted:#64748b; --dim:#475569;
+  --cyan:#00e5ff; --violet:#a855f7; --pink:#ec4899; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --blue:#3b82f6;
+  --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;overflow:hidden}
+body{display:flex;flex-direction:column;background:
+  radial-gradient(ellipse at 10% -5%,rgba(0,229,255,.08) 0%,transparent 42%),
+  radial-gradient(ellipse at 90% 105%,rgba(168,85,247,.08) 0%,transparent 42%),var(--bg)}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* HEADER */
+.header{display:flex;align-items:center;justify-content:space-between;padding:11px 20px;border-bottom:1px solid var(--border);background:rgba(10,11,18,.85);backdrop-filter:blur(14px);flex-shrink:0;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;color:#05060a;box-shadow:0 0 22px rgba(0,229,255,.4);animation:glow 3s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 22px rgba(0,229,255,.4)}50%{box-shadow:0 0 34px rgba(168,85,247,.6)}}
+.brand-text h1{font-size:14px;font-weight:800;letter-spacing:.6px;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-text p{font-size:9px;color:var(--muted);letter-spacing:1.4px;text-transform:uppercase;margin-top:1px}
+
+.header-center{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stat-pill{display:flex;align-items:center;gap:6px;padding:5px 11px;background:var(--panel-2);border:1px solid var(--border);border-radius:999px;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.stat-pill strong{color:var(--text);font-weight:700}
+.stat-pill .ast-on{color:var(--green)}
+.stat-pill .ast-off{color:var(--amber)}
+.mode-toggle{display:flex;background:var(--panel-2);border:1px solid var(--border);border-radius:9px;padding:2px}
+.mode-toggle button{padding:4px 10px;background:transparent;border:none;color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;border-radius:7px;letter-spacing:.4px;transition:all .15s}
+.mode-toggle button.active{background:var(--cyan);color:#05060a}
+.mode-toggle button.active.prompt-mode{background:var(--violet);color:#fff}
+
+.score-wrap{display:flex;align-items:center;gap:10px}
+.score-ring{width:48px;height:48px}
+.score-ring circle{transition:stroke-dashoffset .7s cubic-bezier(.4,0,.2,1),stroke .3s}
+.score-meta{display:flex;flex-direction:column}
+.score-meta .lbl{font-size:8px;color:var(--muted);letter-spacing:1.4px;text-transform:uppercase}
+.score-meta .val{font-size:11px;font-weight:700;font-family:var(--mono)}
+
+/* BREAKDOWN BAR */
+.breakdown{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 20px 10px;border-bottom:1px solid var(--border);background:rgba(10,11,18,.6);flex-shrink:0}
+.br-item{display:flex;flex-direction:column;gap:3px}
+.br-head{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.br-head .num{font-family:var(--mono);color:var(--text)}
+.br-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.br-fill{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1),background .3s}
+
+/* MAIN */
+.main{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 20px;overflow:hidden;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--border);background:var(--panel-2);flex-shrink:0;gap:8px}
+.panel-header .title{font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase}
+.panel-header .meta{font-size:10px;color:var(--dim);font-family:var(--mono)}
+.panel-actions{display:flex;gap:5px}
+.icon-btn{padding:3px 9px;background:var(--border);border:1px solid var(--border-2);color:var(--text);font-size:10.5px;font-weight:600;border-radius:6px;cursor:pointer;transition:all .15s}
+.icon-btn:hover:not(:disabled){background:var(--border-2);color:var(--cyan)}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}
+.icon-btn.danger:hover{color:var(--red);border-color:var(--red)}
+
+/* TEXTAREA */
+.textarea-wrap{flex:1;position:relative;display:flex;min-height:0}
+#input{width:100%;height:100%;padding:14px;padding-left:48px;background:transparent;border:none;outline:none;resize:none;color:var(--text);font-family:var(--mono);font-size:12px;line-height:1.6;overflow-y:auto}
+#input::placeholder{color:var(--dim);font-style:italic}
+.line-numbers{position:absolute;top:14px;left:8px;width:32px;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--dim);text-align:right;user-select:none;pointer-events:none;white-space:pre}
+.input-footer{padding:7px 14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:10px;color:var(--dim);font-family:var(--mono);flex-shrink:0}
+
+/* TABS */
+.tabs{display:flex;padding:2px;background:var(--bg);border:1px solid var(--border);border-radius:9px;gap:1px}
+.tabs button{padding:4px 11px;background:transparent;border:none;color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;border-radius:6px;transition:all .15s;white-space:nowrap}
+.tabs button.active{background:var(--cyan);color:#05060a}
+
+.tab-content{flex:1;overflow-y:auto;padding:12px}
+
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--dim);text-align:center;gap:10px;padding:26px}
+.empty-state .icon{font-size:38px;opacity:.3}
+.empty-state p{font-size:12px;line-height:1.6;max-width:300px}
+.empty-state kbd{padding:2px 5px;background:var(--border);border-radius:3px;font-family:var(--mono);font-size:9.5px;color:var(--text)}
+
+.section-label{font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase;margin:14px 0 7px;display:flex;align-items:center;justify-content:space-between}
+.section-label:first-child{margin-top:0}
+.section-label .count{color:var(--cyan);margin-left:5px;font-family:var(--mono)}
+.section-label .apply-all{padding:3px 9px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:var(--green);border-radius:5px;font-size:9px;font-weight:800;letter-spacing:.5px;cursor:pointer;text-transform:none;transition:all .15s}
+.section-label .apply-all:hover:not(:disabled){background:rgba(34,197,94,.2)}
+.section-label .apply-all:disabled{opacity:.35;cursor:not-allowed}
+
+.issue{padding:9px 11px;margin-bottom:5px;background:var(--panel-2);border:1px solid var(--border);border-left-width:3px;border-radius:7px;transition:all .15s;position:relative}
+.issue:hover{background:var(--border)}
+.issue.critical{border-left-color:var(--red)}
+.issue.warn{border-left-color:var(--amber)}
+.issue.info{border-left-color:var(--blue)}
+.issue-head{display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap}
+.sev{padding:1px 5px;border-radius:3px;font-size:8px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+.sev.critical{background:rgba(239,68,68,.15);color:var(--red)}
+.sev.warn{background:rgba(245,158,11,.15);color:var(--amber)}
+.sev.info{background:rgba(59,130,246,.15);color:var(--blue)}
+.cat{padding:1px 5px;border-radius:3px;font-size:8px;font-weight:700;background:var(--border-2);color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.issue-title{font-weight:700;font-size:12px;flex:1;min-width:0}
+.fix-btn{padding:2px 8px;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.35);color:var(--green);border-radius:4px;font-size:9px;font-weight:800;letter-spacing:.4px;cursor:pointer;transition:all .15s}
+.fix-btn:hover{background:rgba(34,197,94,.3)}
+.fix-btn:disabled{opacity:.3;cursor:not-allowed}
+.issue-detail{font-size:11px;color:var(--muted);line-height:1.5}
+
+.signal{padding:7px 11px;margin-bottom:5px;background:rgba(34,197,94,.05);border:1px solid rgba(34,197,94,.2);border-left:3px solid var(--green);border-radius:7px}
+.signal-title{font-weight:700;font-size:11.5px;color:var(--green);margin-bottom:2px}
+.signal-detail{font-size:10.5px;color:var(--muted)}
+
+/* ALTERNATIVE */
+.change-item{padding:7px 11px;margin-bottom:5px;background:var(--panel-2);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:7px;font-size:11px}
+.change-item.risky{border-left-color:var(--amber)}
+.change-item.manual{border-left-color:var(--muted)}
+.change-title{font-weight:700;margin-bottom:2px;color:var(--text)}
+.change-detail{color:var(--muted);font-size:10.5px}
+
+.pre-wrap{margin-top:9px;padding:11px;background:#040409;border:1px solid var(--border);border-radius:7px;font-family:var(--mono);font-size:11px;line-height:1.55;max-height:280px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+.pre-wrap .add{background:rgba(34,197,94,.12);color:var(--green);display:block}
+.pre-wrap .del{background:rgba(239,68,68,.10);color:var(--red);display:block}
+.pre-wrap .same{color:var(--muted);display:block}
+
+.alt-actions{display:flex;gap:7px;margin-top:11px}
+.btn-exec{flex:1;padding:9px;border:none;border-radius:9px;cursor:pointer;font-weight:800;font-size:11.5px;letter-spacing:.4px;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#05060a;transition:all .2s;box-shadow:0 0 18px rgba(0,229,255,.28)}
+.btn-exec:hover{box-shadow:0 0 28px rgba(168,85,247,.5);transform:translateY(-1px)}
+.btn-exec:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-secondary{padding:9px 14px;border:1px solid var(--border-2);border-radius:9px;background:var(--panel-2);color:var(--text);font-weight:700;font-size:11.5px;cursor:pointer;transition:all .15s}
+.btn-secondary:hover{border-color:var(--cyan);color:var(--cyan)}
+
+/* TIMELINE */
+.timeline{display:flex;flex-direction:column;gap:6px}
+.snap{padding:9px 12px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.snap:hover{border-color:var(--cyan);background:var(--border)}
+.snap.current{border-color:var(--cyan);background:rgba(0,229,255,.06)}
+.snap-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.snap-label{font-weight:700;font-size:11.5px}
+.snap-time{font-size:9.5px;color:var(--dim);font-family:var(--mono)}
+.snap-score{padding:3px 9px;border-radius:999px;font-family:var(--mono);font-size:10.5px;font-weight:800;background:var(--border);flex-shrink:0}
+
+/* REPORT */
+.report{background:#040409;border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--mono);font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:520px;overflow-y:auto}
+
+/* FOOTER */
+.footer{display:flex;gap:9px;padding:12px 20px;border-top:1px solid var(--border);background:rgba(10,11,18,.9);flex-shrink:0;align-items:center;flex-wrap:wrap}
+.footer-btn{padding:9px 16px;border-radius:9px;border:1px solid var(--border-2);background:var(--panel-2);color:var(--text);font-weight:700;font-size:11.5px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.footer-btn:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan)}
+.footer-btn:disabled{opacity:.35;cursor:not-allowed}
+.footer-btn.primary{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#05060a;border:none}
+.footer-btn.primary:hover:not(:disabled){box-shadow:0 0 22px rgba(0,229,255,.4)}
+.footer-btn.god{background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;border:none;position:relative;overflow:hidden}
+.footer-btn.god::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transform:translateX(-100%);animation:shimmer 3s ease-in-out infinite}
+@keyframes shimmer{0%,100%{transform:translateX(-100%)}50%{transform:translateX(100%)}}
+.footer-btn.god:hover:not(:disabled){box-shadow:0 0 26px rgba(168,85,247,.6)}
+.footer-spacer{flex:1}
+.footer-note{font-size:9.5px;color:var(--dim);font-family:var(--mono)}
+.footer-note kbd{padding:2px 4px;background:var(--border);border-radius:3px;color:var(--text);font-size:8.5px}
+
+/* TOASTS */
+.toast-container{position:fixed;bottom:76px;right:16px;z-index:200;display:flex;flex-direction:column;gap:6px}
+.toast{padding:9px 14px;background:var(--panel-2);border:1px solid var(--border-2);border-left:3px solid var(--cyan);border-radius:7px;font-size:11.5px;font-weight:600;color:var(--text);box-shadow:0 8px 22px rgba(0,0,0,.6);animation:slideIn .2s ease-out;max-width:340px}
+.toast.success{border-left-color:var(--green)}
+.toast.warn{border-left-color:var(--amber)}
+.toast.error{border-left-color:var(--red)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* SCANNING */
+.scanning{position:fixed;inset:0;pointer-events:none;z-index:100;background:linear-gradient(180deg,transparent 0%,rgba(0,229,255,.06) 50%,transparent 100%);background-size:100% 200%;animation:scan 1.2s linear infinite}
+@keyframes scan{0%{background-position:0 -100%}100%{background-position:0 100%}}
+
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+@media (max-width:1000px){
+  .main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .header-center{display:none}
+  .breakdown{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="brand">
+      <div class="logo">⚡</div>
+      <div class="brand-text">
+        <h1>GODMODE SURGEON v2</h1>
+        <p>deep structural · self-heal · agent export</p>
+      </div>
+    </div>
+    <div class="header-center">
+      <div class="stat-pill"><span>Mode</span><strong id="mode-label">AUTO</strong></div>
+      <div class="stat-pill"><span>Parser</span><strong id="ast-label" class="ast-off">STRUCTURAL</strong></div>
+      <div class="stat-pill"><span style="color:var(--red)">●</span><strong id="issue-count">0</strong><span>issues</span></div>
+      <div class="stat-pill"><span style="color:var(--green)">●</span><strong id="signal-count">0</strong><span>signals</span></div>
+      <div class="mode-toggle">
+        <button data-mode="auto" class="active">AUTO</button>
+        <button data-mode="code">CODE</button>
+        <button data-mode="prompt">PROMPT</button>
+      </div>
+    </div>
+    <div class="score-wrap">
+      <svg class="score-ring" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#191b28" stroke-width="7"/>
+        <circle id="score-ring" cx="50" cy="50" r="42" fill="none" stroke="#00e5ff" stroke-width="7" stroke-dasharray="264" stroke-dashoffset="264" transform="rotate(-90 50 50)" stroke-linecap="round"/>
+        <text x="50" y="58" text-anchor="middle" font-size="24" font-weight="900" fill="#e2e8f0" id="score-value" font-family="monospace">0</text>
+      </svg>
+      <div class="score-meta">
+        <span class="lbl">Health</span>
+        <span class="val" id="health-label">—</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="breakdown" id="breakdown"></div>
+
+  <main class="main">
+    <section class="panel">
+      <div class="panel-header">
+        <span class="title">Input</span>
+        <span class="meta" id="input-meta">empty</span>
+        <div class="panel-actions">
+          <button class="icon-btn" id="btn-demo">Demo</button>
+          <button class="icon-btn" id="btn-snapshot" title="Save current state as snapshot">Snapshot</button>
+          <button class="icon-btn" id="btn-undo" disabled>Undo</button>
+          <button class="icon-btn danger" id="btn-clear">Clear</button>
+        </div>
+      </div>
+      <div class="textarea-wrap">
+        <div class="line-numbers" id="line-numbers">1</div>
+        <textarea id="input" spellcheck="false" placeholder="Paste code or a prompt… or click Demo to see it work."></textarea>
+      </div>
+      <div class="input-footer">
+        <span id="char-count">0 chars</span>
+        <span id="token-count">0 ~tokens</span>
+        <span id="line-count">0 lines</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <span class="title">Analysis</span>
+        <div class="tabs">
+          <button data-tab="diagnostics" class="active">Diagnostics</button>
+          <button data-tab="alternative">Alternative</button>
+          <button data-tab="timeline">Timeline</button>
+          <button data-tab="report">Report</button>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-content"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <button class="footer-btn primary" id="btn-analyze">⟳ Analyze</button>
+    <button class="footer-btn" id="btn-generate">✦ Generate Alternative</button>
+    <button class="footer-btn god" id="btn-selfheal">⚡ Self-Heal Loop</button>
+    <button class="footer-btn" id="btn-agent">⇪ Send to Agent</button>
+    <div class="footer-spacer"></div>
+    <span class="footer-note"><kbd>Ctrl</kbd>+<kbd>↵</kbd> analyze · <kbd>Ctrl</kbd>+<kbd>⇧</kbd>+<kbd>↵</kbd> heal · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo</span>
+  </footer>
+</div>
+<div class="toast-container" id="toasts"></div>
+
+<script type="module">
+/* ============================================================
+   STATE
+============================================================ */
+const S = {
+  input: '',
+  mode: 'auto',
+  analysis: { score: 0, categories: {}, issues: [], signals: [], mode: 'code' },
+  improved: null,
+  activeTab: 'diagnostics',
+  showDiff: false,
+  selfHealing: false,
+  healingPass: 0,
+  history: [],
+  snapshots: [],
+  parser: { loaded: false, name: 'structural' },
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ============================================================
+   PARSER INIT (graceful CDN attempt)
+============================================================ */
+(async () => {
+  try {
+    const m = await import('https://esm.sh/@babel/parser@7.24.0');
+    S.parser.loaded = true;
+    S.parser.name = 'babel';
+    S.parser.parse = (code) => m.parse(code, {
+      sourceType: 'module',
+      plugins: ['typescript', 'jsx', 'decorators-legacy', 'classProperties'],
+      errorRecovery: true,
+    });
+    updateAstBadge();
+  } catch (e) {
+    console.info('[surgeon] babel unavailable — using structural analyzer');
+    updateAstBadge();
+  }
+})();
+
+function updateAstBadge() {
+  const el = $('ast-label');
+  if (S.parser.loaded) { el.textContent = 'AST · BABEL'; el.className = 'ast-on'; }
+  else { el.textContent = 'STRUCTURAL'; el.className = 'ast-off'; }
+}
+
+/* ============================================================
+   LEXER — strip strings/comments, extract identifiers
+============================================================ */
+function lex(text) {
+  const stripped = text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/`(?:\\.|[^`\\])*`/g, '``')
+    .replace(/"(?:\\.|[^"\\])*"/g, '""')
+    .replace(/'(?:\\.|[^'\\])*'/g, "''");
+  const identifiers = new Set();
+  let m;
+  const wordRe = /\b([A-Za-z_$][\w$]*)\b/g;
+  while ((m = wordRe.exec(stripped)) !== null) identifiers.add(m[1]);
+  return { stripped, identifiers };
+}
+
+/* ============================================================
+   RULE DEFINITIONS
+============================================================ */
+const SEV_DEDUCT = { critical: 12, warn: 5, info: 2 };
+
+function mkIssue(rule, title, detail, meta) {
+  return { ...rule, title, detail, meta: meta || {} };
+}
+
+const CodeRules = [
+  // ========== CORRECTNESS ==========
+  {
+    code: 'LINE_PREFIX', severity: 'critical', category: 'correctness', fixable: true,
+    detect(t) {
+      const m = t.match(/^(\d+)(import|export|const|let|var|function|class|type|interface|async)\b/m);
+      if (!m) return null;
+      const count = (t.match(/^\d+(import|export|const|let|var|function|class|type|interface|async)\b/gm) || []).length;
+      return mkIssue(this, 'Line-number prefixes in source',
+        `${count}+ lines begin with a digit (e.g. "${m[1]}${m[2]}"). Copy-paste artifact — file will not parse.`);
+    },
+    fix: (t) => t.replace(/^(\d+)(import|export|const|let|var|function|class|type|interface|async)\b/gm, '$2')
+  },
+
+  {
+    code: 'UNBALANCED', severity: 'critical', category: 'correctness', fixable: false,
+    detect(t) {
+      const o = (t.match(/\{/g) || []).length, c = (t.match(/\}/g) || []).length;
+      if (Math.abs(o - c) <= 2) return null;
+      return mkIssue(this, 'Unbalanced braces', `Open: ${o}, Close: ${c}. File may be truncated or corrupted.`);
+    }
+  },
+
+  {
+    code: 'EVAL', severity: 'critical', category: 'safety', fixable: false,
+    detect(t) {
+      if (!/\beval\s*\(|new\s+Function\s*\(/.test(t)) return null;
+      return mkIssue(this, 'eval() / new Function() detected', 'Executes arbitrary code — XSS and CSP risk.');
+    }
+  },
+
+  {
+    code: 'UNUSED_IMPORT', severity: 'warn', category: 'correctness', fixable: true,
+    detect(t) {
+      const imports = [];
+      const re = /import\s+(?:type\s+)?(?:\{([^}]+)\}|(\w+))(?:\s*,\s*\{([^}]+)\})?\s+from\s+['"]([^'"]+)['"]/g;
+      let m;
+      while ((m = re.exec(t)) !== null) imports.push({ m: m.slice(), index: m.index });
+      if (!imports.length) return null;
+      const bodyText = t.replace(re, '');
+      const { identifiers } = lex(bodyText);
+      const unused = [];
+      imports.forEach(im => {
+        const names = [];
+        if (im.m[2]) names.push(im.m[2]);
+        [im.m[1], im.m[3]].forEach(g => {
+          if (g) g.split(',').forEach(n => {
+            const c = n.trim().split(/\s+as\s+/).pop().trim();
+            if (c && c !== 'type') names.push(c);
+          });
+        });
+        names.forEach(n => { if (!identifiers.has(n)) unused.push({ name: n, source: im.m[4] }); });
+      });
+      if (!unused.length) return null;
+      return mkIssue(this, `${unused.length} unused import${unused.length > 1 ? 's' : ''}`,
+        unused.map(u => `${u.name} (from "${u.source}")`).join(', '), { unused });
+    },
+    fix: (t) => {
+      const re = /import\s+(?:type\s+)?(?:\{([^}]+)\}|(\w+))(?:\s*,\s*\{([^}]+)\})?\s+from\s+['"]([^'"]+)['"];?/g;
+      const bodyText = t.replace(re, '');
+      const { identifiers } = lex(bodyText);
+      return t.replace(re, (match, grp1, single, grp3, source) => {
+        const names = [];
+        if (single) names.push(single);
+        [grp1, grp3].forEach(g => { if (g) g.split(',').forEach(n => names.push(n.trim())); });
+        const kept = names.filter(n => {
+          const clean = n.split(/\s+as\s+/).pop().trim();
+          return clean && (clean === 'type' || identifiers.has(clean));
+        });
+        if (!kept.length) return '';
+        if (kept.length === 1 && single && kept[0] === single) return match;
+        return `import { ${kept.join(', ')} } from "${source}";`;
+      });
+    }
+  },
+
+  {
+    code: 'MISSING_KEY', severity: 'warn', category: 'correctness', fixable: false,
+    detect(t) {
+      const re = /\.map\s*\(\s*\(?([^)]*)\)?\s*=>\s*\(?\s*</g;
+      let m, count = 0;
+      while ((m = re.exec(t)) !== null) {
+        const after = t.slice(m.index, m.index + 300);
+        if (!/\bkey\s*=/.test(after)) count++;
+      }
+      if (!count) return null;
+      return mkIssue(this, `${count} .map() call${count > 1 ? 's' : ''} returning JSX without key prop`,
+        'React requires a stable "key" on array items. Missing keys cause re-render bugs.');
+    }
+  },
+
+  {
+    code: 'HOOKS_CONDITIONAL', severity: 'warn', category: 'correctness', fixable: false,
+    detect(t) {
+      const re = /(if|for|while|switch)\s*\([^)]*\)\s*\{[^{}]{0,200}?(use[A-Z]\w*)\s*\(/g;
+      let m, found = [];
+      while ((m = re.exec(t)) !== null) found.push(m[2]);
+      if (!found.length) return null;
+      return mkIssue(this, `Hook called inside conditional/loop: ${[...new Set(found)].join(', ')}`,
+        'Rules of Hooks: hooks must be called at the top level, never inside conditionals or loops.');
+    }
+  },
+
+  // ========== STRUCTURE ==========
+  {
+    code: 'DEEP_NESTING', severity: 'info', category: 'structure', fixable: false,
+    detect(t) {
+      const lines = t.split('\n');
+      let maxIndent = 0, atLine = 0;
+      lines.forEach((l, i) => {
+        const indent = l.match(/^(\s*)/)[1].replace(/\t/g, '  ').length;
+        if (indent > maxIndent && l.trim()) { maxIndent = indent; atLine = i + 1; }
+      });
+      if (maxIndent < 16) return null;
+      return mkIssue(this, `Deep nesting (${Math.floor(maxIndent / 2)} levels) at line ${atLine}`,
+        'Nesting > 6 levels reduces readability. Extract helper functions or use early returns.');
+    }
+  },
+
+  {
+    code: 'LARGE_FILE', severity: 'info', category: 'structure', fixable: false,
+    detect(t) {
+      const lines = t.split('\n').length;
+      if (lines < 500) return null;
+      return mkIssue(this, `Large file (${lines} lines)`,
+        'Files over 500 lines are hard to navigate. Consider splitting into modules.');
+    }
+  },
+
+  {
+    code: 'LONG_FUNCTION', severity: 'info', category: 'structure', fixable: false,
+    detect(t) {
+      const lines = t.split('\n');
+      let maxRun = 0, runStart = 0, cur = 0;
+      lines.forEach((l, i) => {
+        if (/(function\s+\w+|const\s+\w+\s*=\s*(?:async\s+)?\(|=>\s*\{)/.test(l)) { cur = 0; runStart = i; }
+        if (l.trim()) cur++;
+        if (cur > maxRun) maxRun = cur;
+      });
+      if (maxRun < 80) return null;
+      return mkIssue(this, `Long function (~${maxRun} lines) starting near line ${runStart + 1}`,
+        'Functions over ~60 lines are hard to test. Extract sub-operations.');
+    }
+  },
+
+  // ========== MAINTAINABILITY ==========
+  {
+    code: 'SETSTATE_OBJECT', severity: 'warn', category: 'maintainability', fixable: false,
+    detect(t) {
+      const count = (t.match(/\bset[A-Z]\w*\s*\(\s*\{/g) || []).length;
+      if (!count) return null;
+      return mkIssue(this, `${count} non-functional setState call(s)`,
+        'Calling setState({...obj}) captures stale state from closure. Use setState(prev => ({...prev, ...})).');
+    }
+  },
+
+  {
+    code: 'CONSOLE_LOGS', severity: 'info', category: 'maintainability', fixable: false,
+    detect(t) {
+      const n = (t.match(/console\.(log|warn|error|info|debug)\s*\(/g) || []).length;
+      if (n <= 3) return null;
+      return mkIssue(this, `${n} console.* calls`,
+        'Gate behind a DEBUG flag or remove for production. Logs leak state to users.');
+    }
+  },
+
+  {
+    code: 'ANY_TYPE', severity: 'info', category: 'maintainability', fixable: false,
+    detect(t) {
+      const n = (t.match(/:\s*any\b/g) || []).length;
+      if (!n) return null;
+      return mkIssue(this, `${n} explicit \`any\` type${n > 1 ? 's' : ''}`,
+        'Prefer `unknown` and narrow it, or define a concrete type.');
+    }
+  },
+
+  {
+    code: 'TS_IGNORE', severity: 'warn', category: 'maintainability', fixable: false,
+    detect(t) {
+      const n = (t.match(/@ts-(ignore|nocheck|expect-error)/g) || []).length;
+      if (!n) return null;
+      return mkIssue(this, `${n} @ts-ignore/@ts-nocheck`, 'Suppresses type checking — errors will surface at runtime instead.');
+    }
+  },
+
+  {
+    code: 'TODO', severity: 'info', category: 'maintainability', fixable: false,
+    detect(t) {
+      const n = (t.match(/\/\/\s*(TODO|FIXME|HACK|XXX)/g) || []).length;
+      if (!n) return null;
+      return mkIssue(this, `${n} TODO/FIXME marker${n > 1 ? 's' : ''}`, 'Track these in an issue list — they tend to rot.');
+    }
+  },
+
+  {
+    code: 'VAR_USED', severity: 'info', category: 'maintainability', fixable: false,
+    detect(t) {
+      if (!/\bvar\s+/.test(t)) return null;
+      const n = (t.match(/\bvar\s+/g) || []).length;
+      return mkIssue(this, `${n} \`var\` declaration${n > 1 ? 's' : ''}`, 'Prefer const/let for block scoping.');
+    }
+  },
+
+  {
+    code: 'LOOSE_EQUAL', severity: 'warn', category: 'maintainability', fixable: false,
+    detect(t) {
+      const n = (t.match(/[^=!<>]==[^=]/g) || []).length;
+      if (!n) return null;
+      return mkIssue(this, `${n} loose equality (\`==\`)`, 'Prefer === to avoid type-coercion bugs.');
+    }
+  },
+
+  // ========== PERFORMANCE ==========
+  {
+    code: 'ALLOC_IN_LOOP', severity: 'warn', category: 'performance', fixable: false,
+    detect(t) {
+      const rafBlocks = t.match(/requestAnimationFrame\s*\([^)]*\)[\s\S]{0,4000}?return\s+true/g) || [];
+      let count = 0;
+      rafBlocks.forEach(blk => { count += (blk.match(/new\s+(?:Uint8|Float32|Uint16|Float64)Array/g) || []).length; });
+      if (!count) return null;
+      return mkIssue(this, `${count} typed-array allocation${count > 1 ? 's' : ''} inside RAF callback`,
+        'Allocating per-frame causes GC pressure. Hoist the buffer to a ref and reuse it.');
+    }
+  },
+
+  {
+    code: 'INLINE_OBJECT_JSX', severity: 'info', category: 'performance', fixable: false,
+    detect(t) {
+      const n = (t.match(/=\s*\{\s*\{\s*\w+\s*:/g) || []).length;
+      if (n < 3) return null;
+      return mkIssue(this, `${n} inline object literal${n > 1 ? 's' : ''} in JSX props`,
+        'Creates a new object every render, breaking memoization. Hoist or useMemo().');
+    }
+  },
+
+  // ========== SAFETY ==========
+  {
+    code: 'EMPTY_CATCH', severity: 'warn', category: 'safety', fixable: false,
+    detect(t) {
+      if (!/catch\s*\([^)]*\)\s*\{\s*\}/g.test(t)) return null;
+      return mkIssue(this, 'Empty catch block', 'Errors swallowed silently. At minimum log them.');
+    }
+  },
+
+  {
+    code: 'ALERT', severity: 'warn', category: 'safety', fixable: true,
+    detect(t) {
+      const n = (t.match(/\b(alert|confirm|prompt)\s*\(/g) || []).length;
+      if (!n) return null;
+      return mkIssue(this, `${n} blocking dialog call${n > 1 ? 's' : ''}`, 'alert/confirm/prompt block the main thread. Use a toast or log.');
+    },
+    fix: (t) => t.replace(/\balert\s*\(([^)]+)\)/g, 'console.warn($1) /* alert→warn */')
+  },
+
+  {
+    code: 'MATH_RANDOM', severity: 'info', category: 'safety', fixable: false,
+    detect(t) {
+      const n = (t.match(/Math\.random\s*\(\s*\)/g) || []).length;
+      if (!n) return null;
+      return mkIssue(this, `${n} Math.random() call${n > 1 ? 's' : ''}`,
+        'Non-deterministic. For tests/checksums, use a seeded PRNG.');
+    }
+  },
+
+  {
+    code: 'PERSIST_ASYMMETRY', severity: 'info', category: 'safety', fixable: false,
+    detect(t) {
+      if (!/localStorage\.getItem/.test(t) || /localStorage\.setItem/.test(t)) return null;
+      return mkIssue(this, 'Reads localStorage but never writes', 'State will never persist. Add a matching setItem call.');
+    }
+  },
+
+  {
+    code: 'FAKE_ASYNC', severity: 'warn', category: 'safety', fixable: false,
+    detect(t) {
+      const n = (t.match(/setTimeout\s*\(\s*\(\s*\)\s*=>\s*\{[^}]{0,200}set[A-Z]\w*\(false\)/g) || []).length;
+      if (!n) return null;
+      return mkIssue(this, `${n} setTimeout faking async completion`,
+        'Simulated progress is a lie. Wire real async or label as "coming soon".');
+    }
+  },
+
+  {
+    code: 'INNER_HTML', severity: 'warn', category: 'safety', fixable: false,
+    detect(t) {
+      if (!/dangerouslySetInnerHTML|\.innerHTML\s*=/.test(t)) return null;
+      return mkIssue(this, 'dangerouslySetInnerHTML / .innerHTML detected', 'Direct HTML injection — XSS risk if input is not sanitized.');
+    }
+  },
+
+  // ========== FLOWMUSIC / AUDIO-SPECIFIC ==========
+  {
+    code: 'WORKLET_PARAM_MISMATCH', severity: 'warn', category: 'correctness', fixable: false,
+    detect(t) {
+      const descMatch = t.match(/parameterDescriptors[\s\S]{0,1500}?return\s*\[([\s\S]*?)\]/);
+      if (!descMatch) return null;
+      const declared = new Set([...descMatch[1].matchAll(/name\s*:\s*['"]([^'"]+)['"]/g)].map(m => m[1]));
+      const used = new Set([...t.matchAll(/\.get\s*\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m => m[1]));
+      const missing = [...used].filter(n => !declared.has(n));
+      if (!missing.length) return null;
+      return mkIssue(this, `Worklet param${missing.length > 1 ? 's' : ''} used but not declared: ${missing.join(', ')}`,
+        'These parameters will silently return undefined. Add them to parameterDescriptors.', { missing });
+    }
+  },
+
+  {
+    code: 'RAF_NO_CANCEL', severity: 'warn', category: 'safety', fixable: false,
+    detect(t) {
+      const rafCount = (t.match(/requestAnimationFrame\s*\(/g) || []).length;
+      const cancelCount = (t.match(/cancelAnimationFrame\s*\(/g) || []).length;
+      if (rafCount > 0 && cancelCount === 0) {
+        return mkIssue(this, `${rafCount} requestAnimationFrame without cancelAnimationFrame`,
+          'Unmounting while RAF is active leaks a frame loop. Store the handle and cancel in cleanup.');
+      }
+      return null;
+    }
+  },
+
+  {
+    code: 'AUDIO_CTX_NO_RESUME', severity: 'info', category: 'correctness', fixable: false,
+    detect(t) {
+      if (!/new\s+AudioContext/.test(t)) return null;
+      if (/\.resume\s*\(/.test(t)) return null;
+      return mkIssue(this, 'AudioContext created without .resume()', 'Browsers auto-suspend AudioContext until user gesture. Call ctx.resume() on play.');
+    }
+  },
+];
+
+// ---- PROMPT RULES ----
+const PromptRules = [
+  {
+    code: 'TOO_SHORT', severity: 'critical', category: 'clarity', fixable: false,
+    detect(t) {
+      if (t.length >= 30) return null;
+      return mkIssue(this, 'Prompt is too short', `Only ${t.length} chars — ambiguous prompts yield ambiguous answers.`);
+    }
+  },
+  {
+    code: 'SHORT', severity: 'warn', category: 'clarity', fixable: false,
+    detect(t) {
+      const w = t.trim().split(/\s+/).length;
+      if (w >= 15 || t.length < 30) return null;
+      return mkIssue(this, 'Prompt is brief', `${w} words — likely missing context, constraints, or output format.`);
+    }
+  },
+  {
+    code: 'VAGUE', severity: 'warn', category: 'clarity', fixable: false,
+    detect(t) {
+      const phrases = ['make it better', 'improve it', 'fix it', 'do something', 'clean up', 'refactor'];
+      const found = phrases.filter(p => t.toLowerCase().includes(p));
+      if (!found.length) return null;
+      return mkIssue(this, `Vague phrase${found.length > 1 ? 's' : ''}: "${found.join('", "')}"`,
+        'Specify target, constraints, and success criteria.');
+    }
+  },
+  {
+    code: 'REDUNDANT', severity: 'info', category: 'clarity', fixable: false,
+    detect(t) {
+      const m = t.match(/\b(\w+)\s+\1\b/gi);
+      if (!m) return null;
+      return mkIssue(this, `Repeated word${m.length > 1 ? 's' : ''}: "${m.slice(0, 3).join(', ')}"`, 'Minor redundancy — tighten the phrasing.');
+    }
+  },
+
+  {
+    code: 'NO_ROLE', severity: 'warn', category: 'completeness', fixable: true,
+    detect(t) {
+      if (/^(you are|act as|as an? |role:|context:)/im.test(t)) return null;
+      return mkIssue(this, 'No role definition', 'Without a role, models default to generic helper mode.');
+    },
+    fix: (t) => 'You are a senior expert engineer and code reviewer. Your task is to assist with the following request with maximum precision, rigor, and honesty about trade-offs.\n\n---\n\n' + t
+  },
+
+  {
+    code: 'NO_CONSTRAINTS', severity: 'warn', category: 'completeness', fixable: true,
+    detect(t) {
+      if (/(do not|don't|must|should|never|always|constraint|requirement)/i.test(t)) return null;
+      return mkIssue(this, 'No constraints', 'Nothing tells the model what NOT to do. Add guardrails.');
+    },
+    fix: (t) => t + '\n\n## Constraints\n- Do not hallucinate APIs, function signatures, or file paths\n- Preserve existing behavior unless explicitly asked to change it\n- If a request is ambiguous, list the ambiguities first — do not guess\n- For every non-trivial decision, state the trade-off in one line'
+  },
+
+  {
+    code: 'NO_OUTPUT_FORMAT', severity: 'info', category: 'completeness', fixable: true,
+    detect(t) {
+      if (/(return|output|format|respond with|deliver|produce)/i.test(t)) return null;
+      return mkIssue(this, 'No output format', 'Model may pick an undesired shape.');
+    },
+    fix: (t) => t + '\n\n## Output Format\n1. One-line summary\n2. Numbered plan\n3. The solution — code in fenced blocks, minimal prose\n4. Assumptions and open questions'
+  },
+
+  {
+    code: 'NO_EXAMPLES', severity: 'info', category: 'completeness', fixable: false,
+    detect(t) {
+      if (/(example|e\.g\.|for instance|such as)/i.test(t)) return null;
+      return mkIssue(this, 'No examples', 'One example is worth a paragraph of prose.');
+    }
+  },
+
+  {
+    code: 'NO_CODE_REFS', severity: 'info', category: 'specificity', fixable: false,
+    detect(t) {
+      if (/(file|module|component|function|line|\.tsx?|\.jsx?|\.py|\.go|\.rs)/i.test(t)) return null;
+      return mkIssue(this, 'No concrete code references', 'Point to specific files, functions, or line numbers for grounding.');
+    }
+  },
+
+  {
+    code: 'NO_STEPS', severity: 'info', category: 'prompt-structure', fixable: true,
+    detect(t) {
+      if (/^\s*\d+\.\s/m.test(t)) return null;
+      if (t.trim().split(/\s+/).length < 40) return null;
+      return mkIssue(this, 'Long prompt without numbered steps', 'Break into numbered phases for clarity.');
+    },
+    fix: (t) => t + '\n\n## Approach\n1. Restate the problem in one sentence\n2. List assumptions\n3. Deliver step by step\n4. Verify against the original ask'
+  },
+];
+
+/* ============================================================
+   ANALYZER
+============================================================ */
+const CATEGORY_MAX = {
+  correctness: 30, structure: 20, maintainability: 20, performance: 15, safety: 15,
+  clarity: 25, completeness: 25, specificity: 25, 'prompt-structure': 25,
+};
+const PROMPT_CATS = ['clarity', 'completeness', 'specificity', 'prompt-structure'];
+const CODE_CATS = ['correctness', 'structure', 'maintainability', 'performance', 'safety'];
+
+function detectMode(text) {
+  if (!text.trim()) return 'code';
+  const codeSignals = (text.match(/\b(import|export|function|const|let|class|return|=>|interface|type|useState|useEffect|async|await)\b/g) || []).length;
+  const promptSignals = (text.match(/\b(you are|please|make it|should|must|step \d|act as|assist with)\b/gi) || []).length;
+  return codeSignals > promptSignals + 2 ? 'code' : 'prompt';
+}
+
+function analyze(text, modeOverride) {
+  const mode = !modeOverride || modeOverride === 'auto' ? detectMode(text) : modeOverride;
+  if (!text.trim()) return { score: 0, categories: {}, issues: [], signals: [], mode };
+  const rules = mode === 'code' ? CodeRules : PromptRules;
+  const cats = mode === 'code' ? CODE_CATS : PROMPT_CATS;
+  const issues = [];
+  rules.forEach(rule => {
+    try {
+      const issue = rule.detect(text);
+      if (issue) issues.push(issue);
+    } catch (e) { /* ignore single rule failure */ }
+  });
+
+  const categories = {};
+  cats.forEach(cat => {
+    const max = CATEGORY_MAX[cat];
+    let deduct = 0;
+    issues.filter(i => i.category === cat).forEach(i => { deduct += SEV_DEDUCT[i.severity]; });
+    categories[cat] = { score: Math.max(0, max - deduct), max };
+  });
+
+  const signals = computeSignals(text, mode);
+  const total = Object.values(categories).reduce((s, c) => s + c.score, 0);
+  const totalMax = Object.values(categories).reduce((s, c) => s + c.max, 0);
+  const score = totalMax > 0 ? Math.round((total / totalMax) * 100) : 0;
+
+  return { score, categories, issues, signals, mode };
+}
+
+function computeSignals(text, mode) {
+  const sig = [];
+  if (mode === 'code') {
+    if (/import\s+type\b/.test(text)) sig.push({ title: 'Type-only imports', detail: 'Reduces bundle weight.' });
+    if (/setTargetAtTime\s*\(/.test(text)) sig.push({ title: 'Smooth parameter ramps', detail: 'Click-free automation.' });
+    if (/requestAnimationFrame/.test(text) && /cancelAnimationFrame/.test(text)) sig.push({ title: 'RAF cleanup', detail: 'Cancels on unmount.' });
+    if (/AudioWorkletNode|audioWorklet\.addModule/.test(text)) sig.push({ title: 'AudioWorklet', detail: 'DSP offloaded from main thread.' });
+    if (/useRef\s*\(/.test(text) && /useEffect\s*\(/.test(text)) sig.push({ title: 'Hooks discipline', detail: 'Proper useRef/useEffect usage.' });
+    if (/role=|aria-/.test(text)) sig.push({ title: 'ARIA accessibility', detail: 'Screen-reader friendly.' });
+    if (/try\s*\{[\s\S]{1,800}?\}\s*catch/.test(text)) sig.push({ title: 'Error handling present', detail: 'try/catch wrapping found.' });
+    if (/:\s*unknown\b/.test(text)) sig.push({ title: '`unknown` type used', detail: 'Safer than any.' });
+  } else {
+    if (/^\s*\d+\.\s/m.test(text)) sig.push({ title: 'Numbered steps', detail: 'Easy to follow sequentially.' });
+    if (/(do not|don't|never)/i.test(text)) sig.push({ title: 'Negative constraints', detail: 'Reduces hallucination.' });
+    if (/(test|verify|acceptance|criteria|success)/i.test(text)) sig.push({ title: 'Verification criteria', detail: 'Success is measurable.' });
+    if (/```/.test(text)) sig.push({ title: 'Code fences', detail: 'Code is delimited.' });
+    if (/(example|e\.g\.|for instance)/i.test(text)) sig.push({ title: 'Examples given', detail: 'Grounds the model.' });
+    if (/^(you are|act as|as an? |role:)/im.test(text)) sig.push({ title: 'Role defined', detail: 'Anchors model behavior.' });
+  }
+  return sig;
+}
+
+/* ============================================================
+   IMPROVER — per-issue fixes + aggregate
+============================================================ */
+function applyFix(text, issue) {
+  if (!issue.fix) return text;
+  try { return issue.fix(text); } catch (e) { return text; }
+}
+
+function improveAll(text, mode) {
+  const analysis = analyze(text, mode);
+  let out = text;
+  const changes = [];
+  const order = { critical: 0, warn: 1, info: 2 };
+  const fixable = analysis.issues.filter(i => i.fixable && i.fix).sort((a, b) => order[a.severity] - order[b.severity]);
+  for (const issue of fixable) {
+    const before = out;
+    out = applyFix(out, issue);
+    if (out !== before) changes.push({ issue, type: 'safe' });
+  }
+  if (!changes.length) changes.push({ type: 'manual', title: 'No automatic fixes available', detail: 'Issues found require manual review.' });
+  return { text: out, changes };
+}
+
+/* ============================================================
+   DIFF (LCS, capped)
+============================================================ */
+function computeDiff(a, b) {
+  const aL = a.split('\n'), bL = b.split('\n');
+  if (aL.length > 300 || bL.length > 300) return { tooLarge: true, aLines: aL.length, bLines: bL.length };
+  const m = aL.length, n = bL.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    dp[i][j] = aL[i - 1] === bL[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  const res = []; let i = m, j = n;
+  while (i > 0 && j > 0) {
+    if (aL[i - 1] === bL[j - 1]) { res.unshift({ type: 'same', text: aL[i - 1] }); i--; j--; }
+    else if (dp[i - 1][j] >= dp[i][j - 1]) { res.unshift({ type: 'del', text: aL[i - 1] }); i--; }
+    else { res.unshift({ type: 'add', text: bL[j - 1] }); j--; }
+  }
+  while (i > 0) { res.unshift({ type: 'del', text: aL[i - 1] }); i--; }
+  while (j > 0) { res.unshift({ type: 'add', text: bL[j - 1] }); j--; }
+  return { tooLarge: false, lines: res };
+}
+
+/* ============================================================
+   UI RENDERING
+============================================================ */
+let analyzeTimer = null;
+function analyzeDebounced() {
+  clearTimeout(analyzeTimer);
+  analyzeTimer = setTimeout(() => {
+    S.analysis = analyze(S.input, S.mode);
+    S.improved = null;
+    render();
+  }, 320);
+}
+
+function updateInputMeta() {
+  const lines = S.input.split('\n').length;
+  $('char-count').textContent = S.input.length + ' chars';
+  $('line-count').textContent = lines + ' lines';
+  $('token-count').textContent = Math.ceil(S.input.length / 4) + ' ~tokens';
+  $('input-meta').textContent = S.input.trim() ? lines + ' lines' : 'empty';
+  $('btn-undo').disabled = S.history.length === 0;
+  const lns = []; for (let i = 1; i <= Math.max(lines, 1); i++) lns.push(i);
+  $('line-numbers').textContent = lns.join('\n');
+}
+
+function render() {
+  renderHeader();
+  renderBreakdown();
+  renderTab();
+  renderButtons();
+}
+
+function renderHeader() {
+  const a = S.analysis;
+  $('score-value').textContent = a.score;
+  const ring = $('score-ring');
+  const circ = 264;
+  ring.style.strokeDashoffset = String(circ - circ * a.score / 100);
+  ring.style.stroke = a.score >= 80 ? 'var(--green)' : a.score >= 50 ? 'var(--amber)' : a.score > 0 ? 'var(--red)' : 'var(--border-2)';
+  $('health-label').textContent = a.score >= 80 ? 'GOOD' : a.score >= 50 ? 'FAIR' : a.score > 0 ? 'POOR' : '—';
+  $('mode-label').textContent = S.mode === 'auto' ? `AUTO (${a.mode.toUpperCase()})` : S.mode.toUpperCase();
+  $('issue-count').textContent = a.issues.length;
+  $('signal-count').textContent = a.signals.length;
+}
+
+function renderBreakdown() {
+  const el = $('breakdown');
+  const a = S.analysis;
+  const cats = Object.keys(a.categories);
+  if (!cats.length) {
+    el.innerHTML = '<div style="grid-column:1/-1;color:var(--dim);font-size:10px;text-align:center;font-family:var(--mono)">— score breakdown will appear here —</div>';
+    return;
+  }
+  el.innerHTML = cats.map(cat => {
+    const c = a.categories[cat];
+    const pct = (c.score / c.max) * 100;
+    const color = pct >= 80 ? 'var(--green)' : pct >= 50 ? 'var(--amber)' : 'var(--red)';
+    return `<div class="br-item">
+      <div class="br-head"><span>${cat}</span><span class="num">${c.score}/${c.max}</span></div>
+      <div class="br-bar"><div class="br-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderTab() {
+  const c = $('tab-content');
+  if (!S.input.trim()) {
+    c.innerHTML = '<div class="empty-state"><div class="icon">◎</div><p>Paste code or a prompt on the left. Analysis runs live as you type.</p><p><kbd>Ctrl</kbd>+<kbd>Enter</kbd> analyze · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> self-heal</p></div>';
+    return;
+  }
+  switch (S.activeTab) {
+    case 'diagnostics': c.innerHTML = renderDiagnostics(); break;
+    case 'alternative': c.innerHTML = renderAlternative(); break;
+    case 'timeline': c.innerHTML = renderTimeline(); break;
+    case 'report': c.innerHTML = renderReport(); break;
+  }
+}
+
+function renderDiagnostics() {
+  const a = S.analysis;
+  let html = '';
+  if (a.issues.length) {
+    const fixableCount = a.issues.filter(i => i.fixable).length;
+    html += `<div class="section-label"><span>Issues<span class="count">(${a.issues.length})</span></span>${fixableCount ? `<button class="apply-all" id="btn-apply-all">✓ Apply ${fixableCount} fixable</button>` : ''}</div>`;
+    const order = { critical: 0, warn: 1, info: 2 };
+    const sorted = a.issues.slice().sort((x, y) => order[x.severity] - order[y.severity]);
+    sorted.forEach(i => {
+      const fixBtn = i.fixable ? `<button class="fix-btn" data-issue="${i.code}">FIX</button>` : '';
+      html += `<div class="issue ${i.severity}">
+        <div class="issue-head">
+          <span class="sev ${i.severity}">${i.severity}</span>
+          <span class="cat">${i.category}</span>
+          <span class="issue-title">${esc(i.title)}</span>
+          ${fixBtn}
+        </div>
+        <div class="issue-detail">${esc(i.detail)}</div>
+      </div>`;
+    });
+  } else {
+    html += '<div class="signal"><div class="signal-title">✓ No issues detected</div><div class="signal-detail">Clean by every rule that applies.</div></div>';
+  }
+  if (a.signals.length) {
+    html += `<div class="section-label"><span>Good Signals<span class="count">(${a.signals.length})</span></span></div>`;
+    a.signals.forEach(s => {
+      html += `<div class="signal"><div class="signal-title">✓ ${esc(s.title)}</div><div class="signal-detail">${esc(s.detail)}</div></div>`;
+    });
+  }
+  return html;
+}
+
+function renderAlternative() {
+  if (!S.improved) {
+    return '<div class="empty-state"><div class="icon">✦</div><p>Click <strong>Generate Alternative</strong> below to build an improved version.</p><p>Each fix is previewable and reversible via Undo.</p></div>';
+  }
+  const { text, changes } = S.improved;
+  let html = `<div class="section-label"><span>Changes Applied<span class="count">(${changes.length})</span></span></div>`;
+  changes.forEach(c => {
+    const icon = c.type === 'safe' ? '✓' : c.type === 'risky' ? '⚠' : '›';
+    const title = c.title || (c.issue && c.issue.title) || '';
+    const detail = c.detail || (c.issue && c.issue.detail) || '';
+    html += `<div class="change-item ${c.type}"><div class="change-title">${icon} ${esc(title)}</div><div class="change-detail">${esc(detail)}</div></div>`;
+  });
+  if (S.showDiff) {
+    const d = computeDiff(S.input, text);
+    html += `<div class="section-label"><span>Diff</span><button class="icon-btn" id="toggle-diff">Hide Diff</button></div>`;
+    if (d.tooLarge) {
+      html += `<div class="change-item manual">File too large for visual diff (${d.aLines} → ${d.bLines} lines).</div>`;
+      html += `<div class="pre-wrap">${esc(text)}</div>`;
+    } else {
+      html += '<div class="pre-wrap">';
+      d.lines.forEach(l => {
+        const prefix = l.type === 'add' ? '+ ' : l.type === 'del' ? '- ' : '  ';
+        html += `<span class="${l.type}">${esc(prefix + l.text)}</span>`;
+      });
+      html += '</div>';
+    }
+  } else {
+    html += `<div class="section-label"><span>Alternative</span><button class="icon-btn" id="toggle-diff">Show Diff</button></div>`;
+    html += `<div class="pre-wrap">${esc(text)}</div>`;
+  }
+  html += `<div class="alt-actions">
+    <button class="btn-exec" id="btn-execute-inner">⚡ Execute Alternative</button>
+    <button class="btn-secondary" id="btn-copy-alt">Copy</button>
+  </div>`;
+  return html;
+}
+
+function renderTimeline() {
+  if (!S.snapshots.length) {
+    return '<div class="empty-state"><div class="icon">⏱</div><p>No snapshots yet.</p><p>Click <strong>Snapshot</strong> in the input header or press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a point in time.</p></div>';
+  }
+  let html = '<div class="timeline">';
+  S.snapshots.slice().reverse().forEach((snap, idx) => {
+    const isCurrent = snap.text === S.input;
+    const time = new Date(snap.timestamp).toLocaleTimeString();
+    const color = snap.score >= 80 ? 'var(--green)' : snap.score >= 50 ? 'var(--amber)' : 'var(--red)';
+    html += `<div class="snap ${isCurrent ? 'current' : ''}" data-snap="${S.snapshots.length - 1 - idx}">
+      <div class="snap-info">
+        <span class="snap-label">${esc(snap.label)}</span>
+        <span class="snap-time">${time} · ${snap.text.length} chars · ${snap.text.split('\n').length} lines</span>
+      </div>
+      <span class="snap-score" style="color:${color}">${snap.score}</span>
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderReport() {
+  if (!S.input.trim()) return '<div class="empty-state"><div class="icon">⇪</div><p>Nothing to report yet.</p></div>';
+  const report = buildReport();
+  return `<div class="section-label"><span>Agent Report</span><button class="apply-all" id="btn-copy-report">Copy Markdown</button></div><div class="report">${esc(report)}</div>`;
+}
+
+function buildReport() {
+  const a = S.analysis;
+  const now = new Date().toLocaleString();
+  const lang = a.mode === 'code' ? 'code' : 'prompt';
+  let md = `# ${lang === 'code' ? 'Code' : 'Prompt'} Review Report\n\n`;
+  md += `**Generated:** ${now}\n`;
+  md += `**Mode:** ${a.mode.toUpperCase()}\n`;
+  md += `**Score:** ${a.score}/100\n`;
+  md += `**Size:** ${S.input.length} chars · ${S.input.split('\n').length} lines\n\n`;
+  md += `## Score Breakdown\n\n`;
+  Object.entries(a.categories).forEach(([cat, c]) => {
+    const pct = Math.round((c.score / c.max) * 100);
+    const bar = '█'.repeat(Math.floor(pct / 10)) + '░'.repeat(10 - Math.floor(pct / 10));
+    md += `- **${cat}**: ${c.score}/${c.max} ${bar}\n`;
+  });
+  md += `\n## Critical Issues (${a.issues.filter(i => i.severity === 'critical').length})\n\n`;
+  a.issues.filter(i => i.severity === 'critical').forEach((i, n) => {
+    md += `### ${n + 1}. ${i.title}\n- **Category:** ${i.category}\n- **Detail:** ${i.detail}\n- **Fixable:** ${i.fixable ? 'yes' : 'manual'}\n\n`;
+  });
+  md += `## Warnings (${a.issues.filter(i => i.severity === 'warn').length})\n\n`;
+  a.issues.filter(i => i.severity === 'warn').forEach(i => { md += `- **${i.title}** (${i.category}) — ${i.detail}\n`; });
+  md += `\n## Suggestions (${a.issues.filter(i => i.severity === 'info').length})\n\n`;
+  a.issues.filter(i => i.severity === 'info').forEach(i => { md += `- ${i.title} — ${i.detail}\n`; });
+  if (a.signals.length) {
+    md += `\n## Good Signals (${a.signals.length})\n\n`;
+    a.signals.forEach(s => { md += `- ✓ ${s.title} — ${s.detail}\n`; });
+  }
+  md += `\n---\n\n## Ready-to-Paste Agent Prompt\n\n`;
+  md += `You are a senior engineer. Fix the following issues in the code below. Fix ALL critical issues first, then warnings, then suggestions. Do not change working behavior unless the issue requires it. Verify with a diff.\n\n`;
+  if (a.issues.filter(i => i.severity === 'critical').length) {
+    md += `**Critical:**\n`;
+    a.issues.filter(i => i.severity === 'critical').forEach(i => { md += `- ${i.title}: ${i.detail}\n`; });
+    md += '\n';
+  }
+  if (a.issues.filter(i => i.severity === 'warn').length) {
+    md += `**Warnings:**\n`;
+    a.issues.filter(i => i.severity === 'warn').forEach(i => { md += `- ${i.title}\n`; });
+    md += '\n';
+  }
+  md += `**Code:**\n\n\`\`\`\n${S.input}\n\`\`\`\n`;
+  return md;
+}
+
+function renderButtons() {
+  const noInput = !S.input.trim();
+  const busy = S.selfHealing;
+  $('btn-analyze').disabled = noInput || busy;
+  $('btn-generate').disabled = noInput || busy;
+  $('btn-selfheal').disabled = noInput || busy;
+  $('btn-agent').disabled = noInput;
+  $('btn-snapshot').disabled = noInput;
+  $('btn-selfheal').textContent = busy ? `⚡ Healing… pass ${S.healingPass}` : '⚡ Self-Heal Loop';
+}
+
+/* ============================================================
+   ACTIONS
+============================================================ */
+function setInput(text) {
+  clearTimeout(analyzeTimer);
+  S.history.push(S.input);
+  if (S.history.length > 30) S.history.shift();
+  S.input = text;
+  $('input').value = text;
+  updateInputMeta();
+  S.analysis = analyze(S.input, S.mode);
+  S.improved = null;
+  render();
+}
+
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; }, 2400);
+  setTimeout(() => el.remove(), 2800);
+}
+
+function addSnapshot(label) {
+  if (!S.input.trim()) return;
+  S.snapshots.push({
+    text: S.input,
+    score: S.analysis.score,
+    timestamp: Date.now(),
+    label: label || `Snapshot ${S.snapshots.length + 1}`,
+  });
+  if (S.snapshots.length > 20) S.snapshots.shift();
+  toast('Snapshot saved', 'success');
+  if (S.activeTab === 'timeline') renderTab();
+}
+
+function generateAlternative() {
+  if (!S.input.trim()) return;
+  S.analysis = analyze(S.input, S.mode);
+  const improved = improveAll(S.input, S.mode);
+  S.improved = improved;
+  S.showDiff = false;
+  S.activeTab = 'alternative';
+  syncTabs();
+  render();
+  toast(`Alternative generated (${improved.changes.length} changes)`, 'success');
+}
+
+function executeAlternative() {
+  if (!S.improved) return;
+  setInput(S.improved.text);
+  S.activeTab = 'diagnostics';
+  syncTabs();
+  render();
+  toast('Executed — input replaced', 'success');
+}
+
+async function selfHeal() {
+  if (!S.input.trim() || S.selfHealing) return;
+  clearTimeout(analyzeTimer);
+  S.selfHealing = true;
+  S.healingPass = 0;
+  S.history.push(S.input);
+  const scan = document.createElement('div');
+  scan.className = 'scanning';
+  document.body.appendChild(scan);
+
+  let best = { input: S.input, score: analyze(S.input, S.mode).score };
+  const maxPasses = 5;
+  let prevScore = best.score;
+
+  for (let pass = 1; pass <= maxPasses; pass++) {
+    S.healingPass = pass;
+    renderButtons();
+    await sleep(240);
+    const a = analyze(S.input, S.mode);
+    if (!a.issues.filter(i => i.fixable).length) break;
+    const improved = improveAll(S.input, S.mode);
+    if (improved.text === S.input) break;
+    S.input = improved.text;
+    $('input').value = S.input;
+    updateInputMeta();
+    const newScore = analyze(S.input, S.mode).score;
+    if (newScore >= best.score) best = { input: S.input, score: newScore };
+    if (newScore === prevScore) break;
+    prevScore = newScore;
+  }
+
+  S.input = best.input;
+  $('input').value = S.input;
+  updateInputMeta();
+  S.analysis = analyze(S.input, S.mode);
+  S.improved = null;
+  S.selfHealing = false;
+  S.healingPass = 0;
+  scan.remove();
+  render();
+  toast(`Self-heal complete — ${S.analysis.score}/100`, 'success');
+}
+
+function applySingleFix(issueCode) {
+  const issue = S.analysis.issues.find(i => i.code === issueCode);
+  if (!issue || !issue.fix) return;
+  const before = S.input;
+  const after = applyFix(S.input, issue);
+  if (after === before) { toast('Fix had no effect', 'warn'); return; }
+  setInput(after);
+  toast(`Applied: ${issue.title}`, 'success');
+}
+
+function applyAllFixes() {
+  const improved = improveAll(S.input, S.mode);
+  if (improved.text === S.input) { toast('No automatic fixes available', 'warn'); return; }
+  setInput(improved.text);
+  toast(`Applied ${improved.changes.length} fixes`, 'success');
+}
+
+function syncTabs() {
+  document.querySelectorAll('.tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === S.activeTab);
+  });
+}
+
+/* ============================================================
+   EVENT WIRING
+============================================================ */
+const DEMO = `2import React, { useState, useEffect } from "react";
+3import { unusedHelper } from "./helpers";
+4
+5export default function App() {
+6  const [params, setParams] = useState({});
+7  const [data, setData] = useState([]);
+8
+9  function handleClick() {
+10    setParams({ ...params, foo: 1 });
+11    alert("Clicked!");
+12    var rand = Math.random();
+13    console.log("debug", rand);
+14    console.log("debug2");
+15    console.log("debug3");
+16    console.log("debug4");
+17  }
+18
+19  useEffect(() => {
+20    localStorage.getItem("prefs");
+21    try {
+22      JSON.parse(localStorage.getItem("prefs") || "{}");
+23    } catch (e) {}
+24  }, []);
+25
+26  const items = data.map(d => <span>{d}</span>);
+27
+28  return <button onClick={handleClick}>Click {items.length}</button>;
+29}`;
+
+$('input').addEventListener('input', e => {
+  S.input = e.target.value;
+  updateInputMeta();
+  analyzeDebounced();
+});
+
+$('input').addEventListener('scroll', () => {
+  $('line-numbers').style.transform = `translateY(${-$('input').scrollTop}px)`;
+});
+
+document.querySelectorAll('.tabs button').forEach(b => {
+  b.addEventListener('click', () => {
+    S.activeTab = b.dataset.tab;
+    syncTabs();
+    renderTab();
+  });
+});
+
+document.querySelectorAll('.mode-toggle button').forEach(b => {
+  b.addEventListener('click', () => {
+    S.mode = b.dataset.mode;
+    document.querySelectorAll('.mode-toggle button').forEach(x => {
+      x.classList.toggle('active', x === b);
+      x.classList.toggle('prompt-mode', b.dataset.mode === 'prompt');
+    });
+    S.analysis = analyze(S.input, S.mode);
+    S.improved = null;
+    render();
+  });
+});
+
+$('btn-demo').addEventListener('click', () => { setInput(DEMO); toast('Demo loaded', 'success'); });
+$('btn-clear').addEventListener('click', () => {
+  clearTimeout(analyzeTimer);
+  S.input = '';
+  S.history = [];
+  S.improved = null;
+  $('input').value = '';
+  try { localStorage.removeItem('godmode:v2:input'); } catch (e) {}
+  updateInputMeta();
+  S.analysis = analyze('', S.mode);
+  render();
+});
+$('btn-undo').addEventListener('click', () => {
+  if (!S.history.length) return;
+  clearTimeout(analyzeTimer);
+  S.input = S.history.pop();
+  $('input').value = S.input;
+  updateInputMeta();
+  S.analysis = analyze(S.input, S.mode);
+  S.improved = null;
+  render();
+  toast('Undone');
+});
+$('btn-snapshot').addEventListener('click', () => addSnapshot());
+$('btn-analyze').addEventListener('click', () => {
+  S.analysis = analyze(S.input, S.mode);
+  render();
+  toast(`${S.analysis.issues.length} issues · ${S.analysis.signals.length} signals`);
+});
+$('btn-generate').addEventListener('click', generateAlternative);
+$('btn-selfheal').addEventListener('click', selfHeal);
+$('btn-agent').addEventListener('click', () => {
+  S.activeTab = 'report';
+  syncTabs();
+  renderTab();
+  toast('Report ready — copy the markdown', 'success');
+});
+
+$('tab-content').addEventListener('click', e => {
+  const t = e.target;
+  if (t.id === 'btn-execute-inner') executeAlternative();
+  if (t.id === 'btn-copy-alt') {
+    navigator.clipboard.writeText(S.improved.text).then(() => toast('Copied', 'success')).catch(() => toast('Copy failed', 'error'));
+  }
+  if (t.id === 'toggle-diff') { S.showDiff = !S.showDiff; renderTab(); }
+  if (t.id === 'btn-apply-all') applyAllFixes();
+  if (t.id === 'btn-copy-report') {
+    navigator.clipboard.writeText(buildReport()).then(() => toast('Report copied', 'success')).catch(() => toast('Copy failed', 'error'));
+  }
+  if (t.classList.contains('fix-btn') && t.dataset.issue) applySingleFix(t.dataset.issue);
+  if (t.closest('.snap') && t.closest('.snap').dataset.snap != null) {
+    const idx = Number(t.closest('.snap').dataset.snap);
+    const snap = S.snapshots[idx];
+    if (snap) {
+      S.history.push(S.input);
+      S.input = snap.text;
+      $('input').value = S.input;
+      updateInputMeta();
+      S.analysis = analyze(S.input, S.mode);
+      S.improved = null;
+      render();
+      toast(`Restored: ${snap.label}`, 'success');
+    }
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    if (e.shiftKey) selfHeal();
+    else { S.analysis = analyze(S.input, S.mode); render(); toast('Analyzed'); }
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+    if (S.history.length && document.activeElement?.id !== 'input') {
+      e.preventDefault();
+      S.input = S.history.pop();
+      $('input').value = S.input;
+      updateInputMeta();
+      S.analysis = analyze(S.input, S.mode);
+      S.improved = null;
+      render();
+      toast('Undone');
+    }
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    if (S.input.trim()) addSnapshot();
+  }
+});
+
+// Persistence
+try {
+  const saved = localStorage.getItem('godmode:v2:input');
+  if (saved) { S.input = saved; $('input').value = saved; }
+  const savedSnaps = localStorage.getItem('godmode:v2:snapshots');
+  if (savedSnaps) S.snapshots = JSON.parse(savedSnaps).slice(-20);
+} catch (e) {}
+
+setInterval(() => {
+  if (S.input) try { localStorage.setItem('godmode:v2:input', S.input); } catch (e) {}
+  try { localStorage.setItem('godmode:v2:snapshots', JSON.stringify(S.snapshots)); } catch (e) {}
+}, 1500);
+
+// Boot
+updateInputMeta();
+S.analysis = S.input ? analyze(S.input, S.mode) : { score: 0, categories: {}, issues: [], signals: [], mode: 'code' };
+render();
+</script>
+</body>
+</html>

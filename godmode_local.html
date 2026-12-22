@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Godmode Local AI Artifact</title>
+    <style>
+        :root {
+            --bg: #050508; --panel: #0f0f15; --border: #222233;
+            --accent: #00ffcc; --accent-dim: #007766;
+            --text: #e0e0e0; --text-dim: #888899;
+            --danger: #ff0055; --danger-hover: #ff3377;
+            --success: #00ff88;
+        }
+        body {
+            background-color: var(--bg); color: var(--text);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0; padding: 20px; display: flex; flex-direction: column;
+            align-items: center; height: 100vh; box-sizing: border-box;
+        }
+        h1 { color: var(--accent); text-shadow: 0 0 15px rgba(0, 255, 204, 0.4); letter-spacing: 3px; text-transform: uppercase; margin-top: 0; font-size: 24px;}
+        .container { display: flex; gap: 20px; width: 100%; max-width: 1500px; height: 100%; flex: 1; }
+        .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; box-shadow: 0 4px 30px rgba(0,0,0,0.8); }
+        .left-panel { flex: 1; min-width: 300px; }
+        .right-panel { flex: 2; }
+        
+        .upload-zone {
+            border: 2px dashed var(--accent-dim); border-radius: 8px;
+            padding: 30px 20px; text-align: center; cursor: pointer;
+            transition: all 0.3s; margin-bottom: 20px;
+            background: rgba(0, 255, 204, 0.02);
+        }
+        .upload-zone:hover { border-color: var(--accent); background: rgba(0, 255, 204, 0.08); }
+        input[type="file"] { display: none; }
+        
+        button {
+            background: var(--accent-dim); color: white; border: none;
+            padding: 12px 20px; border-radius: 4px; cursor: pointer;
+            font-family: inherit; font-weight: bold; text-transform: uppercase;
+            transition: all 0.2s; margin-bottom: 10px; width: 100%;
+        }
+        button:hover:not(:disabled) { background: var(--accent); color: black; box-shadow: 0 0 20px var(--accent); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; background: var(--border); }
+        
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover:not(:disabled) { background: var(--danger-hover); box-shadow: 0 0 20px var(--danger); color: white;}
+        
+        #output {
+            flex: 1; background: #000000; border: 1px solid var(--border);
+            border-radius: 4px; padding: 15px; overflow-y: auto;
+            white-space: pre-wrap; font-size: 13px; line-height: 1.6; color: #ccc;
+            margin-bottom: 15px;
+        }
+        .file-list { max-height: 150px; overflow-y: auto; margin-bottom: 15px; font-size: 12px; color: var(--text-dim); border: 1px solid var(--border); padding: 10px; border-radius: 4px; background: #000; }
+        .status-bar { font-size: 12px; color: var(--accent); margin-top: 5px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <h1>⚡ Godmode Local AI ⚡</h1>
+    
+    <div class="container">
+        <div class="panel left-panel">
+            <h3>1. Inject Brain Data</h3>
+            <p style="font-size: 11px; color: var(--text-dim); margin-top: -10px;">Running locally via Ollama (llama3).</p>
+            
+            <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                <p style="margin:0; font-size: 30px;">📁</p>
+                <p style="margin: 10px 0 0 0;">Drop files here</p>
+            </div>
+            <input type="file" id="file-input" multiple>
+            
+            <div class="file-list" id="file-list">No files loaded.</div>
+            
+            <button onclick="processData()" id="process-btn" disabled>🧠 Analyze with Local AI</button>
+            <div class="status-bar" id="status-bar"></div>
+        </div>
+
+        <div class="panel right-panel">
+            <h3>2. Godmode Memory (Live)</h3>
+            <div id="output">Waiting for data injection...</div>
+            <div class="btn-group">
+                <button class="btn-danger" onclick="copyToClipboard()" id="export-btn" disabled>📋 Copy for Web AI</button>
+            </div>
+            <div class="status-bar" id="copy-status"></div>
+        </div>
+    </div>
+
+    <script>
+        let globalFiles = [];
+        let finalReport = "";
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileList = document.getElementById('file-list');
+        const processBtn = document.getElementById('process-btn');
+        const statusBar = document.getElementById('status-bar');
+        const outputDiv = document.getElementById('output');
+        const exportBtn = document.getElementById('export-btn');
+
+        // Drag and Drop
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--accent)'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = 'var(--accent-dim)'; });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault(); dropZone.style.borderColor = 'var(--accent-dim)';
+            handleFiles(e.dataTransfer.files);
+        });
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        function handleFiles(files) {
+            for (let file of files) {
+                if (!globalFiles.some(f => f.name === file.name)) globalFiles.push(file);
+            }
+            updateFileList();
+        }
+
+        function updateFileList() {
+            fileList.innerHTML = '';
+            globalFiles.forEach((file) => {
+                const div = document.createElement('div');
+                div.innerHTML = `<span>[+]</span> ${file.name} <em>(${(file.size / 1024).toFixed(1)} KB)</em>`;
+                fileList.appendChild(div);
+            });
+            processBtn.disabled = globalFiles.length === 0;
+            statusBar.textContent = `${globalFiles.length} file(s) loaded.`;
+        }
+
+        // The Local AI Processing
+        async function processData() {
+            statusBar.textContent = "Reading files...";
+            outputDiv.innerHTML = "Extracting text...\n";
+            let allText = "";
+
+            for (let file of globalFiles) {
+                const text = await file.text();
+                const ext = file.name.split('.').pop().toLowerCase();
+                
+                if (ext === 'html' || ext === 'htm') {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(text, "text/html");
+                    allText += (doc.body.textContent || "") + "\n";
+                } else {
+                    allText += text + "\n";
+                }
+            }
+
+            // Limit text to fit local model context window safely
+            const extractedText = allText.substring(0, 15000);
+            
+            statusBar.textContent = "Local AI is thinking (This may take 10-30 seconds)...";
+            outputDiv.innerHTML = "Llama 3 is reading and categorizing your data. Please wait...";
+
+            try {
+                const response = await fetch("http://localhost:11434/api/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: "llama3",
+                        messages: [
+                            {
+                                role: "system", 
+                                content: "You are a 200 IQ Knowledge Synthesizer. Read the user's provided data. Output a structured memory file using Markdown. Categorize their map/inventory logically, extract their skills, identify core concepts, and propose 3 future use cases. Keep it concise."
+                            },
+                            {
+                                role: "user", 
+                                content: `Here is my raw data:\n\n${extractedText}`
+                            }
+                        ],
+                        stream: false
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                finalReport = data.message.content;
+                
+                outputDiv.innerHTML = finalReport;
+                statusBar.textContent = "Memory Built Successfully using Local AI.";
+                exportBtn.disabled = false;
+
+            } catch (error) {
+                outputDiv.innerHTML = `ERROR: ${error.message}\n\nMake sure Ollama is running with the OLLAMA_ORIGINS flag as instructed.`;
+                statusBar.textContent = "Failed to connect to local AI.";
+            }
+        }
+
+        function copyToClipboard() {
+            navigator.clipboard.writeText(finalReport).then(() => {
+                document.getElementById('copy-status').textContent = "✅ Copied! Paste into Web AI.";
+                setTimeout(() => { document.getElementById('copy-status').textContent = ""; }, 3000);
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pristine Code Editor</title>
+<style>
+:root{
+  --bg:#0b0d10;--surface:#14181d;--surface2:#1a2027;--line:#2a333e;
+  --text:#e8ecf0;--muted:#9aa7b4;--dim:#6b7a89;
+  --primary:#ffb020;--primary-ink:#1a1200;--green:#7ee787;
+  --red:#ff6b6b;--amber:#ffb020;--teal:#5eead4;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  font-size:14px;line-height:1.5;
+  overscroll-behavior:none;
+}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+button{
+  cursor:pointer;background:var(--surface2);color:var(--text);
+  border:1px solid var(--line);border-radius:8px;
+  padding:9px 14px;font-weight:600;min-height:40px;
+  -webkit-appearance:none;appearance:none;
+}
+button:hover{background:#222a33}
+button:active{transform:scale(0.98)}
+button:disabled{opacity:0.4;cursor:not-allowed}
+button.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+button.green{background:var(--green);color:#0a1a0a;border-color:var(--green)}
+button.small{padding:6px 10px;font-size:12px;min-height:32px}
+input[type=text],input[type=search]{
+  background:var(--surface2);color:var(--text);
+  border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;width:100%;
+  -webkit-appearance:none;
+}
+input[type=file]{
+  background:var(--surface2);color:var(--text);
+  border:1px solid var(--line);border-radius:8px;
+  padding:8px;width:100%;
+}
+
+/* Layout */
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(11,13,16,0.96);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  padding:10px 14px;
+  padding-top:calc(10px + env(safe-area-inset-top,0));
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.logo{
+  width:28px;height:28px;border-radius:7px;background:var(--primary);
+  display:grid;place-items:center;color:var(--primary-ink);
+  font-weight:800;font-size:14px;flex-shrink:0;
+}
+.title-block{flex:1;min-width:0}
+.title-block input{
+  background:transparent;border:0;padding:0;font-size:14px;
+  font-weight:700;color:var(--text);width:100%;
+  border-bottom:1px dashed transparent;
+}
+.title-block input:hover{border-bottom-color:var(--line)}
+.title-block input:focus{outline:none;border-bottom-color:var(--primary)}
+.title-block .meta{
+  font-size:11px;color:var(--muted);
+  display:flex;gap:10px;flex-wrap:wrap;margin-top:2px;
+}
+.title-block .meta span{font-family:ui-monospace,monospace}
+.lang-badge{
+  display:inline-block;padding:1px 6px;border-radius:4px;
+  background:var(--surface2);color:var(--teal);
+  font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:0.05em;
+}
+
+/* Toolbar */
+.toolbar{
+  display:flex;gap:6px;flex-wrap:wrap;
+  padding:10px 14px;background:var(--surface);
+  border-bottom:1px solid var(--line);
+}
+.toolbar .spacer{flex:1;min-width:4px}
+.toolbar label.file-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--primary);color:var(--primary-ink);
+  border-radius:8px;padding:9px 14px;
+  font-weight:600;font-size:14px;cursor:pointer;
+  min-height:40px;
+}
+.toolbar input[type=file]{display:none}
+
+/* Editor area */
+.editor-wrap{
+  display:flex;
+  height:calc(100dvh - 220px);
+  min-height:300px;
+  max-height:80vh;
+  border-bottom:1px solid var(--line);
+  position:relative;
+}
+.gutter{
+  background:var(--surface);
+  color:var(--dim);
+  padding:12px 6px 12px 8px;
+  text-align:right;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px;line-height:1.55;
+  overflow:hidden;
+  user-select:none;-webkit-user-select:none;
+  flex-shrink:0;
+  min-width:44px;
+  border-right:1px solid var(--line);
+  pointer-events:none;
+}
+.code-area{
+  flex:1;
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+.code-input{
+  width:100%;height:100%;
+  border:0;outline:0;
+  background:var(--bg);color:var(--text);
+  padding:12px 14px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px;line-height:1.55;
+  resize:none;
+  -webkit-appearance:none;
+  /* Critical for code editing on iOS */
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  tab-size:2;
+  -moz-tab-size:2;
+  white-space:pre;
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.code-input::placeholder{color:var(--dim)}
+
+/* Find bar */
+.find-bar{
+  display:none;
+  padding:10px 14px;
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+  gap:6px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+.find-bar.open{display:flex}
+.find-bar input{flex:1;min-width:120px}
+
+/* Status bar */
+.status-bar{
+  position:sticky;bottom:0;z-index:10;
+  background:var(--surface);
+  border-top:1px solid var(--line);
+  padding:6px 14px;
+  padding-bottom:calc(6px + env(safe-area-inset-bottom,0));
+  display:flex;gap:12px;align-items:center;
+  font-size:11px;font-family:ui-monospace,monospace;
+  color:var(--muted);
+}
+.status-bar .saved{color:var(--green)}
+.status-bar .unsaved{color:var(--amber)}
+.status-bar .spacer{flex:1}
+
+/* Diagnostic */
+.diag-bar{
+  position:fixed;left:0;right:0;bottom:32px;
+  background:rgba(20,24,29,0.96);
+  border-top:1px solid var(--line);
+  padding:4px 14px;
+  font-size:11px;font-family:ui-monospace,monospace;
+  display:flex;gap:8px;align-items:center;
+  z-index:25;
+  transform:translateY(100%);transition:transform .2s;
+}
+.diag-bar.visible{transform:translateY(0)}
+.diag-bar .badge{
+  padding:1px 6px;border-radius:4px;
+  background:var(--green);color:#0a1a0a;font-weight:700;
+  font-size:10px;
+}
+.diag-bar .badge.err{background:var(--red);color:#fff}
+.diag-bar .badge.warn{background:var(--amber);color:var(--primary-ink)}
+.diag-bar .msg{flex:1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Mobile adjustments */
+@media(max-width:600px){
+  .gutter{display:none}
+  .editor-wrap{height:calc(100dvh - 200px)}
+  .toolbar{padding:8px 10px}
+  .toolbar button,.toolbar label.file-btn{padding:8px 10px;font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">E</div>
+  <div class="title-block">
+    <input type="text" id="filename" value="untitled.txt" placeholder="filename.ext">
+    <div class="meta">
+      <span id="langBadge" class="lang-badge">TXT</span>
+      <span id="stats">0 lines · 0 chars</span>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <label class="file-btn" for="fileInput">📂 Open</label>
+  <input type="file" id="fileInput" accept=".html,.htm,.js,.mjs,.css,.json,.md,.txt,.py,.sh,.xml,.svg,.yaml,.yml,.csv,.log,*/*">
+  <button id="downloadBtn">⬇ Download</button>
+  <button id="findBtn">🔍 Find</button>
+  <span class="spacer"></span>
+  <button id="newBtn" class="small">New</button>
+  <button id="clearSavedBtn" class="small">Clear saved</button>
+</div>
+
+<div class="find-bar" id="findBar">
+  <input type="text" id="findInput" placeholder="Find…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <input type="text" id="replaceInput" placeholder="Replace with…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <button id="findNextBtn" class="small">Next</button>
+  <button id="replaceAllBtn" class="small">Replace all</button>
+  <button id="closeFindBtn" class="small">×</button>
+</div>
+
+<div class="editor-wrap">
+  <div class="gutter" id="gutter">1</div>
+  <div class="code-area">
+    <textarea
+      id="code"
+      class="code-input"
+      placeholder="Paste code here, or tap 📂 Open to load a file from your device…"
+      spellcheck="false"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      wrap="off"
+      autocapitalize="off"
+      inputmode="text"
+    ></textarea>
+  </div>
+</div>
+
+<div class="diag-bar" id="diagBar">
+  <span class="badge" id="diagBadge">0 ERR</span>
+  <span class="msg" id="diagMsg">Ready.</span>
+  <button class="small" id="diagCopy">Copy</button>
+</div>
+
+<div class="status-bar">
+  <span id="cursorPos">Ln 1, Col 1</span>
+  <span id="savedState" class="saved">● saved</span>
+  <span class="spacer"></span>
+  <span id="fileSize">—</span>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   DIAGNOSTICS — always on
+   ============================================================ */
+const DIAG = { errors: [], warnings: [], events: [] };
+const diagBar = document.getElementById('diagBar');
+const diagBadge = document.getElementById('diagBadge');
+const diagMsg = document.getElementById('diagMsg');
+
+function diagPush(kind, detail) {
+  const e = Object.assign({ ts: Math.round(performance.now()), kind }, detail);
+  if (kind === 'error') DIAG.errors.push(e);
+  else if (kind === 'warning') DIAG.warnings.push(e);
+  DIAG.events.push(e);
+  if (DIAG.events.length > 500) DIAG.events.splice(0, 250);
+  diagUpdate();
+  if (kind === 'error') console.error('[DIAG]', detail.msg || detail);
+}
+function diagUpdate() {
+  const e = DIAG.errors.length, w = DIAG.warnings.length;
+  diagBadge.textContent = `${e} ERR${w ? ' · ' + w + ' WARN' : ''}`;
+  diagBadge.className = 'badge' + (e > 0 ? ' err' : w > 0 ? ' warn' : '');
+  const last = DIAG.events[DIAG.events.length - 1];
+  diagMsg.textContent = last ? `[${last.ts}ms ${last.kind}] ${last.msg || JSON.stringify(last).slice(0, 80)}` : 'Ready.';
+  if (e > 0 || w > 0) diagBar.classList.add('visible');
+}
+window.addEventListener('error', e => {
+  diagPush('error', { msg: e.message, line: e.lineno, col: e.colno, stack: e.error && e.error.stack });
+});
+window.addEventListener('unhandledrejection', e => {
+  diagPush('error', { msg: 'Rejection: ' + (e.reason && e.reason.message || e.reason) });
+});
+document.getElementById('diagCopy').onclick = async () => {
+  const txt = JSON.stringify({ userAgent: navigator.userAgent, errors: DIAG.errors, warnings: DIAG.warnings, events: DIAG.events.slice(-100) }, null, 2);
+  try {
+    await navigator.clipboard.writeText(txt);
+    diagMsg.textContent = `Copied ${txt.length} chars.`;
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.cssText = 'position:fixed;inset:0;z-index:9999';
+    document.body.appendChild(ta);
+    ta.select();
+  }
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const textarea = $('code');
+const gutter = $('gutter');
+const filenameInput = $('filename');
+const langBadge = $('langBadge');
+const statsEl = $('stats');
+const cursorPosEl = $('cursorPos');
+const savedStateEl = $('savedState');
+const fileSizeEl = $('fileSize');
+
+let currentFilename = 'untitled.txt';
+let saveTimer = null;
+let savedText = '';
+let lastSavedToStorage = '';
+
+const STORAGE_KEY = 'pristine-editor-v1';
+
+/* ============================================================
+   LANGUAGE DETECTION
+   ============================================================ */
+function detectLanguage(filename) {
+  const ext = (filename.split('.').pop() || '').toLowerCase();
+  const map = {
+    html: 'HTML', htm: 'HTML',
+    js: 'JS', mjs: 'JS', cjs: 'JS', jsx: 'JS',
+    ts: 'TS', tsx: 'TS',
+    css: 'CSS', scss: 'SCSS', sass: 'SASS',
+    json: 'JSON',
+    md: 'Markdown', markdown: 'Markdown',
+    py: 'Python',
+    sh: 'Shell', bash: 'Shell',
+    xml: 'XML', svg: 'XML',
+    yaml: 'YAML', yml: 'YAML',
+    csv: 'CSV', tsv: 'CSV',
+    txt: 'TXT', log: 'TXT',
+    sql: 'SQL',
+    go: 'Go', rs: 'Rust', java: 'Java', c: 'C', cpp: 'C++', h: 'C', hpp: 'C++',
+    php: 'PHP', rb: 'Ruby', swift: 'Swift', kt: 'Kotlin'
+  };
+  return map[ext] || 'TXT';
+}
+function updateLangBadge(filename) {
+  langBadge.textContent = detectLanguage(filename);
+}
+
+/* ============================================================
+   FILE STATS
+   ============================================================ */
+function updateStats() {
+  const text = textarea.value;
+  const lines = text.split('\n').length;
+  const chars = text.length;
+  const bytes = new Blob([text]).size;
+  statsEl.textContent = `${lines} lines · ${chars} chars`;
+  fileSizeEl.textContent = formatBytes(bytes);
+}
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(2) + ' MB';
+}
+
+/* ============================================================
+   LINE NUMBERS
+   ============================================================ */
+function updateGutter() {
+  const lines = textarea.value.split('\n');
+  const n = lines.length;
+  let out = '';
+  for (let i = 1; i <= n; i++) out += i + '\n';
+  gutter.textContent = out;
+  // Sync gutter scroll with textarea scroll
+  gutter.scrollTop = textarea.scrollTop;
+}
+textarea.addEventListener('scroll', () => {
+  gutter.scrollTop = textarea.scrollTop;
+});
+
+/* ============================================================
+   CURSOR POSITION
+   ============================================================ */
+function updateCursorPos() {
+  const pos = textarea.selectionStart;
+  const text = textarea.value.slice(0, pos);
+  const lines = text.split('\n');
+  const ln = lines.length;
+  const col = lines[lines.length - 1].length + 1;
+  cursorPosEl.textContent = `Ln ${ln}, Col ${col}`;
+}
+textarea.addEventListener('keyup', updateCursorPos);
+textarea.addEventListener('click', updateCursorPos);
+textarea.addEventListener('select', updateCursorPos);
+
+/* ============================================================
+   AUTO-SAVE
+   ============================================================ */
+function markUnsaved() {
+  savedStateEl.textContent = '● unsaved';
+  savedStateEl.className = 'unsaved';
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveToStorage, 800);
+}
+function markSaved() {
+  savedStateEl.textContent = '● saved';
+  savedStateEl.className = 'saved';
+}
+function saveToStorage() {
+  try {
+    const payload = {
+      filename: currentFilename,
+      text: textarea.value,
+      savedAt: Date.now()
+    };
+    const json = JSON.stringify(payload);
+    if (json.length > 4.5 * 1024 * 1024) {
+      diagPush('warning', { msg: 'Text too large for localStorage (>4.5MB). Download to save.' });
+      markSaved();
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, json);
+    lastSavedToStorage = textarea.value;
+    savedText = textarea.value;
+    markSaved();
+  } catch (e) {
+    diagPush('warning', { msg: 'localStorage save failed: ' + e.message });
+    markSaved();
+  }
+}
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || typeof data.text !== 'string') return false;
+    textarea.value = data.text;
+    if (data.filename) {
+      currentFilename = data.filename;
+      filenameInput.value = data.filename;
+    }
+    lastSavedToStorage = data.text;
+    savedText = data.text;
+    return true;
+  } catch (e) {
+    diagPush('warning', { msg: 'localStorage load failed: ' + e.message });
+    return false;
+  }
+}
+
+/* ============================================================
+   INPUT HANDLING
+   ============================================================ */
+textarea.addEventListener('input', () => {
+  updateStats();
+  updateGutter();
+  updateCursorPos();
+  markUnsaved();
+});
+
+// Tab key inserts 2 spaces (desktop)
+textarea.addEventListener('keydown', e => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const v = textarea.value;
+    if (e.shiftKey) {
+      // Shift+Tab: outdent
+      if (v.lastIndexOf('\n', start - 1) >= 0 && v.slice(start - 2, start) === '  ') {
+        textarea.value = v.slice(0, start - 2) + v.slice(end);
+        textarea.selectionStart = textarea.selectionEnd = start - 2;
+      }
+    } else {
+      // Tab: indent
+      textarea.value = v.slice(0, start) + '  ' + v.slice(end);
+      textarea.selectionStart = textarea.selectionEnd = start + 2;
+    }
+    textarea.dispatchEvent(new Event('input'));
+    return;
+  }
+  // Ctrl/Cmd+S = download
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    downloadFile();
+    return;
+  }
+  // Ctrl/Cmd+F = find
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+    e.preventDefault();
+    toggleFind(true);
+    return;
+  }
+});
+
+filenameInput.addEventListener('input', () => {
+  currentFilename = filenameInput.value || 'untitled.txt';
+  updateLangBadge(currentFilename);
+  markUnsaved();
+});
+
+/* ============================================================
+   FILE UPLOAD — iOS-safe
+   ============================================================ */
+const fileInput = $('fileInput');
+fileInput.addEventListener('click', () => {
+  diagPush('info', { msg: 'file input clicked' });
+});
+fileInput.addEventListener('change', async e => {
+  diagPush('info', { msg: 'change event, files=' + (e.target.files?.length || 0) });
+  const f = e.target.files && e.target.files[0];
+  if (!f) {
+    diagPush('warning', { msg: 'No file received (iOS picker returned empty)' });
+    return;
+  }
+  diagPush('info', { msg: 'file: ' + f.name + ' · ' + formatBytes(f.size) });
+  try {
+    const text = await readFileAsText(f);
+    if (text.length > 4 * 1024 * 1024) {
+      if (!confirm(`File is ${formatBytes(text.length)}. Editor may be slow. Continue?`)) return;
+    }
+    textarea.value = text;
+    currentFilename = f.name;
+    filenameInput.value = f.name;
+    updateLangBadge(f.name);
+    updateStats();
+    updateGutter();
+    updateCursorPos();
+    saveToStorage();
+    diagPush('info', { msg: 'loaded: ' + f.name + ' (' + text.length + ' chars)' });
+    // Scroll to top
+    textarea.scrollTop = 0;
+    gutter.scrollTop = 0;
+  } catch (err) {
+    diagPush('error', { msg: 'read failed: ' + (err.message || err), stack: err.stack });
+    alert('Could not read file: ' + (err.message || err));
+  }
+});
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result));
+    fr.onerror = () => reject(fr.error || new Error('FileReader failed'));
+    fr.readAsText(file);
+  });
+}
+
+/* ============================================================
+   DOWNLOAD
+   ============================================================ */
+function downloadFile() {
+  try {
+    const name = (currentFilename || 'file.txt').replace(/[<>:"/\\|?*]/g, '_');
+    const blob = new Blob([textarea.value], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+    diagPush('info', { msg: 'download: ' + name + ' (' + formatBytes(blob.size) + ')' });
+  } catch (e) {
+    diagPush('error', { msg: 'download failed: ' + e.message });
+  }
+}
+$('downloadBtn').onclick = downloadFile;
+
+/* ============================================================
+   FIND / REPLACE
+   ============================================================ */
+const findBar = $('findBar');
+const findInput = $('findInput');
+const replaceInput = $('replaceInput');
+function toggleFind(open) {
+  const isOpen = findBar.classList.contains('open');
+  const target = open === undefined ? !isOpen : open;
+  findBar.classList.toggle('open', target);
+  if (target) {
+    findInput.focus();
+  } else {
+    textarea.focus();
+  }
+}
+$('findBtn').onclick = () => toggleFind();
+$('closeFindBtn').onclick = () => toggleFind(false);
+
+function findNext() {
+  const q = findInput.value;
+  if (!q) return;
+  const text = textarea.value;
+  const start = textarea.selectionEnd;
+  let idx = text.indexOf(q, start);
+  if (idx === -1) {
+    // wrap
+    idx = text.indexOf(q, 0);
+    if (idx === -1) {
+      diagPush('info', { msg: 'find: no match for "' + q + '"' });
+      return;
+    }
+  }
+  textarea.focus();
+  textarea.setSelectionRange(idx, idx + q.length);
+  // Scroll into view (roughly)
+  const textBefore = text.slice(0, idx);
+  const lineNum = textBefore.split('\n').length;
+  const lineHeight = 20; // approx, from CSS
+  const approxScroll = Math.max(0, (lineNum - 5) * lineHeight);
+  textarea.scrollTop = approxScroll;
+  updateCursorPos();
+}
+$('findNextBtn').onclick = findNext;
+
+function replaceAll() {
+  const q = findInput.value;
+  const r = replaceInput.value;
+  if (!q) return;
+  const text = textarea.value;
+  const count = (text.match(new RegExp(escapeRegex(q), 'g')) || []).length;
+  if (count === 0) {
+    diagPush('info', { msg: 'replace: no match' });
+    return;
+  }
+  if (!confirm(`Replace ${count} occurrence${count === 1 ? '' : 's'} of "${q}" with "${r}"?`)) return;
+  textarea.value = text.split(q).join(r);
+  textarea.dispatchEvent(new Event('input'));
+  diagPush('info', { msg: `replaced ${count}` });
+}
+$('replaceAllBtn').onclick = replaceAll;
+function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+findInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); findNext(); }
+  if (e.key === 'Escape') toggleFind(false);
+});
+
+/* ============================================================
+   NEW FILE
+   ============================================================ */
+$('newBtn').onclick = () => {
+  if (textarea.value.trim() && textarea.value !== lastSavedToStorage) {
+    if (!confirm('Clear the current file? Unsaved changes will be lost.')) return;
+  }
+  textarea.value = '';
+  currentFilename = 'untitled.txt';
+  filenameInput.value = 'untitled.txt';
+  updateLangBadge('untitled.txt');
+  updateStats();
+  updateGutter();
+  updateCursorPos();
+  savedText = '';
+  lastSavedToStorage = '';
+  saveToStorage();
+  diagPush('info', { msg: 'new file' });
+};
+
+/* ============================================================
+   CLEAR SAVED
+   ============================================================ */
+$('clearSavedBtn').onclick = () => {
+  if (!confirm('Clear the auto-saved backup? The current file will remain in the editor.')) return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    lastSavedToStorage = '';
+    diagPush('info', { msg: 'cleared saved backup' });
+  } catch (e) {
+    diagPush('warning', { msg: 'clear failed: ' + e.message });
+  }
+};
+
+/* ============================================================
+   BEFORE UNLOAD — warn if unsaved
+   ============================================================ */
+window.addEventListener('beforeunload', e => {
+  if (textarea.value !== lastSavedToStorage && textarea.value.trim()) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(function init() {
+  const restored = loadFromStorage();
+  if (restored) {
+    // Restore filename
+    filenameInput.value = currentFilename;
+    updateLangBadge(currentFilename);
+    updateStats();
+    updateGutter();
+    updateCursorPos();
+    diagPush('info', { msg: 'restored from localStorage' });
+  } else {
+    updateLangBadge('untitled.txt');
+    updateStats();
+    updateGutter();
+    updateCursorPos();
+    diagPush('info', { msg: 'fresh start' });
+  }
+  // Focus textarea on load (nice on desktop, may help on mobile)
+  setTimeout(() => textarea.focus(), 100);
+  // Check localStorage availability
+  try {
+    localStorage.setItem('__test__', '1');
+    localStorage.removeItem('__test__');
+  } catch (e) {
+    diagPush('warning', { msg: 'localStorage unavailable (' + e.message + ') — auto-save disabled' });
+  }
+})();
+
+// Hide diag bar after 5s if no errors
+setTimeout(() => {
+  if (DIAG.errors.length === 0 && DIAG.warnings.length === 0) {
+    diagBar.classList.remove('visible');
+  }
+}, 5000);
+</script>
+</body>
+</html>

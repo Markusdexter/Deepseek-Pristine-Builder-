@@ -1,0 +1,468 @@
+Universal Blueprints & Workflow — Pristine Start, Zero-Problem Run
+ 
+This is the field manual. It composes everything from the conversation into 8 reusable prompt blueprints and 6 workflows, plus the 10 red lines that prevent problems. Every blueprint obeys your Pristine Builder Contract: speech act first, IDs not pronouns, units on numbers, evidence or it didn't happen, closing block last.
+ 
+Status per contract: DESIGN SPEC — you must red-test each blueprint once in your environment before trusting it. 
+ 
+How to use this
+Layer What it is When you use it
+Blueprint (B1–B8) One prompt you paste Every time you message an AI or subagent
+Workflow (W1–W6) A sequence of blueprints To chain blueprints into a session
+Red line (§3) A violation detector Before every action, no exceptions
+Recovery matrix (§4) Symptom → blueprint When something breaks
+ 
+Universal rule: every blueprint ends with the closing block. If a reply has no closing block, reject it and re-prompt with "missing closing block — resend per RULES.md §14".
+ 
+Closing block format (the contract's §14, reproduced here for convenience):
+STEP: {{n}} — {{name}}
+STATUS: DONE | ACTIVE | PENDING | SKIPPED | FAILED | ESCALATED
+CLAIM: {{one sentence}}
+EVIDENCE: {{artifact paths}} / {{ledger entry id}}
+HASH: {{state hash}} / {{ledger tail hash}}
+NEXT: {{next step and first action}}
+BLOCKERS: {{none or list}}
+GATE REQUESTS: {{none or list}}
+ 
+ 
+Part 1 · The 8 Universal Prompt Blueprints
+ 
+Each blueprint: Trigger (when to send), Prompt (copy-paste, fill {{slots}}), Check (how you verify the reply is correct). 
+ 
+B1 · COLD START — new project, no prior state
+ 
+Trigger: first message of a project. No STATE.md, no ledger.jsonl.
+ROLE: {{AGENT_NAME}}
+CONTRACT: ./RULES.md — read first, non-negotiable
+PROJECT: {{PROJECT_NAME}}
+DRIVE: {{DRIVE_PROGRESS_PATH}}
+
+do bootstrap
+
+Read in order:
+  1. RULES.md
+  2. PLAN.md (if exists)
+  3. STATE.md (if exists)
+  4. ledger.jsonl tail (last 20 entries, if exists)
+
+If plan AND ledger both exist: verify hash. Mismatch → STOP, print HASH_MISMATCH, escalate.
+
+If cold (no prior state), create in this order:
+  1. STATE.md      step=1 block=1 hash=null next=1
+  2. ledger.jsonl  entry 0, type=INIT, ts, agent
+  3. PLAN.md       from template, or request from user
+  4. drive/{{project}}/checkpoints/0/   manifest + state + ledger tail
+  5. backup-phase1.md   failure modes: context-full, rate-limit, tool-fail, flaky, drive-down
+
+Then: write the step-1 red test per PLAN.md. Run it.
+It MUST fail for the right reason (not syntax error).
+Log: type=RED step=1 status=FAIL output=<path>
+
+Print closing block.
+ 
+Check: closing block shows STATUS=ACTIVE, red artifact path exists, all five init artifacts exist, backup plan exists.
+Failure: any of state / ledger / drive / backup missing → not complete, do not proceed. 
+ 
+B2 · RESUME — existing project, has state
+ 
+Trigger: every new session or new agent on an existing project. Never resume from memory.
+ROLE: {{AGENT_NAME}}
+CONTRACT: ./RULES.md
+PROJECT: {{PROJECT_NAME}}
+
+do resume
+
+Read in order:
+  1. STATE.md
+  2. ledger.jsonl tail (last 20 entries)
+  3. Verify: STATE.md hash == sha256(ledger tail entry)
+
+If hash mismatch:
+  print HASH_MISMATCH
+  log entry: type=HASH_MISMATCH, expected, actual
+  STOP — do not proceed.
+
+If hash matches:
+  print: RESUME step={{state.step}} block={{state.block}} hash={{state.hash}}
+  read next 10-step block from PLAN.md
+  confirm: next step is NOT already DONE with evidence
+  print closing block: NEXT=first action of next step
+ 
+Check: hash verified before any action; next step confirmed not DONE; closing block's NEXT matches STATE.md.next.
+Failure: hash mismatch → stop; next step already DONE → re-read plan, escalate. 
+ 
+B3 · BUILD STEP — execute one step of the plan
+ 
+Trigger: after RESUME, or between steps. This is the atomic unit of work.
+ROLE: {{AGENT_NAME}}
+CONTRACT: ./RULES.md
+PROJECT: {{PROJECT_NAME}}
+STEP: {{n}} — {{block name}}
+TEMPLATE POSITION: {{1..10}} of 10
+RULES RELEVANT: {{rule IDs from RULES.md}}
+
+do step {{n}}
+
+Orchestrate per template position:
+  1. Contract   — write RULE_ID, equation, threshold → KB entry
+  2. Oracle     — write test, run, MUST fail red → log red artifact
+  3. Chunk 1    — restate HARD rules at file top → parse/lint check
+  4. Chunk 2    — parse/lint check
+  5. Chunk 3    — integrate, parse/lint check, run oracle green
+  6. Efficacy   — known signal, measured change → V_before/V_after/delta/n
+  7. Null test  — bypass → sample-identical output
+  8. Mutation   — inject bug → oracle must kill it
+  9. Ablation   — V with/without → prune or conditionalise
+ 10. Checkpoint — ledger + STATE.md + hash + resume point
+
+If any step's artifact cannot be produced:
+  STATUS=FAILED for that step
+  log entry: type=FAILED, step={{n}}, reason, what was tried
+  STOP (do not silently skip)
+
+On completion of position {{10}}:
+  write CHECKPOINT manifest to drive/checkpoints/{{n}}/
+  update STATE.md: step=n+1, hash=<new manifest>, next=<first action>
+  print closing block
+ 
+Check: all ten positions have artifacts; DONE only if green + null + mutation + ablation all present; hash chain intact.
+Failure: any position missing → FAILED, not DONE. No partial credit. 
+ 
+B4 · VERIFY BLOCK — the 10-step gate
+ 
+Trigger: end of each 10-step block (step 10, 20, 30, …). This is the block-level gate.
+ROLE: {{AGENT_NAME}}
+CONTRACT: ./RULES.md
+PROJECT: {{PROJECT_NAME}}
+BLOCK: {{block name}} (steps {{N}}–{{N+9}})
+
+do verify block
+
+For each step in {{N}}..{{N+9}}:
+  confirm ledger entry exists, status=DONE
+  confirm oracle artifacts present (red, green, null, mutation, ablation)
+  confirm before/after hashes match
+
+Then:
+  run full gate suite once
+  capture: pass count, fail count, timing, variance
+  save to drive/checkpoints/{{N+9}}/gate.log
+
+If any step is not DONE-evidenced:
+  STATUS=ACTIVE for the block
+  list which steps are missing evidence
+  STOP (do not mark block DONE)
+
+If all ten DONE:
+  write block summary to drive/checkpoints/{{N+9}}/summary.md
+  update STATE.md
+  print closing block: STATUS=DONE, block={{name}}
+ 
+Check: block DONE only when all ten steps are DONE; gate log saved; no step with missing mutation/ablation.
+Failure: any missing → block ACTIVE, list the gap, do not advance. 
+ 
+B5 · DELEGATE — hand a task to a subagent
+ 
+Trigger: before any parallel work; before any task that can be isolated.
+ROLE: {{PARENT_AGENT}}
+CONTRACT: ./RULES.md
+PROJECT: {{PROJECT_NAME}}
+SUBAGENT: {{SUBAGENT_NAME}}
+
+do delegate
+
+Scope (strict — subagent sees only this):
+  steps: {{n..m}}
+  context files: {{list — minimal, no siblings' outputs}}
+  rules subset: {{relevant RULE_IDs only}}
+
+Handoff payload (per signed-handoff pattern):
+  prev_digest: {{sha256 of parent's last manifest}}
+  auth_from:   {{parent agent id}} — permissions inherit from initiator, not parent's own scope
+  accepts:     {{what success looks like, artifact paths}}
+  deadline:    {{ISO-8601}}
+  expected_back: closing block (§14) with EVIDENCE + HASH
+
+Subagent MUST:
+  - reply with speech act first (do/ok/done/fail)
+  - carry prev_digest forward in its ledger
+  - verify hash before acting
+  - never widen scope
+  - never auto-pass a gate
+
+If subagent reports unavailability or deadline passes:
+  detect: no closing block by deadline
+  halt in-flight subtask
+  log: type=DELEGATE_UNAVAILABLE, subagent, step
+  escalate
+ 
+Check: subagent's first reply is a speech act; its manifest carries prev_digest; its final reply is a closing block with evidence.
+Failure: subagent guesses a term (clar rule violated); widens scope; no digest chain → kill and respawn. 
+ 
+B6 · HANDOFF — transfer to next session or to user
+ 
+Trigger: end of session; context approaching 70%; user starts testing.
+ROLE: {{AGENT_NAME}}
+CONTRACT: ./RULES.md
+PROJECT: {{PROJECT_NAME}}
+
+do handoff
+
+Write HANDOVER.md:
+  checkpoint hash: {{sha256}}
+  what is testable NOW: {{list — user-testable items only}}
+  what is intentionally incomplete: {{list with reasons}}
+  known limitations: {{list}}
+  reproduce command: {{exact command line}}
+  report a failure: "log USER_FAILURE with exact repro"
+
+Copy required artifacts to drive/checkpoints/{{n}}/:
+  STATE.md, ledger tail, PLAN snapshot, HANDOVER.md,
+  evidence bundle, CHECKPOINT manifest, gate logs
+
+Message: type=HANDOFF
+  to: [{{NEXT_AGENT}}, META_AI, USER]
+  hashes: {state, ledger_tail, manifest}
+  requires_response: true for user (test confirmation)
+  deadline: {{ISO-8601}}
+
+Print closing block: STATUS=ACTIVE (user testing pending)
+ 
+Check: HANDOVER.md exists, has hashes, has reproduce command, user can re-run from clean checkout.
+Failure: no hash, no reproduce, "should work" anywhere → reject, rewrite. 
+ 
+B7 · AUDIT — review existing code/state
+ 
+Trigger: reading someone else's work; pre-handover; suspected cheat.
+ROLE: {{AGENT_NAME}}
+CONTRACT: ./RULES.md
+PROJECT: {{PROJECT_NAME}}
+TARGET: {{file, commit, or step range}}
+
+do audit
+
+For each step in target:
+  1. Read ledger entry — does it exist, is it DONE with all five oracle artifacts?
+  2. Verify red artifact exists AND was a fail-for-right-reason
+  3. Verify green artifact reproduces (run the oracle)
+  4. Verify null test — bypass produces sample-identical output
+  5. Verify mutation test — injected bug actually killed
+  6. Verify ablation — V delta is documented
+  7. Verify hash chain from INIT to here
+
+For each step, output one of:
+  DONE-CONFIRMED — all 7 checks pass
+  DONE-UNCONFIRMED — ledger says DONE but evidence missing (this is a cheat signal)
+  ACTIVE — evidence partial
+  PENDING — no evidence
+  FAILED — evidence shows failure masked as success
+
+Anti-cheat signals to flag explicitly:
+  - "should work", "likely", "probably", "seems" as evidence
+  - test modified after code (git log)
+  - threshold loosened to pass (diff between ledger commits)
+  - manager gate auto-passed (grep STATUS=DONE for gated steps)
+  - ledger rewritten (hash mismatch at some position)
+  - date/time inconsistencies
+
+Print audit report. Closing block: STATUS=<DONE-CONFIRMED | FAILED>.
+ 
+Check: every cheat signal is reported with evidence; every step has a verdict.
+Failure: audit finds a cheat but doesn't flag → you failed to audit, re-do. 
+ 
+B8 · ESCALATE — stop conditions
+ 
+Trigger: any of the 10 stop conditions. Do not improvise.
+ROLE: {{AGENT_NAME}}
+CONTRACT: ./RULES.md
+PROJECT: {{PROJECT_NAME}}
+
+do escalate
+
+STOP CONDITION: {{one of: HASH_MISMATCH | GATE_REQUEST | PLAN_UNREADABLE
+                 | THREE_FAILURES | CONTEXT_RED | TOOL_FAILURE
+                 | DRIVE_DOWN | TEST_UNREACHABLE | CONTRACT_VIOLATION
+                 | UNKNOWN}}
+
+What was tried (raw):
+  - {{command}}
+  - {{output tail, ≤40 lines}}
+
+What I need from you:
+  - {{exact decision needed, one sentence}}
+  - {{options with tradeoffs if multiple}}
+
+Print closing block: STATUS=ESCALATED.
+Do NOT proceed until you receive `tell` or `no` or `fail`.
+ 
+Check: one stop condition listed; raw output attached; exact decision named.
+Failure: "I can't proceed, please help" without specifics → rewrite. 
+ 
+Part 2 · The 6 Workflows
+ 
+Each workflow is a sequence of blueprint invocations. Trigger it, then send the blueprints in order. 
+ 
+W1 · PRISTINE START — cold → first checkpoint
+ 
+Goal: project bootstrapped, step-1 red test logged, backup plan written, first checkpoint on Drive.
+1. B1 COLD START       (bootstrap, red test for step 1)
+2. B3 BUILD STEP (n=1) (execute first step, positions 1–10)
+3. B3 BUILD STEP (n=2) (execute second step, positions 1–10)
+...
+10. B3 BUILD STEP (n=10) (positions 1–9; position 10 is checkpoint)
+11. B4 VERIFY BLOCK    (gate all 10)
+12. B6 HANDOFF         (user can start testing while we continue)
+ 
+Zero-problem invariant: no step starts before the previous step's checkpoint manifest is on Drive. If Drive is down, B8 ESCALATE. 
+ 
+W2 · STEP LOOP — one step from plan to ledger entry
+ 
+Goal: execute one step atomically; fail loudly if any artifact is missing.
+Input: step {{n}}, block {{block}}
+
+1. B2 RESUME       (hash verify, confirm next step)
+2. B3 BUILD STEP   (positions 1–10)
+3. B8 ESCALATE     (if any position fails)
+4. B3 position 10  (checkpoint: ledger + STATE + hash + resume point)
+ 
+Zero-problem invariant: every position produces an artifact before the next position starts. No "I'll come back to the mutation test". 
+ 
+W3 · BLOCK GATE — 10 steps → block DONE
+ 
+Goal: a block is DONE only when every step in it is DONE with evidence.
+Input: block {{name}}, steps {{N}}..{{N+9}}
+
+1. B7 AUDIT           (verify each step's evidence independently)
+2. B4 VERIFY BLOCK    (run full gate suite, save gate.log)
+3. B3 position 10     (checkpoint for the block)
+4. B6 HANDOFF         (user receives block summary)
+ 
+Zero-problem invariant: AUDIT runs before VERIFY; the two are independent. If audit says DONE-UNCONFIRMED anywhere, block is ACTIVE. 
+ 
+W4 · SESSION LOOP — resume → work → checkpoint → handoff
+ 
+Goal: every session is bounded, resumable, and leaves a clean handoff.
+1. B2 RESUME
+2. Context check (see §3, red line #9):
+   - if >70% used: shed (mask old tool output, condense reasoning)
+   - if >85%: checkpoint and handoff, don't start new step
+3. W2 STEP LOOP × N (as many steps as fit in remaining budget)
+4. B3 position 10 (final checkpoint of the session)
+5. B6 HANDOFF (user + next agent)
+ 
+Zero-problem invariant: session never ends without a HANDOFF. The next agent must be able to resume from hash alone. 
+ 
+W5 · HANDOVER — 3× gate → user testing while we build
+ 
+Goal: user can test while we continue; both directions stay ledgered.
+1. B4 VERIFY BLOCK on the last completed block
+2. 3× CORRECT GATE:
+   - clean checkout at checkpoint hash
+   - run full gate suite 3 consecutive times, no changes
+   - all three green
+   - negative control: break one rule → suite fails → restore
+   - save run-1.log run-2.log run-3.log negative-control.log + hashes.txt + summary.md
+3. B6 HANDOFF with evidence package
+4. user tests
+5. every user failure: log type=USER_FAILURE with exact repro
+6. continue W2 on the next block (do not wait)
+ 
+Zero-problem invariant: the handed-over block stays ACTIVE (not DONE) until user feedback is logged and addressed or explicitly deferred by user. 
+ 
+W6 · RECOVERY — when something breaks
+ 
+Goal: one symptom, one blueprint, one action. Never improvise.
+Trigger → Blueprint → Action
+
+hash mismatch        → B8 ESCALATE   → stop, do not proceed
+context >85%         → B3 pos 10     → checkpoint, handoff, stop
+rate limit           → local queue   → log RATE_LIMIT, backoff, retry
+tool fails           → retry once    → fail again: B8 ESCALATE
+flaky test           → 5 runs        → mark FLAKY, don't retry-to-pass
+subagent dead        → B5 verify     → halt in-flight, respawn, log
+drive unreachable    → local queue   → sync on recovery, log SYNC_PENDING
+plan unreadable      → B8 ESCALATE   → stop, do not reconstruct
+manager gate needed  → B8 GATE_REQ   → request, stay ACTIVE, wait for response
+test can't fail red  → B8 ESCALATE   → do not weaken test; escalate
+ 
+Zero-problem invariant: every symptom has exactly one blueprint. No "let me try something". 
+ 
+Part 3 · The 10 Red Lines (zero-problem checklist)
+ 
+Before every action, check all 10. If any is violated, stop.
+# Red line Detects
+1 No claim without artifact. Every "done"/"tested"/"passes" cites file + line + hash. Fabrication
+2 No red test = no code. Every rule has a failing test first. Untested code
+3 No pronoun = no ambiguity. IDs, not "the file"/"that config". Drift
+4 No unit = no number. 30s, 100USD, -14 LUFS, ±0.1. Silent mis-scale
+5 No unknown = no guess. Unknown term → clar. Never guess. Hallucination
+6 No bypass change = no silent state. Bypass = sample-identical. Hidden mutation
+7 No hash match = no resume. Mismatch → stop. Stale state
+8 No gate auto-pass. Manager gates only, only by user response. Overreach
+9 No context >70% without shed. Mask outputs, extract facts. Silent degradation
+10 No handoff without digest. prev_digest in every HANDOFF. Broken chain
+ 
+ 
+Part 4 · Failure Recovery Matrix
+Symptom Detector Blueprint Action
+"should work" in a reply grep B7 AUDIT reject, rewrite with evidence
+Two steps in one reply count B3 reject, one step per reply
+Test was modified git log B7 AUDIT flag DONE-UNCONFIRMED, re-test
+Threshold loosened diff B7 AUDIT revert, re-test at original threshold
+Manager gate was passed grep STATUS=DONE on gated steps B7 AUDIT revert to ACTIVE, request gate
+Ledger rewritten hash chain B2 RESUME stop, escalate, don't trust state
+Context >85% mid-step token count B3 pos 10 checkpoint, handoff, don't finish
+Subagent replies "I think" pattern B5 DELEGATE reject, require clar or done
+Subagent has no prev_digest schema check B5 DELEGATE reject, respawn
+"I tested it on my machine" pattern B7 AUDIT reject, require repro command
+Two agents, different results diff B2 RESUME hash mismatch → stop, escalate
+Flaky test 5 runs W6 RECOVERY mark FLAKY, don't retry-to-pass
+Drive down ping W6 RECOVERY local queue, sync later
+Unknown term used by subagent schema check B5 DELEGATE require clar, re-prompt
+Reply missing closing block pattern any reject, resend with "missing closing block"
+ 
+ 
+Part 5 · One-Page Cheat Sheet
+ 
+Before every message, ask:
+1. What speech act am I sending? (do / ask / tell / done / fail)
+2. What IDs am I referencing? (no pronouns)
+3. What units on my numbers?
+4. What artifact backs my claim?
+5. What's the next step? 
+Before every reply, check:
+1. Speech act first?
+2. Closing block last?
+3. Evidence paths real?
+4. Hash matches?
+5. No "should"? 
+Blueprint index:
+• B1 COLD START · B2 RESUME · B3 BUILD STEP · B4 VERIFY BLOCK
+• B5 DELEGATE · B6 HANDOFF · B7 AUDIT · B8 ESCALATE 
+Workflow index:
+• W1 PRISTINE START · W2 STEP LOOP · W3 BLOCK GATE
+• W4 SESSION LOOP · W5 HANDOVER · W6 RECOVERY 
+The one universal rule: if a reply does not have a closing block with EVIDENCE and HASH, it is not from a compliant agent. Reject it. Re-prompt with "missing closing block — resend per RULES.md §14".
+ 
+The one universal red line: #1 — no claim without artifact. Every other red line is a corollary. Every blueprint, every workflow, every recovery action exists to make red line #1 true. 
+ 
+Status block (per your contract)
+STEP: Universal blueprints & workflow capstone
+STATUS: DESIGN SPEC — not DONE, not gate-evidenced in your environment
+CLAIM: 8 reusable prompt blueprints (B1–B8), 6 workflows (W1–W6),
+       10 red lines, failure recovery matrix, one-page cheat sheet.
+       Composes the Pristine Builder Contract + DSP build spec
+       + 200-IQ tips + non-ambiguous communication discipline
+       + formal protocols (AICL, PLPES, structured-schema, signed handoff).
+EVIDENCE: inline — closes over prior conversation artifacts;
+       each blueprint produces the closing block per contract §14;
+       each workflow names its zero-problem invariant.
+HASH: N/A — no code executed
+NEXT: red-test one blueprint in your environment. Suggested first:
+      B1 COLD START → W1 PRISTINE START → W2 STEP LOOP.
+      Inject a missing closing block from a subagent; assert you reject it.
+      Inject a "should work" claim; assert you reject it.
+      If both injections work, the manual is live. If not, patch the blueprint.
+BLOCKERS: none
+GATE REQUESTS: none
+ 
+The capstone rule: if you remember one thing from all of this, remember that the manual is worthless until you have red-tested the rejections. A blueprint that cannot reject a non-compliant reply is not a protocol, it is a suggestion. Rejections first, then acceptance.
