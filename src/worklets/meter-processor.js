@@ -82,6 +82,8 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
     this.subBlocks = [];
     /** 400 ms gating block energies (hop 100 ms). */
     this.gatingBlocks = [];
+    /** 3.0 s short-term block energies for EBU Tech 3342 LRA. */
+    this.stLraBlocks = [];
     this.poly = buildPolyphase();
     this.tpHist = [new Float32Array(TP_TAPS), new Float32Array(TP_TAPS)];
     this.truePeak = 0;
@@ -101,6 +103,7 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
     this.subCount = 0;
     this.subBlocks = [];
     this.gatingBlocks = [];
+    this.stLraBlocks = [];
     this.truePeak = 0;
     this.peakHold = 0;
     this.samplePeak = 0;
@@ -150,6 +153,33 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
     return s / n;
   }
 
+
+  _lra() {
+    const blocks = this.stLraBlocks;
+    if (blocks.length < 2) return 0;
+    const absThresh = Math.pow(10, (-70 + 0.691) / 10);
+    const aboveAbs = [];
+    let sumAbs = 0;
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i] > absThresh) { aboveAbs.push(blocks[i]); sumAbs += blocks[i]; }
+    }
+    if (aboveAbs.length < 2) return 0;
+    const relThresh = (sumAbs / aboveAbs.length) * Math.pow(10, -20 / 10);
+    const vals = [];
+    for (let i = 0; i < aboveAbs.length; i++) {
+      if (aboveAbs[i] >= relThresh) vals.push(-0.691 + 10 * Math.log10(aboveAbs[i]));
+    }
+    if (vals.length < 2) return 0;
+    vals.sort((a, b) => a - b);
+    const pct = (p) => {
+      const idx = p * (vals.length - 1);
+      const lo = Math.floor(idx);
+      const hi = Math.min(vals.length - 1, Math.ceil(idx));
+      return vals[lo] + (vals[hi] - vals[lo]) * (idx - lo);
+    };
+    return Math.max(0, pct(0.95) - pct(0.10));
+  }
+
   process(inputs) {
     const input = inputs[0];
     if (!input || input.length === 0) return true;
@@ -187,6 +217,10 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
           this.gatingBlocks.push(s / 4);
           if (this.gatingBlocks.length > 36000) this.gatingBlocks.shift(); // ~1 hour
         }
+        if (this.subBlocks.length >= 30) {
+          this.stLraBlocks.push(this._meanLast(30));
+          if (this.stLraBlocks.length > 36000) this.stLraBlocks.shift();
+        }
         this.subSum = 0;
         this.subCount = 0;
       }
@@ -198,6 +232,7 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
           momentary: toLufs(this._meanLast(4)),
           shortTerm: toLufs(this._meanLast(30)),
           integrated: this._integrated(),
+          lra: this._lra(),
           truePeak: toDb(this.truePeak),
           peakHold: toDb(this.peakHold),
           samplePeak: toDb(this.samplePeak)

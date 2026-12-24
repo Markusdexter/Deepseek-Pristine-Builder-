@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.2.0 (pass 3)
+
+### Added
+- `src/storage.js`: IndexedDB session persistence storing mixer/master state, track PCM audio, and snapshot undo/redo history, with named sessions (save/open/delete) and debounced autosave with automatic restore on load.
+- `src/fx-extra.js`: `StereoDelay` (tempo-synced or free time, feedback, lowpass filter, ping-pong), `ConvolutionReverb` (deterministic generated stereo IR with size, decay, predelay, damping), and `AuxReturnBus`.
+- `src/exporter.js`: Loudness normalization gain math, 4x oversampled True Peak ceiling verification & trim, 32-bit IEEE Float WAV, 2nd-order high-pass noise-shaped dither (alongside TPDF and None), and `MediaRecorder` compressed audio export (WebM/Opus, OGG/Opus) with feature detection.
+- `src/metering.js`: EBU Tech 3342 Loudness Range (`computeLRA` & `lraLU`), `LoudnessHistoryGraph` (momentary & short-term LUFS vs target line), and `StereoVectorscope` (goniometer + Pearson correlation meter).
+- `src/worklets/meter-processor.js`: Live audio-thread EBU Tech 3342 LRA calculation.
+- Reorderable per-track insert chains (drag-and-drop and up/down buttons; add/remove/bypass EQ, Compressor, Saturator, Delay, Reverb) and shared Send/Return Aux buses (Reverb & Delay) wired into both live playback and `OfflineAudioContext` renders.
+- Stems export (`engine.renderStemOffline` / `engine.exportStems`) producing one WAV per track.
+- `tests/v12-features.test.mjs`: 11 new unit tests (42 total) covering LRA, storage serialization, noise-shaped dither, 32-bit float WAV, loudness normalization, and delay sync math.
+- `tools/browser-check.mjs`: Extended from 21 to 30 headless-Chrome checks covering LRA, loudness graph, vectorscope, Reference B-mode metering, track inserts, 32-bit/noise-shaped/normalized/stems export, and IndexedDB autosave + history restore across page reload.
+
+### Changed
+- `src/audio-engine.js` & `src/reference.js`: Introduced `monitorBus` / `mixMonitorGain` ahead of analysers and worklet meter so Reference B-mode routes the spectrum, LUFS/LRA meters, loudness graph, and vectorscope to the reference signal.
+- `src/presets.js`: Extended session state serialization to include per-track inserts, aux sends, and shared aux buses (backward-compatible with v1.1 sessions).
+- `index.html`, `src/ui.js`, `src/panels.js`, `src/styles.css`: Added Sessions/Export toolbar, Send/Return Aux Buses panel, per-track insert racks & sends, LRA readout, loudness history graph, stereo vectorscope/correlation panel, and version badge v1.2.
+
 ## v1.1.0 (pass 2)
 
 ### Added

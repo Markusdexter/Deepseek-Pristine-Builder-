@@ -18,8 +18,8 @@ Click **Demo Session** to load three synthesized stems, or drop WAV, MP3, FLAC o
 ## Test
 
 ```bash
-node --test                                   # DOM-free DSP unit tests
-for f in src/*.js src/worklets/*.js tools/*.mjs; do node --check "$f"; done
+node --test                                   # DOM-free DSP unit tests (42 tests)
+for f in src/*.js src/worklets/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
 
 # Scripted headless-Chrome smoke test (needs google-chrome and a server on :8765)
 python3 -m http.server 8765 &
@@ -28,8 +28,10 @@ node tools/browser-check.mjs http://localhost:8765/ docs/screenshot.png
 
 ## Features
 
-**Mixing**
-- Multi-track mixer with per-track 3-band EQ, compressor, pan, fader, mute and solo, plus a peak meter on each track.
+**Mixing & Routing**
+- Multi-track mixer with per-track **reorderable insert chains** (drag-and-drop or up/down buttons) supporting 3-band EQ, Compressor, Saturator, Stereo/Ping-Pong Delay, and Convolution Reverb per track.
+- **Shared Send / Return Aux Buses** for Convolution Reverb (generated algorithmic stereo IR with size, decay, predelay, damping) and Stereo/Ping-Pong Delay (tempo-synced or free time, feedback, lowpass filter).
+- Per-track pan, fader, mute, solo, aux sends, and live peak meters.
 - Transport controls: play, pause, stop, loop, and click-to-seek on the waveform.
 
 **Master chain**
@@ -41,53 +43,53 @@ node tools/browser-check.mjs http://localhost:8765/ docs/screenshot.png
 
 **Metering and analysis**
 - ITU-R BS.1770-4 loudness: momentary, short-term and gated integrated LUFS.
+- **EBU Tech 3342 Loudness Range (LRA)** live (audio-thread worklet & analyser fallback) and offline.
+- **Loudness-over-time graph** plotting momentary and short-term LUFS against a configurable target line.
+- **Stereo Field & Correlation**: phosphor-style Lissajous goniometer (vectorscope) + Pearson correlation meter (-1 to +1).
 - 4x oversampled true peak.
-- Live metering runs on the audio thread in an AudioWorklet. If worklets aren't available, it falls back to polling an AnalyserNode.
 - Log-frequency spectrum analyzer with peak hold, plus a waveform view.
-- Offline "BS.1770 Scan" of the rendered mix.
+- Offline "BS.1770 Scan" of the rendered mix (integrated, short-term max, LRA, true peak).
 
-**Workflow (added in v1.1)**
-- Undo/redo for parameter, track and chain changes, using snapshot history with gesture coalescing so one slider drag is one step. Use the toolbar buttons, Ctrl/Cmd+Z, or Ctrl/Cmd+Shift+Z / Ctrl+Y.
-- Presets:
-  - 11 factory mastering presets: Init, Pop, EDM, Hip-Hop, Rock, Acoustic, Podcast, Lo-Fi, Jazz/Classical, R&B and Streaming -14.
-  - User presets saved to localStorage.
-  - JSON import and export for presets and full sessions.
-- AI mastering assistant:
-  - Renders the mix offline and measures band energies, spectral tilt, crest factor, LUFS, true peak and stereo correlation.
-  - Compares the results against genre targets (Pop, EDM, Hip-Hop, Rock, Acoustic, Podcast, Lo-Fi, Streaming).
-  - Shows suggestion cards, each with an **Apply** button that goes through undo history.
-- Reference matching:
-  - Load a reference track and overlay loudness-normalised, 1/3-octave smoothed spectra of the mix and the reference, plus their difference curve.
-  - **Match EQ** derives settings for the master EQ, scaled by a match-amount control.
-  - A level-matched **A/B** toggle switches monitoring between the mix and the reference.
-- Offline WAV export at 16-bit or 24-bit with TPDF dither, rendered with OfflineAudioContext.
+**Workflow & Persistence**
+- **IndexedDB Session Persistence (`src/storage.js`)**: save/open/delete full sessions including track PCM audio and undo history, plus automatic debounced autosave with restore on page load.
+- Undo/redo for parameter, track, insert, and chain changes, using snapshot history with gesture coalescing. Shortcuts: Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z / Ctrl+Y.
+- Presets: 11 factory mastering presets, user presets in localStorage, JSON import/export for presets and sessions.
+- AI mastering assistant with genre targets and undoable one-click suggestion cards.
+- Reference matching: overlaid 1/3-octave spectra, Match EQ, level-matched A/B monitoring where **B mode routes the spectrum, LUFS/LRA meters, loudness graph, and vectorscope directly to the reference signal**.
 
-## Project layout
+**Export**
+- Offline render via `OfflineAudioContext` (including track inserts, aux send/return buses, and lookahead limiter).
+- WAV export: **16-bit PCM**, **24-bit PCM**, or **32-bit IEEE Float**.
+- Dither choices: **TPDF**, **2nd-order high-pass Noise-Shaped**, or **None**.
+- **Loudness normalization** to a target LUFS with **4x oversampled True Peak ceiling verification** and automatic ceiling protection.
+- **Compressed audio export** via `MediaRecorder` (WebM/Opus or OGG/Opus where supported, with graceful feature detection).
+- **Stems export**: render and download one WAV file per track.
+
+## Layout
 
 ```
-index.html                     UI shell
-src/styles.css                 Dark theme
-src/ui.js                      Core UI controller (transport, mixer, master chain, meters)
-src/panels.js                  Wires history, presets, assistant and reference into the UI
-src/audio-engine.js            AudioEngine, Track, transport, demo stems, offline render, WAV encoder
-src/effects.js                 ParametricEQ, Saturator, MultibandCompressor, StereoImager, TruePeakLimiter
-src/metering.js                LUFSMeter (BS.1770-4), computeTruePeak4x, SpectrumAnalyzer, waveform
-src/analysis.js                DOM-free FFT, 1/3-octave bands, tilt, crest, correlation, LR4 response math
-src/history.js                 HistoryManager (snapshot + command undo/redo), keyboard and gesture bindings
-src/presets.js                 PresetManager, factory presets, session capture/apply
-src/assistant.js               Mix analysis, genre targets, suggestion generation and actions
-src/reference.js               ReferenceMatcher: spectra overlay, match EQ, level-matched A/B
-src/worklet-host.js            Worklet loading, WorkletLookaheadLimiter, WorkletMeter, limiter swap/fallback
-src/worklets/limiter-processor.js   Lookahead brickwall limiter (audio thread)
-src/worklets/meter-processor.js     Live K-weighted LUFS and true peak (audio thread)
-tests/*.test.mjs               Node unit tests
-tools/browser-check.mjs        Headless Chrome smoke test over the DevTools protocol
+index.html                         UI shell
+src/
+  audio-engine.js                  AudioContext, Track inserts, Aux buses, monitor bus, offline export
+  effects.js                       ParametricEQ, Saturator, MultibandCompressor, StereoImager, TruePeakLimiter
+  fx-extra.js                      StereoDelay (sync/ping-pong), ConvolutionReverb (generated IR), AuxReturnBus
+  metering.js                      BS.1770-4 LUFS, EBU 3342 LRA, 4x true peak, LoudnessHistoryGraph, StereoVectorscope, Spectrum, Waveform
+  exporter.js                      Loudness normalization, true-peak verification, 16/24/32-bit WAV, noise-shaped dither, MediaRecorder export
+  storage.js                       IndexedDB session + audio + history persistence & autosave
+  analysis.js                      DOM-free FFT, 1/3-octave bands, tilt, crest, correlation, LR4 math
+  history.js                       Undo/redo with gesture coalescing and transactions
+  presets.js                       Factory presets, localStorage user presets, session state
+  assistant.js                     Rule-based AI mastering assistant
+  reference.js                     Reference comparison, Match EQ, level-matched A/B routed through monitor bus
+  worklet-host.js                  AudioWorklet loader, limiter/meter wrappers, fallback
+  worklets/limiter-processor.js    3 ms lookahead brickwall limiter (AudioWorklet)
+  worklets/meter-processor.js      Live BS.1770-4 & EBU 3342 LRA meter (AudioWorklet)
+  ui.js                            Main UI controller, track insert racks, aux buses, export controls
+  panels.js                        Wires history, presets, sessions/autosave, assistant and reference panels
+  styles.css                       Dark theme
+tests/                             Node unit tests (node --test)
+tools/browser-check.mjs            Headless Chrome smoke test (30 checks)
+docs/screenshot.png                Latest screenshot of the running app
 ```
 
-## Known limitations
-
-- Session JSON stores track settings, not audio. After a reload you need to re-import the audio files, and imported track settings are matched by track name.
-- Undo history lives in memory only.
-- The reference A/B toggle mutes the master output while the reference plays. The spectrum and meters still show the mix.
-- The assistant and reference matching analyse the rendered master output, so their suggestions describe the processed result.
-- AudioWorklets need a secure context (HTTPS or localhost). When they aren't available, the app falls back to the v1.0 DSP.
+![AetherMix Pro screenshot](docs/screenshot.png)

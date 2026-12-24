@@ -193,3 +193,171 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-apply { align-self: flex-end; color: var(--green); }
 #refCanvas { width: 100%; height: auto; background: #0b0f17; border: 1px solid var(--border); border-radius: 4px; margin: 6px 0; }
 #referencePanel .tool-group, #assistantPanel .tool-group { margin-top: 6px; }
+
+
+/* Pass 3 (v1.2) — Sessions, Inserts, Aux Buses, Loudness Graph & Vectorscope */
+.toolbar-secondary {
+  background: #0d121c;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.num-mini {
+  width: 58px;
+  background: #0b0f17;
+  color: #e6edf7;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+}
+.dsp-badge.ref-b {
+  border-color: rgba(255, 159, 28, 0.7);
+  color: #ff9f1c;
+  background: rgba(255, 159, 28, 0.12);
+}
+.graph-block canvas,
+#vectorscopeCanvas {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: block;
+}
+.corr-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.corr-track {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  background: linear-gradient(90deg, rgba(255, 77, 109, 0.35) 0%, rgba(255, 159, 28, 0.25) 50%, rgba(46, 229, 157, 0.35) 100%);
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.corr-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.corr-marker {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 6px;
+  margin-left: -3px;
+  left: 50%;
+  border-radius: 3px;
+  background: #00d2ff;
+  box-shadow: 0 0 6px rgba(0, 210, 255, 0.7);
+}
+.track-strip {
+  min-width: 184px;
+}
+.track-inserts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 5px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+}
+.insert-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 3px 4px;
+  font-size: 10px;
+}
+.insert-slot.dragging {
+  opacity: 0.45;
+  border-color: #00d2ff;
+}
+.insert-slot-head {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.insert-title {
+  flex: 1;
+  font-weight: 600;
+  color: #cfe0f5;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.insert-slot.disabled .insert-title {
+  color: #6c7a96;
+  text-decoration: line-through;
+}
+.insert-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #9fb0ca;
+  border-radius: 3px;
+  padding: 0 3px;
+  font-size: 9px;
+  line-height: 14px;
+  cursor: pointer;
+}
+.insert-btn:hover {
+  color: #ffffff;
+  border-color: #00d2ff;
+}
+.insert-add-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+.insert-add-row select {
+  flex: 1;
+  font-size: 10px;
+  padding: 2px 4px;
+}
+.insert-params {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 3px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.insert-params label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9px;
+  color: #9fb0ca;
+  gap: 4px;
+}
+.insert-params input[type="range"] {
+  width: 72px;
+}
+.track-sends {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0;
+  font-size: 10px;
+  color: #9fb0ca;
+}
+.track-sends label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.track-sends input[type="range"] {
+  width: 82px;
+}

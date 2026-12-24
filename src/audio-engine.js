@@ -1,7 +1,8 @@
 /**
- * AetherMix Pro — Multi-Track Audio Engine & Offline WAV Exporter
- * Manages Web Audio API AudioContext, multi-track routing, insert chains,
- * master mastering chain, transport, synthesized demo stems, and OfflineAudioContext WAV export.
+ * AetherMix Pro — Multi-Track Audio Engine & Offline Exporter (v1.2)
+ * Manages Web Audio API AudioContext, multi-track routing, reorderable per-track insert chains,
+ * shared Send/Return Aux buses (Reverb & Delay), master mastering chain, monitor bus (for A/B),
+ * transport, synthesized demo stems, and OfflineAudioContext WAV / Stems / Compressed export.
  */
 
 import {
@@ -13,14 +14,114 @@ import {
   dbToGain,
   gainToDb
 } from "./effects.js";
+import { StereoDelay, ConvolutionReverb, AuxReturnBus } from "./fx-extra.js";
 import { LUFSMeter } from "./metering.js";
 import { loadWorkletModules, createLimiter, WorkletMeter, swapLimiter } from "./worklet-host.js";
+import {
+  encodeWavArrayBuffer,
+  encodeWavBlob,
+  normalizeAndVerifyBuffer,
+  exportCompressedAudio
+} from "./exporter.js";
+
+export { encodeWavArrayBuffer, encodeWavBlob };
 
 const TRACK_COLORS = ["#00d2ff", "#ff9f1c", "#2ee59d", "#a855f7", "#ff4d6d", "#facc15"];
 
 /**
- * Represents a single audio track with per-track 3-band EQ, compressor insert,
- * pan, fader gain, mute/solo state, and peak metering analyser.
+ * Lightweight DynamicsCompressor wrapper with bypass + getState/setState for track insert chains.
+ */
+class TrackCompressorInsert {
+  /**
+   * @param {BaseAudioContext} ctx
+   * @param {object} [opts]
+   */
+  constructor(ctx, opts = {}) {
+    this.ctx = ctx;
+    this.bypass = Boolean(opts.bypass ?? true);
+    this.threshold = typeof opts.threshold === "number" ? opts.threshold : -18;
+    this.ratio = typeof opts.ratio === "number" ? opts.ratio : 3.0;
+    this.attack = typeof opts.attack === "number" ? opts.attack : 0.01;
+    this.release = typeof opts.release === "number" ? opts.release : 0.12;
+
+    this.node = ctx.createDynamicsCompressor();
+    this.input = this.node;
+    this.output = this.node;
+    this._apply();
+  }
+
+  _apply() {
+    const now = this.ctx.currentTime;
+    this.node.threshold.setValueAtTime(this.bypass ? 0 : this.threshold, now);
+    this.node.ratio.setValueAtTime(this.bypass ? 1 : this.ratio, now);
+    this.node.attack.setValueAtTime(this.attack, now);
+    this.node.release.setValueAtTime(this.release, now);
+  }
+
+  setParams(params = {}) {
+    if (typeof params.bypass === "boolean") this.bypass = params.bypass;
+    if (typeof params.threshold === "number") this.threshold = params.threshold;
+    if (typeof params.ratio === "number") this.ratio = params.ratio;
+    if (typeof params.attack === "number") this.attack = params.attack;
+    if (typeof params.release === "number") this.release = params.release;
+    this._apply();
+  }
+
+  getState() {
+    return {
+      bypass: this.bypass,
+      threshold: this.threshold,
+      ratio: this.ratio,
+      attack: this.attack,
+      release: this.release
+    };
+  }
+
+  setState(state) {
+    if (state) this.setParams(state);
+  }
+}
+
+/**
+ * Instantiate an insert processor node for a given AudioContext (live or offline).
+ * @param {BaseAudioContext} ctx
+ * @param {"eq"|"compressor"|"saturator"|"delay"|"reverb"} type
+ * @param {object} [state]
+ */
+function createInsertProcessor(ctx, type, state) {
+  switch (type) {
+    case "eq": {
+      const eq = new ParametricEQ(ctx, [
+        { name: "Low", type: "lowshelf", frequency: 100, gain: 0, Q: 0.707, enabled: true },
+        { name: "Mid", type: "peaking", frequency: 1000, gain: 0, Q: 1.0, enabled: true },
+        { name: "High", type: "highshelf", frequency: 8000, gain: 0, Q: 0.707, enabled: true }
+      ]);
+      if (state) eq.setState(state);
+      return eq;
+    }
+    case "compressor": {
+      const comp = new TrackCompressorInsert(ctx, state || {});
+      return comp;
+    }
+    case "saturator": {
+      const sat = new Saturator(ctx);
+      sat.setParams(state || { bypass: false, drive: 0.25, mix: 0.5 });
+      return sat;
+    }
+    case "delay": {
+      return new StereoDelay(ctx, state || { bypass: false, sync: true, division: "1/8", feedback: 0.3, mix: 0.22 });
+    }
+    case "reverb": {
+      return new ConvolutionReverb(ctx, state || { bypass: false, size: 0.55, decay: 1.8, predelay: 0.015, mix: 0.22 });
+    }
+    default:
+      throw new Error("Unknown insert type: " + type);
+  }
+}
+
+/**
+ * Represents a single audio track with a reorderable insert chain (EQ, Compressor, Saturator,
+ * Delay, Reverb), post-fader Aux sends (Reverb & Delay), pan, fader gain, mute/solo, and peak meter.
  */
 export class Track {
   /**
@@ -46,24 +147,17 @@ export class Track {
     this.compBypass = true;
     this.compThreshold = -18;
     this.compRatio = 3.0;
+    this.sendReverbLevel = 0;
+    this.sendDelayLevel = 0;
+    this._insertSeq = 1;
 
     /** @type {AudioBufferSourceNode | null} */
     this.source = null;
 
-    // Track signal chain: input -> 3-band EQ -> Compressor -> Panner -> Fader -> Analyser -> Output
+    // Core routing nodes: input -> [inserts...] -> panner -> gainNode -> analyser -> output
+    //                                                        |-> sendReverbGain
+    //                                                        |-> sendDelayGain
     this.input = ctx.createGain();
-    this.eq = new ParametricEQ(ctx, [
-      { name: "Low", type: "lowshelf", frequency: 100, gain: 0, Q: 0.707, enabled: true },
-      { name: "Mid", type: "peaking", frequency: 1000, gain: 0, Q: 1.0, enabled: true },
-      { name: "High", type: "highshelf", frequency: 8000, gain: 0, Q: 0.707, enabled: true }
-    ]);
-
-    this.compressor = ctx.createDynamicsCompressor();
-    this.compressor.threshold.value = 0;
-    this.compressor.ratio.value = 1;
-    this.compressor.attack.value = 0.01;
-    this.compressor.release.value = 0.12;
-
     this.panner = ctx.createStereoPanner();
     this.gainNode = ctx.createGain();
     this.analyser = ctx.createAnalyser();
@@ -71,12 +165,165 @@ export class Track {
     this._meterBuf = new Float32Array(this.analyser.fftSize);
     this.output = ctx.createGain();
 
-    this.input.connect(this.eq.input);
-    this.eq.output.connect(this.compressor);
-    this.compressor.connect(this.panner);
+    this.sendReverbGain = ctx.createGain();
+    this.sendReverbGain.gain.value = 0;
+    this.sendDelayGain = ctx.createGain();
+    this.sendDelayGain.gain.value = 0;
+
     this.panner.connect(this.gainNode);
     this.gainNode.connect(this.analyser);
     this.analyser.connect(this.output);
+    this.gainNode.connect(this.sendReverbGain);
+    this.gainNode.connect(this.sendDelayGain);
+
+    /** @type {Array<{ id: string, type: string, enabled: boolean, processor: any }>} */
+    this.inserts = [];
+
+    // Default inserts: 3-band EQ + Compressor (bypassed by default, matching v1.0/v1.1)
+    const eqSlot = this.addInsert("eq", null, { skipRewire: true });
+    const compSlot = this.addInsert("compressor", { bypass: true, threshold: -18, ratio: 3.0 }, { skipRewire: true });
+    this.eq = eqSlot.processor;
+    this._primaryComp = compSlot.processor;
+    this.compressor = compSlot.processor.node;
+    this._rewireInserts();
+  }
+
+  /** Reconnect input -> insert[0] -> ... -> insert[n-1] -> panner cleanly. */
+  _rewireInserts() {
+    try { this.input.disconnect(); } catch {}
+    for (const slot of this.inserts) {
+      try { slot.processor.output.disconnect(); } catch {}
+    }
+
+    let prev = this.input;
+    for (const slot of this.inserts) {
+      prev.connect(slot.processor.input);
+      prev = slot.processor.output;
+    }
+    prev.connect(this.panner);
+  }
+
+  /**
+   * Add a new insert to the end of this track's insert chain.
+   * @param {"eq"|"compressor"|"saturator"|"delay"|"reverb"} type
+   * @param {object|null} [initialState]
+   * @param {{ skipRewire?: boolean, id?: string, enabled?: boolean }} [opts]
+   */
+  addInsert(type, initialState = null, opts = {}) {
+    const processor = createInsertProcessor(this.ctx, type, initialState);
+    const id = opts.id || `ins_${this.id}_${this._insertSeq++}`;
+    const enabled = typeof opts.enabled === "boolean" ? opts.enabled : !(initialState && initialState.bypass);
+    const slot = { id, type, enabled, processor };
+    this._applySlotEnabled(slot, enabled);
+    this.inserts.push(slot);
+    if (!opts.skipRewire) this._rewireInserts();
+    return slot;
+  }
+
+  removeInsert(insertId) {
+    const idx = this.inserts.findIndex((s) => s.id === insertId);
+    if (idx === -1) return false;
+    const [removed] = this.inserts.splice(idx, 1);
+    try { removed.processor.output.disconnect(); } catch {}
+    this._rewireInserts();
+    // Refresh legacy references if primary EQ/comp were removed
+    const nextEq = this.inserts.find((s) => s.type === "eq");
+    if (nextEq) this.eq = nextEq.processor;
+    const nextComp = this.inserts.find((s) => s.type === "compressor");
+    if (nextComp) {
+      this._primaryComp = nextComp.processor;
+      this.compressor = nextComp.processor.node;
+    }
+    return true;
+  }
+
+  moveInsert(fromIndex, toIndex) {
+    if (
+      fromIndex < 0 || fromIndex >= this.inserts.length ||
+      toIndex < 0 || toIndex >= this.inserts.length ||
+      fromIndex === toIndex
+    ) return false;
+    const [slot] = this.inserts.splice(fromIndex, 1);
+    this.inserts.splice(toIndex, 0, slot);
+    this._rewireInserts();
+    return true;
+  }
+
+  _applySlotEnabled(slot, enabled) {
+    slot.enabled = Boolean(enabled);
+    const p = slot.processor;
+    if (typeof p.setBypass === "function") {
+      p.setBypass(!slot.enabled);
+    } else if (typeof p.setParams === "function") {
+      p.setParams({ bypass: !slot.enabled });
+    }
+    if (slot.processor === this._primaryComp) {
+      this.compBypass = !slot.enabled;
+    }
+  }
+
+  setInsertEnabled(insertId, enabled) {
+    const slot = this.inserts.find((s) => s.id === insertId);
+    if (!slot) return;
+    this._applySlotEnabled(slot, enabled);
+  }
+
+  updateInsertParams(insertId, params) {
+    const slot = this.inserts.find((s) => s.id === insertId);
+    if (!slot) return;
+    if (typeof slot.processor.setParams === "function") {
+      slot.processor.setParams(params);
+    } else if (typeof slot.processor.setState === "function") {
+      slot.processor.setState(params);
+    }
+    if (slot.processor === this._primaryComp) {
+      this.compBypass = slot.processor.bypass;
+      this.compThreshold = slot.processor.threshold;
+      this.compRatio = slot.processor.ratio;
+    }
+  }
+
+  getInsertsState() {
+    return this.inserts.map((slot) => ({
+      id: slot.id,
+      type: slot.type,
+      enabled: slot.enabled,
+      state: typeof slot.processor.getState === "function" ? slot.processor.getState() : {}
+    }));
+  }
+
+  setInsertsState(states) {
+    if (!Array.isArray(states)) return;
+    // Disconnect existing inserts
+    for (const slot of this.inserts) {
+      try { slot.processor.output.disconnect(); } catch {}
+    }
+    this.inserts = [];
+    for (const s of states) {
+      if (!s || !s.type) continue;
+      this.addInsert(s.type, s.state || null, { skipRewire: true, id: s.id, enabled: s.enabled });
+    }
+    const eqSlot = this.inserts.find((s) => s.type === "eq");
+    if (eqSlot) this.eq = eqSlot.processor;
+    const compSlot = this.inserts.find((s) => s.type === "compressor");
+    if (compSlot) {
+      this._primaryComp = compSlot.processor;
+      this.compressor = compSlot.processor.node;
+      this.compBypass = compSlot.processor.bypass;
+      this.compThreshold = compSlot.processor.threshold;
+      this.compRatio = compSlot.processor.ratio;
+    }
+    this._rewireInserts();
+  }
+
+  setSendReverb(level) {
+    this.sendReverbLevel = Math.max(0, Math.min(1, Number(level) || 0));
+    this.sendReverbGain.gain.setTargetAtTime(this.sendReverbLevel, this.ctx.currentTime, 0.01);
+  }
+
+  setSendDelay(level) {
+    this.sendDelayLevel = Math.max(0, Math.min(1, Number(level) || 0));
+    this.sendDelayGain.gain.setTargetAtTime(this.sendDelayLevel, this.ctx.currentTime, 0.01);
   }
 
   /**
@@ -124,9 +371,15 @@ export class Track {
     if (typeof bypass === "boolean") this.compBypass = bypass;
     if (typeof threshold === "number") this.compThreshold = threshold;
     if (typeof ratio === "number") this.compRatio = ratio;
-    const now = this.ctx.currentTime;
-    this.compressor.threshold.setValueAtTime(this.compBypass ? 0 : this.compThreshold, now);
-    this.compressor.ratio.setValueAtTime(this.compBypass ? 1 : this.compRatio, now);
+    if (this._primaryComp) {
+      this._primaryComp.setParams({
+        bypass: this.compBypass,
+        threshold: this.compThreshold,
+        ratio: this.compRatio
+      });
+      const slot = this.inserts.find((s) => s.processor === this._primaryComp);
+      if (slot) slot.enabled = !this.compBypass;
+    }
   }
 
   _applyGain() {
@@ -148,12 +401,14 @@ export class Track {
   disconnect() {
     this.stop();
     try { this.output.disconnect(); } catch {}
+    try { this.sendReverbGain.disconnect(); } catch {}
+    try { this.sendDelayGain.disconnect(); } catch {}
   }
 }
 
 /**
- * Main AetherMix Pro AudioEngine: manages AudioContext, tracks, master chain,
- * transport, live metering taps, demo stem generator, and offline WAV export.
+ * Main AetherMix Pro AudioEngine: manages AudioContext, tracks, send/return aux buses,
+ * master chain, monitor bus (A/B metering), transport, demo stems, and offline export.
  */
 export class AudioEngine {
   constructor() {
@@ -168,14 +423,19 @@ export class AudioEngine {
     this.masterVolumeDb = 0;
     this._trackSeq = 1;
 
-    // Master chain instances (initialized in init())
+    // Master & aux bus instances (initialized in init())
     this.masterBus = null;
+    this.reverbBus = null;
+    this.delayBus = null;
     this.masterEQ = null;
     this.masterSaturator = null;
     this.masterMultiband = null;
     this.masterImager = null;
     this.masterLimiter = null;
     this.masterGain = null;
+    this.mixMonitorGain = null;
+    this.monitorBus = null;
+    this.monitorSource = "A"; // "A" = mix, "B" = reference
     this.masterAnalyser = null;
     this.splitterL = null;
     this.analyserL = null;
@@ -194,13 +454,28 @@ export class AudioEngine {
     this.limiterKind = "dynamics-fallback";
   }
 
-  /** Initialize AudioContext and wire the full master processing chain. */
+  /** Initialize AudioContext and wire the full master processing chain + aux buses + monitor bus. */
   init() {
     if (this.ctx) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AudioCtx();
 
     this.masterBus = this.ctx.createGain();
+
+    // Shared Send/Return Aux Buses -> masterBus
+    this.reverbBus = new AuxReturnBus(
+      this.ctx,
+      new ConvolutionReverb(this.ctx, { size: 0.72, decay: 2.4, predelay: 0.02, damping: 6500, mix: 1.0 }),
+      -6
+    );
+    this.delayBus = new AuxReturnBus(
+      this.ctx,
+      new StereoDelay(this.ctx, { sync: true, bpm: 120, division: "1/8D", feedback: 0.38, filterFreq: 3800, pingPong: true, mix: 1.0 }),
+      -8
+    );
+    this.reverbBus.output.connect(this.masterBus);
+    this.delayBus.output.connect(this.masterBus);
+
     this.masterEQ = new ParametricEQ(this.ctx);
     this.masterSaturator = new Saturator(this.ctx);
     this.masterMultiband = new MultibandCompressor(this.ctx);
@@ -208,11 +483,15 @@ export class AudioEngine {
     this.masterLimiter = new TruePeakLimiter(this.ctx);
     this.masterGain = this.ctx.createGain();
 
+    // Monitor bus allows switching between Mix (A) and Reference (B) BEFORE analysers & meters
+    this.mixMonitorGain = this.ctx.createGain();
+    this.monitorBus = this.ctx.createGain();
+
     // Spectrum analyser (mono-summed FFT)
     this.masterAnalyser = this.ctx.createAnalyser();
     this.masterAnalyser.fftSize = 4096;
 
-    // Stereo metering tap for L/R Peak & BS.1770 LUFS
+    // Stereo metering tap for L/R Peak, BS.1770 LUFS, LRA & Vectorscope
     this.splitterL = this.ctx.createChannelSplitter(2);
     this.analyserL = this.ctx.createAnalyser();
     this.analyserR = this.ctx.createAnalyser();
@@ -220,15 +499,19 @@ export class AudioEngine {
     this.analyserR.fftSize = 2048;
 
     // Wire Master Chain:
-    // masterBus -> EQ -> Saturator -> Multiband -> StereoImager -> TruePeakLimiter -> masterGain -> Analyser -> Destination
+    // masterBus -> EQ -> Saturator -> Multiband -> StereoImager -> TruePeakLimiter -> masterGain -> mixMonitorGain -> monitorBus
+    // monitorBus -> masterAnalyser -> destination, splitterL -> analyserL/R, workletMeter.tap
     this.masterBus.connect(this.masterEQ.input);
     this.masterEQ.output.connect(this.masterSaturator.input);
     this.masterSaturator.output.connect(this.masterMultiband.input);
     this.masterMultiband.output.connect(this.masterImager.input);
     this.masterImager.output.connect(this.masterLimiter.input);
     this.masterLimiter.output.connect(this.masterGain);
-    this.masterGain.connect(this.masterAnalyser);
-    this.masterGain.connect(this.splitterL);
+    this.masterGain.connect(this.mixMonitorGain);
+    this.mixMonitorGain.connect(this.monitorBus);
+
+    this.monitorBus.connect(this.masterAnalyser);
+    this.monitorBus.connect(this.splitterL);
     this.splitterL.connect(this.analyserL, 0);
     this.splitterL.connect(this.analyserR, 1);
     this.masterAnalyser.connect(this.ctx.destination);
@@ -241,7 +524,7 @@ export class AudioEngine {
 
   /**
    * Load worklets and, when available, swap in the lookahead limiter and attach the
-   * audio-thread loudness meter to the master output.
+   * audio-thread loudness meter to the monitor bus.
    * @returns {Promise<boolean>}
    */
   async _initWorklets() {
@@ -257,7 +540,7 @@ export class AudioEngine {
       }
       try {
         this.workletMeter = new WorkletMeter(this.ctx);
-        this.masterGain.connect(this.workletMeter.tap);
+        this.monitorBus.connect(this.workletMeter.tap);
       } catch (err) {
         console.warn("AetherMix: worklet meter unavailable, using analyser-based metering.", err);
         this.workletMeter = null;
@@ -285,6 +568,17 @@ export class AudioEngine {
     for (const fn of this._onChangeListeners) fn();
   }
 
+  /** Connect a track's output and aux sends to the engine buses. */
+  _connectTrackToBuses(track) {
+    try { track.output.connect(this.masterBus); } catch {}
+    if (this.reverbBus) {
+      try { track.sendReverbGain.connect(this.reverbBus.input); } catch {}
+    }
+    if (this.delayBus) {
+      try { track.sendDelayGain.connect(this.delayBus.input); } catch {}
+    }
+  }
+
   /**
    * Decode an uploaded audio File and add it as a new Track.
    * @param {File} file
@@ -299,17 +593,18 @@ export class AudioEngine {
   }
 
   /**
-   * Add a Track from an AudioBuffer and connect it to the master bus.
+   * Add a Track from an AudioBuffer and connect it to the master and aux buses.
    * @param {string} name
    * @param {AudioBuffer} buffer
+   * @param {{ id?: string, color?: string }} [opts]
    * @returns {Track}
    */
-  addTrack(name, buffer) {
+  addTrack(name, buffer, opts = {}) {
     this.init();
-    const id = `trk_${this._trackSeq++}`;
-    const color = TRACK_COLORS[(this.tracks.length) % TRACK_COLORS.length];
+    const id = opts.id || `trk_${this._trackSeq++}`;
+    const color = opts.color || TRACK_COLORS[(this.tracks.length) % TRACK_COLORS.length];
     const track = new Track(this.ctx, { id, name, buffer, color });
-    track.output.connect(this.masterBus);
+    this._connectTrackToBuses(track);
     this.tracks.push(track);
     this.updateMuteSolo();
     this._notify();
@@ -319,7 +614,6 @@ export class AudioEngine {
   removeTrack(trackId) {
     const idx = this.tracks.findIndex((t) => t.id === trackId);
     if (idx === -1) return;
-    // Retain the removed Track (and its AudioBuffer) so undo / session restore can bring it back.
     if (!this._removedTrackCache) this._removedTrackCache = new Map();
     this._removedTrackCache.set(trackId, this.tracks[idx]);
     this.tracks[idx].disconnect();
@@ -398,9 +692,13 @@ export class AudioEngine {
     for (const t of this.tracks) t.stop();
     this.isPlaying = false;
     this.pauseOffset = 0;
+    this.resetMeters();
+    this._notify();
+  }
+
+  resetMeters() {
     if (this.lufsMeter) this.lufsMeter.reset();
     if (this.workletMeter) this.workletMeter.reset();
-    this._notify();
   }
 
   seek(timeSec) {
@@ -415,10 +713,18 @@ export class AudioEngine {
     if (wasPlaying) this.play();
   }
 
-  /** Sample live master L/R peaks and advance the BS.1770 LUFS meter. */
+  /** Return the latest time-domain stereo monitor buffers for vectorscope/correlation. */
+  getStereoBuffers() {
+    return { left: this._bufL, right: this._bufR };
+  }
+
+  /** Sample live monitor L/R peaks and advance the BS.1770 LUFS + LRA meter. */
   pollMeters() {
     if (!this.analyserL || !this.analyserR || !this.lufsMeter) {
-      return { leftDb: -100, rightDb: -100, momentary: -70, shortTerm: -70, integrated: -70, truePeak: -100, peakHold: -100 };
+      return {
+        leftDb: -100, rightDb: -100, momentary: -70, shortTerm: -70, integrated: -70,
+        lra: 0, truePeak: -100, peakHold: -100, monitorSource: this.monitorSource
+      };
     }
     this.analyserL.getFloatTimeDomainData(this._bufL);
     this.analyserR.getFloatTimeDomainData(this._bufR);
@@ -432,7 +738,7 @@ export class AudioEngine {
       if (aR > peakR) peakR = aR;
     }
 
-    if (this.isPlaying) {
+    if (this.isPlaying || this.monitorSource === "B") {
       this.lufsMeter.processLiveBlock(this._bufL, this._bufR);
     }
 
@@ -445,8 +751,10 @@ export class AudioEngine {
         momentary: fin(wm.momentary, -70),
         shortTerm: fin(wm.shortTerm, -70),
         integrated: fin(wm.integrated, -70),
+        lra: fin(wm.lra, 0),
         truePeak: fin(wm.truePeak, -100),
         peakHold: fin(wm.peakHold, -100),
+        monitorSource: this.monitorSource,
         source: "worklet"
       };
     }
@@ -456,15 +764,17 @@ export class AudioEngine {
       momentary: this.lufsMeter.momentaryLUFS,
       shortTerm: this.lufsMeter.shortTermLUFS,
       integrated: this.lufsMeter.integratedLUFS,
+      lra: this.lufsMeter.lraLU || 0,
       truePeak: this.lufsMeter.truePeakDb,
       peakHold: this.lufsMeter.peakHoldDb,
+      monitorSource: this.monitorSource,
       source: "analyser"
     };
   }
 
   /**
    * Generate a 3-track musical demo session (Drums, Sub Bass, Stereo Synth Pad)
-   * so users can test multi-track mixing, EQ, multiband compression, and metering immediately.
+   * so users can test multi-track mixing, EQ, multiband compression, sends, and metering immediately.
    */
   generateDemoSession() {
     this.init();
@@ -483,17 +793,14 @@ export class AudioEngine {
     for (let i = 0; i < len; i++) {
       const beatIdx = Math.floor(i / beatSamples);
       const tBeat = (i % beatSamples) / sr;
-      // Kick on every beat
       const kickEnv = Math.exp(-tBeat * 14);
       const kickFreq = 48 + 110 * Math.exp(-tBeat * 32);
       const kick = Math.sin(2 * Math.PI * kickFreq * tBeat) * kickEnv * 0.65;
-      // Snare on beats 1 and 3
       let snare = 0;
       if (beatIdx % 2 === 1) {
         const sEnv = Math.exp(-tBeat * 18);
         snare = ((Math.random() * 2 - 1) * 0.35 + Math.sin(2 * Math.PI * 190 * tBeat) * 0.25) * sEnv;
       }
-      // 8th-note hi-hat
       const tHat = (i % Math.floor(beatSamples / 2)) / sr;
       const hat = (Math.random() * 2 - 1) * Math.exp(-tHat * 45) * 0.14;
       dL[i] = kick + snare + hat * 0.8;
@@ -509,39 +816,83 @@ export class AudioEngine {
     for (let i = 0; i < len; i++) {
       const note = bassNotes[Math.floor(i / barSamples) % bassNotes.length];
       const t = i / sr;
-      const env = Math.min(1, ((i % barSamples) / (sr * 0.02))) * Math.exp(-((i % barSamples) / sr) * 1.2);
-      const sig = (Math.sin(2 * Math.PI * note * t) * 0.55 + Math.sin(4 * Math.PI * note * t) * 0.2) * env * 0.5;
+      const sig = (Math.sin(2 * Math.PI * note * t) * 0.6 + Math.sin(2 * Math.PI * note * 2 * t) * 0.22) * 0.42;
       bL[i] = sig;
       bR[i] = sig;
     }
 
-    // 3. Wide Stereo Synth Pad stem
+    // 3. Stereo Detuned Synth Pad stem
     const padBuf = this.ctx.createBuffer(2, len, sr);
     const pL = padBuf.getChannelData(0);
     const pR = padBuf.getChannelData(1);
-    const chord = [220.0, 261.63, 329.63, 392.0];
+    const chord = [220, 261.63, 329.63, 392.0]; // Am7
     for (let i = 0; i < len; i++) {
       const t = i / sr;
-      const lfo = 0.75 + 0.25 * Math.sin(2 * Math.PI * 0.5 * t);
-      let sL = 0;
-      let sR = 0;
-      for (let n = 0; n < chord.length; n++) {
-        const f = chord[n];
-        sL += Math.sin(2 * Math.PI * (f - 0.6) * t + n) * 0.11;
-        sR += Math.sin(2 * Math.PI * (f + 0.6) * t + n * 1.3) * 0.11;
+      const swell = 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / 4.0 - Math.PI / 2);
+      let l = 0;
+      let r = 0;
+      for (let c = 0; c < chord.length; c++) {
+        l += Math.sin(2 * Math.PI * (chord[c] * 0.997) * t);
+        r += Math.sin(2 * Math.PI * (chord[c] * 1.003) * t);
       }
-      pL[i] = sL * lfo;
-      pR[i] = sR * lfo;
+      pL[i] = (l / chord.length) * 0.24 * (0.4 + 0.6 * swell);
+      pR[i] = (r / chord.length) * 0.24 * (0.4 + 0.6 * swell);
     }
 
-    this.addTrack("Drums Bus", drumBuf);
+    this.addTrack("Drums", drumBuf);
     this.addTrack("Analog Bass", bassBuf);
-    this.addTrack("Stereo Pad", padBuf);
+    const padTrack = this.addTrack("Stereo Pad", padBuf);
+    padTrack.setSendReverb(0.22);
+    padTrack.setSendDelay(0.15);
   }
 
   /**
-   * Render the entire multi-track mix + master chain offline using OfflineAudioContext.
-   * @param {{ sampleRate?: number }} [opts]
+   * Build a track's offline signal chain (inserts -> panner -> fader) inside an OfflineAudioContext.
+   */
+  _buildOfflineTrack(offline, tr, bus, offRevBus, offDlyBus) {
+    const src = offline.createBufferSource();
+    src.buffer = tr.buffer;
+
+    let prev = src;
+    for (const slot of tr.inserts) {
+      const proc = createInsertProcessor(offline, slot.type, typeof slot.processor.getState === "function" ? slot.processor.getState() : null);
+      if (!slot.enabled) {
+        if (typeof proc.setBypass === "function") proc.setBypass(true);
+        else if (typeof proc.setParams === "function") proc.setParams({ bypass: true });
+      }
+      prev.connect(proc.input);
+      prev = proc.output;
+    }
+
+    const panner = offline.createStereoPanner();
+    panner.pan.value = tr.pan;
+
+    const gain = offline.createGain();
+    gain.gain.value = dbToGain(tr.volumeDb);
+
+    prev.connect(panner);
+    panner.connect(gain);
+    gain.connect(bus);
+
+    if (offRevBus && tr.sendReverbLevel > 0) {
+      const sr = offline.createGain();
+      sr.gain.value = tr.sendReverbLevel;
+      gain.connect(sr);
+      sr.connect(offRevBus.input);
+    }
+    if (offDlyBus && tr.sendDelayLevel > 0) {
+      const sd = offline.createGain();
+      sd.gain.value = tr.sendDelayLevel;
+      gain.connect(sd);
+      sd.connect(offDlyBus.input);
+    }
+
+    src.start(0);
+  }
+
+  /**
+   * Render the entire multi-track mix + send/return aux buses + master chain offline.
+   * @param {{ sampleRate?: number, workletLimiter?: boolean }} [opts]
    * @returns {Promise<AudioBuffer>}
    */
   async renderOffline(opts = {}) {
@@ -553,6 +904,20 @@ export class AudioEngine {
 
     // Rebuild master chain in OfflineAudioContext
     const bus = offline.createGain();
+
+    let offRevBus = null;
+    let offDlyBus = null;
+    if (this.reverbBus) {
+      offRevBus = new AuxReturnBus(offline, new ConvolutionReverb(offline, this.reverbBus.effect.getState()), this.reverbBus.returnDb);
+      offRevBus.setState(this.reverbBus.getState());
+      offRevBus.output.connect(bus);
+    }
+    if (this.delayBus) {
+      offDlyBus = new AuxReturnBus(offline, new StereoDelay(offline, this.delayBus.effect.getState()), this.delayBus.returnDb);
+      offDlyBus.setState(this.delayBus.getState());
+      offDlyBus.output.connect(bus);
+    }
+
     const eq = new ParametricEQ(offline);
     eq.setState(this.masterEQ.getState());
     const sat = new Saturator(offline);
@@ -594,124 +959,105 @@ export class AudioEngine {
       if (!tr.buffer) continue;
       const muted = anySolo ? !tr.solo : tr.mute;
       if (muted) continue;
-
-      const src = offline.createBufferSource();
-      src.buffer = tr.buffer;
-
-      const trEq = new ParametricEQ(offline);
-      trEq.setState(tr.eq.getState());
-
-      const trComp = offline.createDynamicsCompressor();
-      trComp.threshold.value = tr.compBypass ? 0 : tr.compThreshold;
-      trComp.ratio.value = tr.compBypass ? 1 : tr.compRatio;
-      trComp.attack.value = 0.01;
-      trComp.release.value = 0.12;
-
-      const panner = offline.createStereoPanner();
-      panner.pan.value = tr.pan;
-
-      const gain = offline.createGain();
-      gain.gain.value = dbToGain(tr.volumeDb);
-
-      src.connect(trEq.input);
-      trEq.output.connect(trComp);
-      trComp.connect(panner);
-      panner.connect(gain);
-      gain.connect(bus);
-      src.start(0);
+      this._buildOfflineTrack(offline, tr, bus, offRevBus, offDlyBus);
     }
 
     return offline.startRendering();
   }
 
   /**
-   * Render offline and encode as a RIFF WAV Blob (16-bit or 24-bit PCM with TPDF dither).
-   * @param {16 | 24} [bitDepth=24]
-   * @returns {Promise<{ blob: Blob, buffer: AudioBuffer }>}
+   * Render a single track stem offline (through its per-track insert chain, pan, fader, and optional sends).
+   * @param {Track} track
+   * @param {{ sampleRate?: number, includeSends?: boolean }} [opts]
+   * @returns {Promise<AudioBuffer>}
    */
-  async exportWav(bitDepth = 24) {
-    const rendered = await this.renderOffline();
-    const blob = encodeWavBlob(rendered, bitDepth);
-    return { blob, buffer: rendered };
-  }
-}
+  async renderStemOffline(track, opts = {}) {
+    if (!track || !track.buffer) throw new Error("Track has no audio buffer.");
+    const duration = this.getDuration() || track.buffer.duration;
+    const sampleRate = opts.sampleRate || (this.ctx ? this.ctx.sampleRate : 48000);
+    const frameCount = Math.ceil(duration * sampleRate);
+    const offline = new OfflineAudioContext(2, frameCount, sampleRate);
+    const bus = offline.createGain();
 
-/**
- * Encode a stereo AudioBuffer into a standard RIFF WAVE Blob (16-bit or 24-bit PCM with TPDF dither).
- * @param {AudioBuffer} audioBuffer
- * @param {16 | 24} [bitDepth=24]
- * @returns {Blob}
- */
-/**
- * Encode an AudioBuffer-like object into a RIFF WAVE ArrayBuffer (DOM-free, testable in Node).
- * @param {{ numberOfChannels: number, sampleRate: number, length: number, getChannelData(ch:number): Float32Array }} audioBuffer
- * @param {16 | 24} [bitDepth=24]
- * @param {{ dither?: boolean }} [opts]
- * @returns {ArrayBuffer}
- */
-export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, opts = {}) {
-  const useDither = opts.dither !== false;
-  const numChannels = audioBuffer.numberOfChannels;
-  const sampleRate = audioBuffer.sampleRate;
-  const numFrames = audioBuffer.length;
-  const bytesPerSample = bitDepth === 16 ? 2 : 3;
-  const blockAlign = numChannels * bytesPerSample;
-  const dataSize = numFrames * blockAlign;
-  const arrayBuffer = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(arrayBuffer);
-
-  const writeStr = (offset, str) => {
-    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-  };
-
-  writeStr(0, "RIFF");
-  view.setUint32(4, 36 + dataSize, true);
-  writeStr(8, "WAVE");
-  writeStr(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, bitDepth, true);
-  writeStr(36, "data");
-  view.setUint32(40, dataSize, true);
-
-  const channels = [];
-  for (let ch = 0; ch < numChannels; ch++) channels.push(audioBuffer.getChannelData(ch));
-
-  const maxInt = bitDepth === 16 ? 32767 : 8388607;
-  let offset = 44;
-
-  for (let i = 0; i < numFrames; i++) {
-    for (let ch = 0; ch < numChannels; ch++) {
-      // Triangular PDF dither (+/- 1 LSB)
-      const dither = useDither ? (Math.random() - Math.random()) / maxInt : 0;
-      const clamped = Math.max(-1, Math.min(1, channels[ch][i] + dither));
-      const intVal = Math.round(clamped * maxInt);
-
-      if (bitDepth === 16) {
-        view.setInt16(offset, intVal, true);
-        offset += 2;
-      } else {
-        view.setUint8(offset, intVal & 0xff);
-        view.setUint8(offset + 1, (intVal >> 8) & 0xff);
-        view.setUint8(offset + 2, (intVal >> 16) & 0xff);
-        offset += 3;
+    let offRevBus = null;
+    let offDlyBus = null;
+    if (opts.includeSends !== false) {
+      if (this.reverbBus && track.sendReverbLevel > 0) {
+        offRevBus = new AuxReturnBus(offline, new ConvolutionReverb(offline, this.reverbBus.effect.getState()), this.reverbBus.returnDb);
+        offRevBus.setState(this.reverbBus.getState());
+        offRevBus.output.connect(bus);
+      }
+      if (this.delayBus && track.sendDelayLevel > 0) {
+        offDlyBus = new AuxReturnBus(offline, new StereoDelay(offline, this.delayBus.effect.getState()), this.delayBus.returnDb);
+        offDlyBus.setState(this.delayBus.getState());
+        offDlyBus.output.connect(bus);
       }
     }
+
+    this._buildOfflineTrack(offline, track, bus, offRevBus, offDlyBus);
+    bus.connect(offline.destination);
+    return offline.startRendering();
   }
 
-  return arrayBuffer;
-}
+  /**
+   * Render offline, optionally loudness-normalize and verify true peak, and encode as WAV.
+   * Backward compatible: exportWav(24) or exportWav({ bitDepth, dither, normalize, targetLUFS, ceilingDb }).
+   * @param {16 | 24 | 32 | object} [opts=24]
+   * @returns {Promise<{ blob: Blob, buffer: any, verification: object }>}
+   */
+  async exportWav(opts = 24) {
+    const cfg = typeof opts === "number" ? { bitDepth: opts } : (opts || {});
+    const bitDepth = cfg.bitDepth === 16 || cfg.bitDepth === 32 ? cfg.bitDepth : 24;
+    const dither = cfg.dither || "tpdf";
+    const rendered = await this.renderOffline();
+    const verification = normalizeAndVerifyBuffer(rendered, {
+      normalize: Boolean(cfg.normalize),
+      targetLUFS: typeof cfg.targetLUFS === "number" ? cfg.targetLUFS : -14,
+      ceilingDb: typeof cfg.ceilingDb === "number" ? cfg.ceilingDb : (this.masterLimiter ? this.masterLimiter.ceilingDb : -1.0),
+      enforceCeiling: cfg.enforceCeiling !== false
+    });
+    const blob = encodeWavBlob(verification.buffer, bitDepth, { dither });
+    return { blob, buffer: verification.buffer, verification };
+  }
 
-/**
- * Encode a stereo AudioBuffer into a RIFF WAVE Blob (16-bit or 24-bit PCM with TPDF dither).
- * @param {AudioBuffer} audioBuffer
- * @param {16 | 24} [bitDepth=24]
- * @returns {Blob}
- */
-export function encodeWavBlob(audioBuffer, bitDepth = 24) {
-  return new Blob([encodeWavArrayBuffer(audioBuffer, bitDepth)], { type: "audio/wav" });
+  /**
+   * Render offline, apply optional loudness normalization & true-peak verification, and encode
+   * compressed audio via MediaRecorder (WebM/Opus or OGG/Opus).
+   * @param {object} [opts]
+   * @returns {Promise<{ blob: Blob, mimeType: string, ext: string, verification: object }>}
+   */
+  async exportCompressed(opts = {}) {
+    await this.ensureRunning();
+    const rendered = await this.renderOffline();
+    const verification = normalizeAndVerifyBuffer(rendered, {
+      normalize: Boolean(opts.normalize),
+      targetLUFS: typeof opts.targetLUFS === "number" ? opts.targetLUFS : -14,
+      ceilingDb: typeof opts.ceilingDb === "number" ? opts.ceilingDb : (this.masterLimiter ? this.masterLimiter.ceilingDb : -1.0),
+      enforceCeiling: opts.enforceCeiling !== false
+    });
+    const res = await exportCompressedAudio(this.ctx, verification.buffer, {
+      mimeType: opts.mimeType,
+      audioBitsPerSecond: opts.audioBitsPerSecond || 192000
+    });
+    return { ...res, verification };
+  }
+
+  /**
+   * Export each track as an individual WAV stem.
+   * @param {{ bitDepth?: 16|24|32, dither?: "tpdf"|"noise-shaped"|"none", includeSends?: boolean }} [opts]
+   * @returns {Promise<Array<{ trackId: string, name: string, blob: Blob }>>}
+   */
+  async exportStems(opts = {}) {
+    if (this.tracks.length === 0) throw new Error("No tracks loaded to export.");
+    const bitDepth = opts.bitDepth === 16 || opts.bitDepth === 32 ? opts.bitDepth : 24;
+    const dither = opts.dither || "tpdf";
+    const results = [];
+    for (const tr of this.tracks) {
+      if (!tr.buffer) continue;
+      const buf = await this.renderStemOffline(tr, { includeSends: opts.includeSends });
+      const blob = encodeWavBlob(buf, bitDepth, { dither });
+      results.push({ trackId: tr.id, name: tr.name, blob });
+    }
+    return results;
+  }
 }

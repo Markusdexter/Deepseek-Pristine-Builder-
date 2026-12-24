@@ -132,6 +132,54 @@ export function computeTruePeak4x(samples) {
  * ITU-R BS.1770-4 Loudness & True Peak Meter.
  * Supports both live real-time readout via AnalyserNode and offline full-buffer analysis.
  */
+
+/**
+ * Compute EBU Tech 3342 Loudness Range (LRA) in LU from an array of 3-second short-term
+ * mean-square K-weighted energy blocks.
+ *
+ * Algorithm (EBU Tech 3342):
+ *  1. Convert block energies to LUFS and apply absolute gate (> -70 LUFS).
+ *  2. Compute power-averaged loudness of surviving blocks and apply relative gate (>= L_avg - 20 LU).
+ *  3. Return P95 - P10 of the surviving LUFS distribution (0 LU if fewer than 2 blocks survive).
+ *
+ * @param {number[]} shortTermEnergies
+ * @returns {number} Loudness Range in LU
+ */
+export function computeLRA(shortTermEnergies) {
+  if (!Array.isArray(shortTermEnergies) || shortTermEnergies.length < 2) return 0;
+  const absThresh = Math.pow(10, (-70 + 0.691) / 10);
+  const aboveAbs = [];
+  let sumAbs = 0;
+  for (let i = 0; i < shortTermEnergies.length; i++) {
+    const e = shortTermEnergies[i];
+    if (e > absThresh) {
+      aboveAbs.push(e);
+      sumAbs += e;
+    }
+  }
+  if (aboveAbs.length < 2) return 0;
+
+  const avgAbs = sumAbs / aboveAbs.length;
+  const relThresh = avgAbs * Math.pow(10, -20 / 10); // -20 LU relative gate per EBU Tech 3342
+  const lufsVals = [];
+  for (let i = 0; i < aboveAbs.length; i++) {
+    if (aboveAbs[i] >= relThresh) {
+      lufsVals.push(-0.691 + 10 * Math.log10(aboveAbs[i]));
+    }
+  }
+  if (lufsVals.length < 2) return 0;
+
+  lufsVals.sort((a, b) => a - b);
+  const pct = (p) => {
+    const idx = p * (lufsVals.length - 1);
+    const lo = Math.floor(idx);
+    const hi = Math.min(lufsVals.length - 1, Math.ceil(idx));
+    const frac = idx - lo;
+    return lufsVals[lo] + (lufsVals[hi] - lufsVals[lo]) * frac;
+  };
+  return Math.max(0, pct(0.95) - pct(0.10));
+}
+
 export class LUFSMeter {
   /**
    * @param {number} [sampleRate=48000]
@@ -150,9 +198,11 @@ export class LUFSMeter {
     this.momentaryBlocks = []; // 100 ms energy blocks, keep 4 for 400 ms
     this.shortTermBlocks = []; // keep 30 for 3.0 s
     this.gatedBlocks = [];     // all 400 ms block mean-squares for integrated LUFS
+    this.shortTermLraBlocks = []; // 3-second short-term energies for EBU Tech 3342 LRA
     this.momentaryLUFS = -70;
     this.shortTermLUFS = -70;
     this.integratedLUFS = -70;
+    this.lraLU = 0;
     this.truePeakDb = -100;
     this.peakHoldDb = -100;
   }
@@ -186,11 +236,16 @@ export class LUFSMeter {
     this.momentaryLUFS = mEnergy > 1e-10 ? -0.691 + 10 * Math.log10(mEnergy) : -70;
     this.shortTermLUFS = sEnergy > 1e-10 ? -0.691 + 10 * Math.log10(sEnergy) : -70;
 
-    // Absolute gate (-70 LUFS) accumulation for running integrated loudness
+    // Absolute gate (-70 LUFS) accumulation for running integrated loudness & LRA
     if (this.momentaryLUFS > -70) {
       this.gatedBlocks.push(mEnergy);
       if (this.gatedBlocks.length > 3000) this.gatedBlocks.shift();
       this.integratedLUFS = this._computeGatedIntegrated(this.gatedBlocks);
+    }
+    if (this.shortTermLUFS > -70 && this.shortTermBlocks.length >= 15) {
+      this.shortTermLraBlocks.push(sEnergy);
+      if (this.shortTermLraBlocks.length > 3000) this.shortTermLraBlocks.shift();
+      this.lraLU = computeLRA(this.shortTermLraBlocks);
     }
 
     const tpL = computeTruePeak4x(left).dbTP;
@@ -251,17 +306,23 @@ export class LUFSMeter {
       if (lufs > momentaryMax) momentaryMax = lufs;
     }
 
-    // 3-second short-term max (rolling average of 30 x 100ms hops -> ~27 overlapping 400ms blocks)
+    // 3-second short-term blocks (hop 100 ms) for short-term max & EBU Tech 3342 LRA
     let shortTermMax = -70;
-    const stWindow = 27;
-    if (blocks400.length >= stWindow) {
-      let sum = 0;
-      for (let i = 0; i < stWindow; i++) sum += blocks400[i];
-      for (let i = stWindow; i <= blocks400.length; i++) {
-        const avg = sum / stWindow;
-        const lufs = avg > 1e-10 ? -0.691 + 10 * Math.log10(avg) : -70;
+    const stEnergies = [];
+    const block3000 = Math.round(sr * 3.0);
+    if (totalSamples >= block3000) {
+      // Exact 3-second sliding window in 100 ms hops
+      for (let start = 0; start + block3000 <= totalSamples; start += hop100) {
+        let energy = 0;
+        for (let ch = 0; ch < filtered.length; ch++) {
+          let sum = 0;
+          const data = filtered[ch];
+          for (let i = start; i < start + block3000; i++) sum += data[i] * data[i];
+          energy += sum / block3000;
+        }
+        stEnergies.push(energy);
+        const lufs = energy > 1e-10 ? -0.691 + 10 * Math.log10(energy) : -70;
         if (lufs > shortTermMax) shortTermMax = lufs;
-        if (i < blocks400.length) sum += blocks400[i] - blocks400[i - stWindow];
       }
     } else {
       shortTermMax = momentaryMax;
@@ -271,6 +332,7 @@ export class LUFSMeter {
       integratedLUFS: this._computeGatedIntegrated(blocks400),
       momentaryMaxLUFS: momentaryMax,
       shortTermMaxLUFS: shortTermMax,
+      lraLU: computeLRA(stEnergies),
       truePeakDb
     };
   }
@@ -456,4 +518,237 @@ export function drawWaveform(canvas, buffer, progress = 0, color = "#00d2ff") {
   c.moveTo(px, 0);
   c.lineTo(px, h);
   c.stroke();
+}
+
+
+/**
+ * Rolling Loudness-Over-Time Graph (Momentary & Short-Term LUFS with Target Line).
+ */
+export class LoudnessHistoryGraph {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {{ maxPoints?: number, targetLUFS?: number }} [opts]
+   */
+  constructor(canvas, opts = {}) {
+    this.canvas = canvas;
+    this.ctx2d = canvas ? canvas.getContext("2d") : null;
+    this.maxPoints = opts.maxPoints || 240;
+    this.targetLUFS = typeof opts.targetLUFS === "number" ? opts.targetLUFS : -14;
+    /** @type {Array<{ m: number, s: number }>} */
+    this.history = [];
+    this._lastPushMs = 0;
+  }
+
+  setTarget(lufs) {
+    if (Number.isFinite(lufs)) this.targetLUFS = Math.max(-36, Math.min(-4, lufs));
+  }
+
+  reset() {
+    this.history = [];
+  }
+
+  /**
+   * Push a new momentary & short-term reading (throttled to ~6 Hz for smooth 40s window).
+   * @param {number} momentary
+   * @param {number} shortTerm
+   * @param {number} [nowMs]
+   */
+  push(momentary, shortTerm, nowMs = performance.now()) {
+    if (nowMs - this._lastPushMs < 160) return;
+    this._lastPushMs = nowMs;
+    this.history.push({
+      m: Number.isFinite(momentary) ? Math.max(-54, Math.min(0, momentary)) : -54,
+      s: Number.isFinite(shortTerm) ? Math.max(-54, Math.min(0, shortTerm)) : -54
+    });
+    if (this.history.length > this.maxPoints) this.history.shift();
+  }
+
+  draw() {
+    if (!this.ctx2d || !this.canvas) return;
+    const c = this.ctx2d;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    const minDb = -48;
+    const maxDb = 0;
+    const yOf = (db) => {
+      const clamped = Math.max(minDb, Math.min(maxDb, db));
+      return ((maxDb - clamped) / (maxDb - minDb)) * (h - 14) + 7;
+    };
+
+    c.fillStyle = "#0b0f17";
+    c.fillRect(0, 0, w, h);
+
+    // Horizontal LUFS grid
+    c.strokeStyle = "rgba(255,255,255,0.06)";
+    c.fillStyle = "#6c7a96";
+    c.font = "9px ui-monospace, monospace";
+    c.lineWidth = 1;
+    for (const db of [-42, -30, -24, -18, -14, -9, -6]) {
+      const y = yOf(db);
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(w, y);
+      c.stroke();
+      if (db === -30 || db === -18 || db === -6) c.fillText(String(db), 3, y - 2);
+    }
+
+    // Target LUFS dashed line
+    const ty = yOf(this.targetLUFS);
+    c.save();
+    c.setLineDash([4, 3]);
+    c.strokeStyle = "rgba(46, 229, 157, 0.85)";
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(0, ty);
+    c.lineTo(w, ty);
+    c.stroke();
+    c.restore();
+    c.fillStyle = "#2ee59d";
+    c.fillText(`Target ${this.targetLUFS.toFixed(0)}`, w - 58, Math.max(10, ty - 3));
+
+    if (this.history.length > 1) {
+      const stepX = w / (this.maxPoints - 1);
+      const startX = w - (this.history.length - 1) * stepX;
+
+      // Momentary trace (cyan)
+      c.beginPath();
+      for (let i = 0; i < this.history.length; i++) {
+        const x = startX + i * stepX;
+        const y = yOf(this.history[i].m);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.strokeStyle = "rgba(0, 210, 255, 0.72)";
+      c.lineWidth = 1.3;
+      c.stroke();
+
+      // Short-term trace (amber)
+      c.beginPath();
+      for (let i = 0; i < this.history.length; i++) {
+        const x = startX + i * stepX;
+        const y = yOf(this.history[i].s);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.strokeStyle = "#ff9f1c";
+      c.lineWidth = 2;
+      c.stroke();
+    } else {
+      c.fillStyle = "#6c7a96";
+      c.font = "11px sans-serif";
+      c.fillText("Play audio to plot Momentary & Short-Term LUFS", 10, h / 2 + 4);
+    }
+
+    // Compact legend
+    c.font = "9px sans-serif";
+    c.fillStyle = "#00d2ff"; c.fillText("— M", 26, 11);
+    c.fillStyle = "#ff9f1c"; c.fillText("— S", 52, 11);
+  }
+}
+
+/**
+ * Stereo Goniometer (Vectorscope) and Pearson Stereo Correlation Meter.
+ */
+export class StereoVectorscope {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   */
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx2d = canvas ? canvas.getContext("2d") : null;
+    this.correlation = 1.0;
+    this.smoothedCorrelation = 1.0;
+  }
+
+  /**
+   * Compute instantaneous and smoothed Pearson stereo correlation r in [-1, +1].
+   * @param {Float32Array} left
+   * @param {Float32Array} right
+   * @returns {{ correlation: number, smoothedCorrelation: number }}
+   */
+  computeCorrelation(left, right) {
+    let dot = 0;
+    let sumL = 0;
+    let sumR = 0;
+    const len = Math.min(left.length, right.length);
+    for (let i = 0; i < len; i++) {
+      const l = left[i];
+      const r = right[i];
+      dot += l * r;
+      sumL += l * l;
+      sumR += r * r;
+    }
+    const denom = Math.sqrt(sumL * sumR);
+    const corr = denom > 1e-9 ? Math.max(-1, Math.min(1, dot / denom)) : 0;
+    this.correlation = corr;
+    if (denom > 1e-9) {
+      this.smoothedCorrelation = this.smoothedCorrelation * 0.85 + corr * 0.15;
+    }
+    return { correlation: this.correlation, smoothedCorrelation: this.smoothedCorrelation };
+  }
+
+  /**
+   * Render the goniometer Lissajous display (Mid = vertical, Side = horizontal).
+   * @param {Float32Array} left
+   * @param {Float32Array} right
+   */
+  draw(left, right) {
+    if (!this.ctx2d || !this.canvas) return;
+    const c = this.ctx2d;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(w, h) * 0.44;
+
+    // Slight phosphor persistence fade
+    c.fillStyle = "rgba(11, 15, 23, 0.38)";
+    c.fillRect(0, 0, w, h);
+
+    // Circular graticule & M/S + L/R axes
+    c.strokeStyle = "rgba(255,255,255,0.08)";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(cx, cy, radius, 0, Math.PI * 2);
+    c.stroke();
+
+    // Vertical (M) & Horizontal (S)
+    c.beginPath();
+    c.moveTo(cx, cy - radius); c.lineTo(cx, cy + radius);
+    c.moveTo(cx - radius, cy); c.lineTo(cx + radius, cy);
+    c.stroke();
+
+    // Diagonal L/R axes
+    const diag = radius * Math.SQRT1_2;
+    c.strokeStyle = "rgba(255,255,255,0.05)";
+    c.beginPath();
+    c.moveTo(cx - diag, cy - diag); c.lineTo(cx + diag, cy + diag);
+    c.moveTo(cx + diag, cy - diag); c.lineTo(cx - diag, cy + diag);
+    c.stroke();
+
+    c.fillStyle = "#6c7a96";
+    c.font = "9px ui-monospace, monospace";
+    c.fillText("L", cx - diag - 8, cy - diag + 4);
+    c.fillText("R", cx + diag + 2, cy - diag + 4);
+    c.fillText("+M", cx - 7, cy - radius - 2);
+
+    if (!left || !right || left.length === 0) return;
+
+    // Plot rotated 45 deg: x = (L - R) * 0.707, y = -(L + R) * 0.707
+    const step = Math.max(1, Math.floor(left.length / 400));
+    const color = this.smoothedCorrelation < 0 ? "rgba(255, 77, 109, 0.78)" : "rgba(0, 210, 255, 0.72)";
+    c.strokeStyle = color;
+    c.lineWidth = 1.1;
+    c.beginPath();
+    let started = false;
+    for (let i = 0; i < left.length; i += step) {
+      const l = left[i];
+      const r = right[i];
+      const s = (l - r) * Math.SQRT1_2;
+      const m = (l + r) * Math.SQRT1_2;
+      const px = cx + Math.max(-1, Math.min(1, s)) * radius;
+      const py = cy - Math.max(-1, Math.min(1, m)) * radius;
+      if (!started) { c.moveTo(px, py); started = true; }
+      else c.lineTo(px, py);
+    }
+    c.stroke();
+  }
 }

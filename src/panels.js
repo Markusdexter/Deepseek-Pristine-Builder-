@@ -15,6 +15,7 @@ import {
 } from "./presets.js";
 import { MixAssistant, applySuggestionActions, GENRE_TARGETS } from "./assistant.js";
 import { ReferenceMatcher } from "./reference.js";
+import { SessionStorage, serializeSessionRecord, applyStoredSession } from "./storage.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,7 +23,7 @@ const $ = (id) => document.getElementById(id);
  * @param {object} ui  Exports from ui.js
  */
 export function initPanels(ui) {
-  const { engine, syncUIFromEngine, setStatus, ensureAnalyzer, hooks, onTransport } = ui;
+  const { engine, syncUIFromEngine, setStatus, ensureAnalyzer, hooks, onTransport, loudnessGraph, vectorscope } = ui;
   engine.init();
 
   /* ------------------------------------------------------------------ *
@@ -51,6 +52,7 @@ export function initPanels(ui) {
     const lab = $("historyLabel");
     if (lab) lab.textContent = info.depth ? info.depth + " step" + (info.depth === 1 ? "" : "s") : "";
   }
+  hooks.commitAction = (label, fn) => history.commit(label, fn);
   history.onChange(refreshHistoryButtons);
   refreshHistoryButtons({ canUndo: false, canRedo: false, depth: 0 });
 
@@ -417,6 +419,160 @@ export function initPanels(ui) {
   if (engine.workletsReady) engine.workletsReady.then(updateBadge);
   engine.onChange(updateBadge);
 
+
+  /* ------------------------------------------------------------------ *
+   * IndexedDB Sessions & Autosave (pass 3)
+   * ------------------------------------------------------------------ */
+  const storage = new SessionStorage();
+  const sessionSelect = $("sessionSelect");
+  const autosaveBadge = $("autosaveBadge");
+  let autosaveTimer = null;
+
+  async function refreshSessionList(selectedId) {
+    if (!sessionSelect || !storage.isSupported()) return;
+    try {
+      const list = await storage.listSessions();
+      const keep = selectedId || sessionSelect.value;
+      sessionSelect.innerHTML = "";
+      if (list.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "(No saved sessions)";
+        sessionSelect.appendChild(opt);
+        return;
+      }
+      for (const s of list) {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        const when = s.savedAt ? new Date(s.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        opt.textContent = `${s.name} (${s.trackCount} trk${when ? ", " + when : ""})`;
+        sessionSelect.appendChild(opt);
+      }
+      if (keep && list.some((s) => s.id === keep)) sessionSelect.value = keep;
+    } catch (err) {
+      console.warn("AetherMix: could not list IndexedDB sessions.", err);
+    }
+  }
+
+  async function saveAutosaveNow() {
+    if (!storage.isSupported() || engine.tracks.length === 0) return false;
+    try {
+      const rec = serializeSessionRecord(engine, { name: "Autosave", history });
+      await storage.saveAutosave(rec);
+      if (autosaveBadge) {
+        const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        autosaveBadge.textContent = "Autosave: " + t;
+      }
+      return true;
+    } catch (err) {
+      console.warn("AetherMix: autosave failed.", err);
+      if (autosaveBadge) autosaveBadge.textContent = "Autosave: error";
+      return false;
+    }
+  }
+
+  function scheduleAutosave() {
+    if (!storage.isSupported() || engine.tracks.length === 0) return;
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    if (autosaveBadge) autosaveBadge.textContent = "Autosave: pending...";
+    autosaveTimer = setTimeout(() => {
+      autosaveTimer = null;
+      saveAutosaveNow();
+    }, 1500);
+  }
+
+  history.onChange(() => scheduleAutosave());
+  engine.onChange(() => scheduleAutosave());
+
+  async function saveNamedSession(nameInput) {
+    if (engine.tracks.length === 0) {
+      setStatus("Load tracks or Demo Session before saving.");
+      return null;
+    }
+    const name = nameInput || window.prompt("Session name:", "Session " + new Date().toLocaleDateString());
+    if (!name || !name.trim()) return null;
+    try {
+      const rec = serializeSessionRecord(engine, { name: name.trim(), history });
+      const id = await storage.saveSession(rec);
+      await refreshSessionList(id);
+      setStatus(`Saved session "${rec.name}" (${rec.trackCount} tracks + audio + history) to IndexedDB.`);
+      return id;
+    } catch (err) {
+      setStatus("Save session failed: " + err.message);
+      return null;
+    }
+  }
+
+  async function openSavedSession(id) {
+    if (!id) return false;
+    try {
+      const rec = await storage.loadSession(id);
+      if (!rec) {
+        setStatus("Saved session not found.");
+        return false;
+      }
+      ensureAnalyzer();
+      applyStoredSession(engine, rec, { history, syncUI: syncUIFromEngine });
+      setStatus(`Opened session "${rec.name}" (${engine.tracks.length} tracks, ${history.undoStack.length} undo steps).`);
+      return true;
+    } catch (err) {
+      setStatus("Open session failed: " + err.message);
+      return false;
+    }
+  }
+
+  if ($("btnSessionSave")) {
+    $("btnSessionSave").addEventListener("click", () => saveNamedSession());
+  }
+  if ($("btnSessionOpen")) {
+    $("btnSessionOpen").addEventListener("click", () => openSavedSession(sessionSelect?.value));
+  }
+  if ($("btnSessionDelete")) {
+    $("btnSessionDelete").addEventListener("click", async () => {
+      const id = sessionSelect?.value;
+      if (!id) return;
+      try {
+        await storage.deleteSession(id);
+        await refreshSessionList();
+        setStatus("Deleted saved session from IndexedDB.");
+      } catch (err) {
+        setStatus("Delete failed: " + err.message);
+      }
+    });
+  }
+
+  // Restore autosave on startup if present (and list any saved sessions)
+  if (storage.isSupported()) {
+    refreshSessionList();
+    storage.loadAutosave().then((rec) => {
+      if (rec && engine.tracks.length === 0 && Array.isArray(rec.tracksAudio) && rec.tracksAudio.length > 0) {
+        try {
+          ensureAnalyzer();
+          applyStoredSession(engine, rec, { history, syncUI: syncUIFromEngine });
+          if (autosaveBadge) autosaveBadge.textContent = "Autosave: restored";
+          setStatus(`Restored autosaved session (${engine.tracks.length} tracks, ${history.undoStack.length} undo steps).`);
+        } catch (err) {
+          console.warn("AetherMix: autosave restore skipped.", err);
+        }
+      }
+    }).catch(() => {});
+  } else if (autosaveBadge) {
+    autosaveBadge.textContent = "Autosave: unavailable";
+  }
+
   // Debug/testing handle
-  window.AetherMix = { engine, history, presets, assistant, reference, syncUIFromEngine };
+  window.AetherMix = {
+    engine,
+    history,
+    presets,
+    assistant,
+    reference,
+    storage,
+    loudnessGraph,
+    vectorscope,
+    syncUIFromEngine,
+    saveAutosaveNow,
+    saveNamedSession,
+    openSavedSession
+  };
 }

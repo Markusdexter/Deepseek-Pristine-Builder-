@@ -156,13 +156,90 @@ try {
   const rr = JSON.parse(refRes);
   check("reference compare + match EQ + A/B", rr.moves.length === 5 && rr.mon === "B", refRes);
 
-  await evaluate("document.getElementById('btnStop').click()");
+
+  // --- Pass 3 (v1.2) functional checks ---
+  const lraText = await evaluate("document.getElementById('lraReadout').textContent");
+  check("LRA readout rendered", lraText.includes("LU"), lraText);
+
+  const histLen = await evaluate("window.AetherMix.loudnessGraph.history.length");
+  check("loudness history graph populated", histLen > 0, "points=" + histLen);
+
+  const corrVal = await evaluate("window.AetherMix.vectorscope.smoothedCorrelation");
+  check("stereo vectorscope correlation active", Number.isFinite(corrVal), "r=" + Number(corrVal).toFixed(2));
+
+  // Reference B-mode routes spectrum & meters to reference signal
+  const refBCheck = await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; const ref = window.AetherMix.reference;" +
+    "ref.setMonitor('B');" +
+    "await new Promise(r => setTimeout(r, 350));" +
+    "const m = e.pollMeters();" +
+    "const badge = document.getElementById('monitorSourceBadge').textContent;" +
+    "ref.setMonitor('A');" +
+    "return JSON.stringify({ monitorSource: m.monitorSource, badge });" +
+    "})()");
+  const rb = JSON.parse(refBCheck);
+  check("reference B-mode routes meters & badge", rb.monitorSource === "B" && rb.badge.includes("Reference"), refBCheck);
+
+  // Per-track inserts (add delay & reverb, reorder, undo) + Aux Send/Return buses
+  const insRes = await evaluate("(() => {" +
+    "const e = window.AetherMix.engine; const tr = e.tracks[0];" +
+    "const before = tr.inserts.length;" +
+    "window.AetherMix.history.commit('Add delay', () => tr.addInsert('delay'));" +
+    "window.AetherMix.history.commit('Add reverb', () => tr.addInsert('reverb'));" +
+    "const afterAdd = tr.inserts.length;" +
+    "const lastTypeBefore = tr.inserts[tr.inserts.length - 1].type;" +
+    "window.AetherMix.history.commit('Reorder insert', () => tr.moveInsert(tr.inserts.length - 1, 0));" +
+    "const firstTypeAfter = tr.inserts[0].type;" +
+    "tr.setSendReverb(0.35); tr.setSendDelay(0.25);" +
+    "window.AetherMix.syncUIFromEngine();" +
+    "return JSON.stringify({ before, afterAdd, lastTypeBefore, firstTypeAfter });" +
+    "})()");
+  const ir = JSON.parse(insRes);
+  check("per-track inserts add & reorder", ir.afterAdd === ir.before + 2 && ir.firstTypeAfter === "reverb", insRes);
+
+  // Advanced export: 32-bit float WAV + loudness normalization + true-peak verification + stems
+  const expRes = await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine;" +
+    "const w32 = await e.exportWav({ bitDepth: 32, normalize: true, targetLUFS: -14, ceilingDb: -1.0 });" +
+    "const w16ns = await e.exportWav({ bitDepth: 16, dither: 'noise-shaped', normalize: false });" +
+    "const stems = await e.exportStems({ bitDepth: 16, dither: 'tpdf' });" +
+    "return JSON.stringify({" +
+    "  w32Size: w32.blob.size, ceilingPassed: w32.verification.ceilingPassed," +
+    "  finalLUFS: w32.verification.finalLUFS, tp: w32.verification.verifiedTruePeakDb," +
+    "  w16nsSize: w16ns.blob.size, stemCount: stems.length" +
+    "});" +
+    "})()");
+  const er = JSON.parse(expRes);
+  check("32-bit float normalized export + TP verification", er.w32Size > 44 && er.ceilingPassed, expRes);
+  check("16-bit noise-shaped WAV + stems export (3 stems)", er.w16nsSize > 44 && er.stemCount === 3, "stems=" + er.stemCount);
+
+  // Take screenshot while demo session with inserts/meters/graph/vectorscope is active!
   if (shot) {
     await evaluate("window.scrollTo(0, 0)");
     await sleep(300);
     const s = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
     writeFileSync(shot, Buffer.from(s.data, "base64"));
   }
+
+  // IndexedDB named session save/list + autosave restore across full page reload
+  const idbRes = await evaluate("(async () => {" +
+    "const id = await window.AetherMix.saveNamedSession('Smoke Session');" +
+    "const list = await window.AetherMix.storage.listSessions();" +
+    "const autoOk = await window.AetherMix.saveAutosaveNow();" +
+    "const undoBefore = window.AetherMix.history.undoStack.length;" +
+    "return JSON.stringify({ id, listLen: list.length, autoOk, undoBefore });" +
+    "})()");
+  const idb = JSON.parse(idbRes);
+  check("IndexedDB session save & list", !!idb.id && idb.listLen >= 1 && idb.autoOk, idbRes);
+
+  // Reload page and verify autosave + undo history restore automatically
+  await send("Page.reload");
+  await sleep(2500);
+  const afterReload = await evaluate("JSON.stringify({ tracks: window.AetherMix.engine.tracks.length, undoLen: window.AetherMix.history.undoStack.length, badge: document.getElementById('autosaveBadge').textContent })");
+  const ar = JSON.parse(afterReload);
+  check("autosave + undo history restored after reload", ar.tracks === 3 && ar.undoLen > 0, afterReload);
+
+  await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);
 } finally {

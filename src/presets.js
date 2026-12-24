@@ -37,11 +37,19 @@ export function captureSessionState(engine) {
       }
     : null;
 
+  const auxBuses = (engine.reverbBus || engine.delayBus)
+    ? {
+        reverb: engine.reverbBus ? engine.reverbBus.getState() : null,
+        delay: engine.delayBus ? engine.delayBus.getState() : null
+      }
+    : null;
+
   return {
     format: SESSION_FORMAT,
     version: SCHEMA_VERSION,
     loop: engine.loop,
     master,
+    auxBuses,
     tracks: engine.tracks.map((t) => ({
       id: t.id,
       name: t.name,
@@ -53,6 +61,9 @@ export function captureSessionState(engine) {
       compBypass: t.compBypass,
       compThreshold: t.compThreshold,
       compRatio: t.compRatio,
+      sendReverb: typeof t.sendReverbLevel === "number" ? t.sendReverbLevel : 0,
+      sendDelay: typeof t.sendDelayLevel === "number" ? t.sendDelayLevel : 0,
+      inserts: typeof t.getInsertsState === "function" ? t.getInsertsState() : null,
       eq: t.eq.getState()
     }))
   };
@@ -96,7 +107,8 @@ export function applySessionState(engine, state, opts = {}) {
       if (!track && cache.has(ts.id)) {
         track = cache.get(ts.id);
         cache.delete(ts.id);
-        try { track.output.connect(engine.masterBus); } catch {}
+        if (typeof engine._connectTrackToBuses === "function") engine._connectTrackToBuses(track);
+        else { try { track.output.connect(engine.masterBus); } catch {} }
         engine.tracks.push(track);
       }
       if (!track) continue; // audio for this track is no longer available
@@ -116,6 +128,10 @@ export function applySessionState(engine, state, opts = {}) {
   }
 
   if (state.master) applyMasterState(engine, state.master);
+  if (state.auxBuses) {
+    if (state.auxBuses.reverb && engine.reverbBus) engine.reverbBus.setState(state.auxBuses.reverb);
+    if (state.auxBuses.delay && engine.delayBus) engine.delayBus.setState(state.auxBuses.delay);
+  }
   if (typeof state.loop === "boolean") engine.loop = state.loop;
   engine._notify();
 }
@@ -132,7 +148,17 @@ export function applyTrackState(engine, track, ts) {
     threshold: typeof ts.compThreshold === "number" ? ts.compThreshold : undefined,
     ratio: typeof ts.compRatio === "number" ? ts.compRatio : undefined
   });
-  if (ts.eq) track.eq.setState(ts.eq);
+  if (Array.isArray(ts.inserts) && typeof track.setInsertsState === "function") {
+    track.setInsertsState(ts.inserts);
+  } else if (ts.eq && track.eq) {
+    track.eq.setState(ts.eq);
+  }
+  if (typeof ts.sendReverb === "number" && typeof track.setSendReverb === "function") {
+    track.setSendReverb(ts.sendReverb);
+  }
+  if (typeof ts.sendDelay === "number" && typeof track.setSendDelay === "function") {
+    track.setSendDelay(ts.sendDelay);
+  }
 }
 
 /**

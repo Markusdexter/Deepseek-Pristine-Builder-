@@ -11,7 +11,7 @@
   <header class="topbar">
     <div class="brand">
       <h1>AetherMix Pro</h1>
-      <span class="badge">v1.1 Web Audio Mastering Suite</span>
+      <span class="badge">v1.2 Web Audio Mastering Suite</span>
     </div>
 
     <div class="transport">
@@ -27,15 +27,17 @@
       <button id="btnAddTrack">+ Add Tracks</button>
       <button id="btnDemo">Demo Session</button>
       <button id="btnAnalyzeOffline">BS.1770 Scan</button>
-      <select id="exportBits" title="WAV Bit Depth">
+      <select id="exportBits" title="Export Format / Bit Depth">
         <option value="24" selected>24-bit WAV</option>
         <option value="16">16-bit WAV</option>
+        <option value="32">32-bit Float WAV</option>
       </select>
-      <button id="btnExportWav" class="primary">Export WAV</button>
+      <button id="btnExportWav" class="primary">Export Master</button>
+      <button id="btnExportStems" title="Export one WAV per track">Export Stems</button>
     </div>
   </header>
 
-  <!-- Pass 2: history, presets & session toolbar -->
+  <!-- History, Presets, Sessions & Export Options Toolbar -->
   <div class="toolbar" id="historyPresetBar">
     <div class="tool-group">
       <button id="btnUndo" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
@@ -49,12 +51,36 @@
       <button id="btnPresetSave">Save...</button>
       <button id="btnPresetDelete" title="Delete selected user preset">Delete</button>
       <button id="btnPresetExport" title="Export selected preset as JSON">Export Preset</button>
-      <button id="btnSessionExport" title="Export full session (master + tracks) as JSON">Export Session</button>
+      <button id="btnSessionExport" title="Export full session (master + tracks) as JSON">Export JSON</button>
       <button id="btnJsonImport" title="Import preset or session JSON">Import JSON</button>
       <input type="file" id="jsonImportInput" accept=".json,application/json" hidden />
     </div>
     <div class="tool-group right">
       <span id="dspBadge" class="dsp-badge" title="Master limiter implementation">Limiter: initialising...</span>
+    </div>
+  </div>
+
+  <!-- Pass 3: IndexedDB Sessions & Advanced Export Options Bar -->
+  <div class="toolbar toolbar-secondary" id="sessionExportBar">
+    <div class="tool-group">
+      <label for="sessionSelect" class="muted-label">Sessions (IDB)</label>
+      <select id="sessionSelect" title="Saved sessions with audio in IndexedDB"></select>
+      <button id="btnSessionSave" title="Save session + audio + undo history to IndexedDB">Save Session</button>
+      <button id="btnSessionOpen" title="Open selected saved session">Open</button>
+      <button id="btnSessionDelete" title="Delete selected saved session">Delete</button>
+      <span id="autosaveBadge" class="muted-label" title="Automatic IndexedDB autosave status">Autosave: idle</span>
+    </div>
+    <div class="tool-group right">
+      <label for="exportDither" class="muted-label">Dither</label>
+      <select id="exportDither" title="Dither mode for 16/24-bit WAV export">
+        <option value="tpdf" selected>TPDF</option>
+        <option value="noise-shaped">Noise-Shaped</option>
+        <option value="none">None</option>
+      </select>
+      <label class="muted-label" title="Loudness-normalize export to target LUFS with true-peak ceiling verification">
+        <input type="checkbox" id="exportNorm" /> Norm LUFS
+      </label>
+      <input type="number" id="exportTargetLufs" class="num-mini" value="-14" min="-30" max="-6" step="0.5" title="Target Integrated LUFS for export & loudness graph" />
     </div>
   </div>
 
@@ -68,6 +94,7 @@
       <section class="panel">
         <div class="panel-header">
           <h2>Waveform &amp; Real-Time Spectrum Analyzer (20 Hz – 20 kHz)</h2>
+          <span id="monitorSourceBadge" class="dsp-badge">Metering: Mix (A)</span>
         </div>
         <div class="viz-grid">
           <canvas id="waveformCanvas" width="600" height="92"></canvas>
@@ -78,9 +105,80 @@
       <!-- Multi-Track Mixer -->
       <section class="panel">
         <div class="panel-header">
-          <h2>Multi-Track Mixer</h2>
+          <h2>Multi-Track Mixer &amp; Reorderable Track Inserts</h2>
         </div>
         <div id="tracksContainer" class="tracks-rack"></div>
+      </section>
+
+      <!-- Shared Send / Return Aux Buses -->
+      <section class="panel" id="auxBusesPanel">
+        <div class="panel-header">
+          <h2>Send / Return Aux Buses (Shared Reverb &amp; Delay)</h2>
+        </div>
+        <div class="master-grid">
+          <div class="band-card">
+            <div class="band-head">
+              <span>Aux 1: Convolution Reverb</span>
+              <label><input type="checkbox" id="auxRevBypass" /> Byp</label>
+            </div>
+            <div class="ctrl-row">
+              <label>Return <span class="val" id="auxRevRetVal">-6.0 dB</span></label>
+              <input type="range" id="auxRevRet" min="-48" max="6" step="0.5" value="-6" />
+            </div>
+            <div class="ctrl-row">
+              <label>Size <span class="val" id="auxRevSizeVal">72%</span></label>
+              <input type="range" id="auxRevSize" min="0.2" max="1" step="0.02" value="0.72" />
+            </div>
+            <div class="ctrl-row">
+              <label>Decay <span class="val" id="auxRevDecayVal">2.4 s</span></label>
+              <input type="range" id="auxRevDecay" min="0.3" max="8" step="0.1" value="2.4" />
+            </div>
+            <div class="ctrl-row">
+              <label>Predelay <span class="val" id="auxRevPreVal">20 ms</span></label>
+              <input type="range" id="auxRevPre" min="0" max="150" step="1" value="20" />
+            </div>
+            <div class="ctrl-row">
+              <label>Damping <span class="val" id="auxRevDampVal">6500 Hz</span></label>
+              <input type="range" id="auxRevDamp" min="1000" max="16000" step="100" value="6500" />
+            </div>
+          </div>
+
+          <div class="band-card">
+            <div class="band-head">
+              <span>Aux 2: Stereo / Ping-Pong Delay</span>
+              <label><input type="checkbox" id="auxDlyBypass" /> Byp</label>
+            </div>
+            <div class="ctrl-row">
+              <label>Return <span class="val" id="auxDlyRetVal">-8.0 dB</span></label>
+              <input type="range" id="auxDlyRet" min="-48" max="6" step="0.5" value="-8" />
+            </div>
+            <div class="tool-group" style="margin:4px 0;">
+              <label class="muted-label"><input type="checkbox" id="auxDlySync" checked /> Sync</label>
+              <input type="number" id="auxDlyBpm" class="num-mini" value="120" min="40" max="240" step="1" title="Delay Sync BPM" />
+              <select id="auxDlyDiv" title="Note division">
+                <option value="1/4">1/4</option>
+                <option value="1/4D">1/4D</option>
+                <option value="1/8">1/8</option>
+                <option value="1/8D" selected>1/8D</option>
+                <option value="1/8T">1/8T</option>
+                <option value="1/16">1/16</option>
+              </select>
+              <label class="muted-label"><input type="checkbox" id="auxDlyPingPong" checked /> Ping-Pong</label>
+            </div>
+            <div class="ctrl-row">
+              <label>Time <span class="val" id="auxDlyTimeVal">375 ms</span></label>
+              <input type="range" id="auxDlyTime" min="20" max="1500" step="5" value="375" />
+            </div>
+            <div class="ctrl-row">
+              <label>Feedback <span class="val" id="auxDlyFbVal">38%</span></label>
+              <input type="range" id="auxDlyFb" min="0" max="0.9" step="0.01" value="0.38" />
+            </div>
+            <div class="ctrl-row">
+              <label>LP Filter <span class="val" id="auxDlyFiltVal">3800 Hz</span></label>
+              <input type="range" id="auxDlyFilt" min="400" max="16000" step="100" value="3800" />
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Master Parametric EQ -->
@@ -167,17 +265,39 @@
       </div>
     </div>
 
-    <!-- Right Sidebar: BS.1770 Loudness & Master Output -->
+    <!-- Right Sidebar: BS.1770 Loudness, LRA, History Graph, Vectorscope & Master Output -->
     <aside class="meter-sidebar">
       <section class="panel">
         <div class="panel-header">
-          <h2>BS.1770-4 Loudness</h2>
+          <h2>BS.1770-4 Loudness &amp; LRA</h2>
         </div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; flex-direction:column; gap:6px;">
           <div class="lufs-card"><span class="lufs-label">Momentary</span><span class="lufs-val" id="lufsMomentary">-inf</span></div>
           <div class="lufs-card"><span class="lufs-label">Short-Term</span><span class="lufs-val" id="lufsShortTerm">-inf</span></div>
           <div class="lufs-card"><span class="lufs-label">Integrated</span><span class="lufs-val" id="lufsIntegrated">-inf</span></div>
+          <div class="lufs-card"><span class="lufs-label">LRA (3342)</span><span class="lufs-val" id="lraReadout">0.0 LU</span></div>
           <div class="lufs-card"><span class="lufs-label">True Peak</span><span class="lufs-val" id="truePeakReadout">-inf</span></div>
+        </div>
+        <div class="graph-block">
+          <div class="muted-label" style="margin:6px 0 3px;">Loudness History (M / S vs Target)</div>
+          <canvas id="loudnessGraphCanvas" width="300" height="92"></canvas>
+        </div>
+      </section>
+
+      <!-- Stereo Vectorscope & Correlation -->
+      <section class="panel" id="vectorscopePanel">
+        <div class="panel-header">
+          <h2>Stereo Field &amp; Correlation</h2>
+          <span class="val" id="corrReadout">+0.00</span>
+        </div>
+        <canvas id="vectorscopeCanvas" width="300" height="140"></canvas>
+        <div class="corr-bar-wrap">
+          <span class="muted-label">-1</span>
+          <div class="corr-track">
+            <div class="corr-center"></div>
+            <div class="corr-marker" id="corrMarker"></div>
+          </div>
+          <span class="muted-label">+1</span>
         </div>
       </section>
 

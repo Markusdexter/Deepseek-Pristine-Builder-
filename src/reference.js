@@ -163,22 +163,22 @@ export class ReferenceMatcher {
     const ctx = this.engine.ctx;
     if (!this._refGain) {
       this._refGain = ctx.createGain();
-      this._refGain.connect(ctx.destination);
+      this._refGain.gain.value = 0;
+      // Route into engine.monitorBus so spectrum, L/R meters, LUFS, LRA & vectorscope follow the reference in B mode!
+      this._refGain.connect(this.engine.monitorBus || ctx.destination);
     }
   }
 
   _applyMonitorRouting() {
     const e = this.engine;
-    if (!e.masterAnalyser) return;
-    const refActive = this.monitor === "B" && this.buffer;
-    // Mute master output to speakers when auditioning the reference; analysers keep running.
-    try { e.masterAnalyser.disconnect(e.ctx.destination); } catch {}
-    if (!refActive) {
-      try { e.masterAnalyser.connect(e.ctx.destination); } catch {}
-    }
+    if (!e.monitorBus || !e.mixMonitorGain) return;
+    const refActive = Boolean(this.monitor === "B" && this.buffer);
+    const now = e.ctx.currentTime;
+    e.monitorSource = refActive ? "B" : "A";
+    e.mixMonitorGain.gain.setTargetAtTime(refActive ? 0 : 1, now, 0.01);
     if (this._refGain) {
       const g = this.levelMatch ? dbToGain(this.matchGainDb) : 1;
-      this._refGain.gain.setTargetAtTime(refActive ? g : 0, e.ctx.currentTime, 0.01);
+      this._refGain.gain.setTargetAtTime(refActive ? g : 0, now, 0.01);
     }
   }
 
@@ -201,6 +201,7 @@ export class ReferenceMatcher {
     } else {
       this.stopReferencePlayback();
     }
+    if (typeof e.resetMeters === "function") e.resetMeters();
     this._applyMonitorRouting();
     this._emit();
   }
