@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherMix Pro — Web Audio Mixing & Mastering Suite</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>AetherMix Pro</h1>
+      <span class="badge">v1.0 Web Audio Mastering Suite</span>
+    </div>
+
+    <div class="transport">
+      <button id="btnPlay" class="primary">&#9654; Play</button>
+      <button id="btnPause">&#10074;&#10074; Pause</button>
+      <button id="btnStop">&#9632; Stop</button>
+      <button id="btnLoop" class="active-on">Loop</button>
+      <span id="timeDisplay" class="timecode">00:00.0 / 00:00.0</span>
+    </div>
+
+    <div class="transport">
+      <input type="file" id="fileInput" accept="audio/*" multiple hidden />
+      <button id="btnAddTrack">+ Add Tracks</button>
+      <button id="btnDemo">Demo Session</button>
+      <button id="btnAnalyzeOffline">BS.1770 Scan</button>
+      <select id="exportBits" title="WAV Bit Depth">
+        <option value="24" selected>24-bit WAV</option>
+        <option value="16">16-bit WAV</option>
+      </select>
+      <button id="btnExportWav" class="primary">Export WAV</button>
+    </div>
+  </header>
+
+  <div class="status-bar" id="statusText">
+    Ready. Click "Demo Session" for instant 3-track stems or drop WAV/MP3/FLAC files anywhere.
+  </div>
+
+  <main class="workspace">
+    <div class="main-col">
+      <!-- Visualization Panel -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Waveform &amp; Real-Time Spectrum Analyzer (20 Hz – 20 kHz)</h2>
+        </div>
+        <div class="viz-grid">
+          <canvas id="waveformCanvas" width="600" height="92"></canvas>
+          <canvas id="spectrumCanvas" width="600" height="140"></canvas>
+        </div>
+      </section>
+
+      <!-- Multi-Track Mixer -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Multi-Track Mixer</h2>
+        </div>
+        <div id="tracksContainer" class="tracks-rack"></div>
+      </section>
+
+      <!-- Master Parametric EQ -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Master 6-Band Parametric EQ</h2>
+          <label><input type="checkbox" id="eqBypass" /> Bypass</label>
+        </div>
+        <canvas id="eqCanvas" width="900" height="110"></canvas>
+        <div id="eqBandsContainer" class="bands-grid"></div>
+      </section>
+
+      <!-- Multiband Compressor + Dynamics/Color -->
+      <div class="master-grid">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>3-Band LR4 Multiband Compressor</h2>
+            <label><input type="checkbox" id="mbBypass" /> Bypass</label>
+          </div>
+          <div class="master-grid" style="margin-bottom:8px;">
+            <div class="ctrl-row">
+              <label>Low X-Over <span class="val" id="mbLowXVal">250 Hz</span></label>
+              <input type="range" id="mbLowX" min="80" max="800" step="10" value="250" />
+            </div>
+            <div class="ctrl-row">
+              <label>High X-Over <span class="val" id="mbHighXVal">3200 Hz</span></label>
+              <input type="range" id="mbHighX" min="1200" max="9000" step="50" value="3200" />
+            </div>
+          </div>
+          <div id="mbBandsContainer" class="bands-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Analog Saturator, M/S Imager &amp; True-Peak Limiter</h2>
+          </div>
+          <div class="bands-grid">
+            <div class="band-card">
+              <div class="band-head">
+                <span>Saturator (4x)</span>
+                <label><input type="checkbox" id="satBypass" /> Byp</label>
+              </div>
+              <div class="ctrl-row">
+                <label>Drive <span class="val" id="satDriveVal">25%</span></label>
+                <input type="range" id="satDrive" min="0" max="1" step="0.01" value="0.25" />
+              </div>
+              <div class="ctrl-row">
+                <label>Mix <span class="val" id="satMixVal">35%</span></label>
+                <input type="range" id="satMix" min="0" max="1" step="0.01" value="0.35" />
+              </div>
+            </div>
+
+            <div class="band-card">
+              <div class="band-head">
+                <span>M/S Stereo Imager</span>
+                <label><input type="checkbox" id="imgBypass" /> Byp</label>
+              </div>
+              <div class="ctrl-row">
+                <label>Stereo Width <span class="val" id="imgWidthVal">100%</span></label>
+                <input type="range" id="imgWidth" min="0" max="2" step="0.02" value="1.0" />
+              </div>
+            </div>
+
+            <div class="band-card">
+              <div class="band-head">
+                <span>True-Peak Limiter</span>
+                <label><input type="checkbox" id="limBypass" /> Byp</label>
+              </div>
+              <div class="ctrl-row">
+                <label>GR <span class="val" id="limiterGrVal">0.0 dB</span></label>
+                <div class="gr-track"><div class="gr-bar" id="limiterGrBar"></div></div>
+              </div>
+              <div class="ctrl-row">
+                <label>Drive <span class="val" id="limDriveVal">+0.0 dB</span></label>
+                <input type="range" id="limDrive" min="-6" max="14" step="0.1" value="0" />
+              </div>
+              <div class="ctrl-row">
+                <label>Ceiling <span class="val" id="limCeilingVal">-1.0 dBTP</span></label>
+                <input type="range" id="limCeiling" min="-6" max="-0.1" step="0.1" value="-1.0" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Right Sidebar: BS.1770 Loudness & Master Output -->
+    <aside class="meter-sidebar">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>BS.1770-4 Loudness</h2>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="lufs-card"><span class="lufs-label">Momentary</span><span class="lufs-val" id="lufsMomentary">-inf</span></div>
+          <div class="lufs-card"><span class="lufs-label">Short-Term</span><span class="lufs-val" id="lufsShortTerm">-inf</span></div>
+          <div class="lufs-card"><span class="lufs-label">Integrated</span><span class="lufs-val" id="lufsIntegrated">-inf</span></div>
+          <div class="lufs-card"><span class="lufs-label">True Peak</span><span class="lufs-val" id="truePeakReadout">-inf</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Master Output</h2>
+        </div>
+        <div class="stereo-meters">
+          <div class="stereo-col"><div class="v-meter"><div class="v-meter-fill" id="meterL"></div></div><span>L</span></div>
+          <div class="stereo-col"><div class="v-meter"><div class="v-meter-fill" id="meterR"></div></div><span>R</span></div>
+        </div>
+        <div class="ctrl-row">
+          <label>Output Gain <span class="val" id="masterVolVal">0.0 dB</span></label>
+          <input type="range" id="masterVol" min="-48" max="6" step="0.5" value="0" />
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="./src/ui.js"></script>
+</body>
+</html>
