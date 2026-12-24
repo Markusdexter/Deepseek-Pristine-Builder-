@@ -14,6 +14,7 @@ import {
   gainToDb
 } from "./effects.js";
 import { LUFSMeter } from "./metering.js";
+import { loadWorkletModules, createLimiter, WorkletMeter, swapLimiter } from "./worklet-host.js";
 
 const TRACK_COLORS = ["#00d2ff", "#ff9f1c", "#2ee59d", "#a855f7", "#ff4d6d", "#facc15"];
 
@@ -184,6 +185,13 @@ export class AudioEngine {
     this._bufL = new Float32Array(2048);
     this._bufR = new Float32Array(2048);
     this._onChangeListeners = new Set();
+
+    // AudioWorklet extensions (pass 2): lookahead limiter + audio-thread BS.1770 meter.
+    /** @type {Promise<boolean> | null} resolves when worklets are loaded (or failed) */
+    this.workletsReady = null;
+    this.workletMeter = null;
+    this.useWorkletLimiter = true;
+    this.limiterKind = "dynamics-fallback";
   }
 
   /** Initialize AudioContext and wire the full master processing chain. */
@@ -226,6 +234,40 @@ export class AudioEngine {
     this.masterAnalyser.connect(this.ctx.destination);
 
     this.lufsMeter = new LUFSMeter(this.ctx.sampleRate);
+
+    // Upgrade to AudioWorklet DSP asynchronously (non-blocking; fallback stays active meanwhile).
+    this.workletsReady = this._initWorklets();
+  }
+
+  /**
+   * Load worklets and, when available, swap in the lookahead limiter and attach the
+   * audio-thread loudness meter to the master output.
+   * @returns {Promise<boolean>}
+   */
+  async _initWorklets() {
+    try {
+      const ok = await loadWorkletModules(this.ctx);
+      if (!ok) return false;
+      if (this.useWorkletLimiter) {
+        const lim = await createLimiter(this.ctx);
+        if (lim.kind === "worklet-lookahead") {
+          swapLimiter(this, lim);
+          this.limiterKind = "worklet-lookahead";
+        }
+      }
+      try {
+        this.workletMeter = new WorkletMeter(this.ctx);
+        this.masterGain.connect(this.workletMeter.tap);
+      } catch (err) {
+        console.warn("AetherMix: worklet meter unavailable, using analyser-based metering.", err);
+        this.workletMeter = null;
+      }
+      this._notify();
+      return true;
+    } catch (err) {
+      console.warn("AetherMix: worklet init failed.", err);
+      return false;
+    }
   }
 
   async ensureRunning() {
@@ -277,6 +319,9 @@ export class AudioEngine {
   removeTrack(trackId) {
     const idx = this.tracks.findIndex((t) => t.id === trackId);
     if (idx === -1) return;
+    // Retain the removed Track (and its AudioBuffer) so undo / session restore can bring it back.
+    if (!this._removedTrackCache) this._removedTrackCache = new Map();
+    this._removedTrackCache.set(trackId, this.tracks[idx]);
     this.tracks[idx].disconnect();
     this.tracks.splice(idx, 1);
     this.updateMuteSolo();
@@ -354,6 +399,7 @@ export class AudioEngine {
     this.isPlaying = false;
     this.pauseOffset = 0;
     if (this.lufsMeter) this.lufsMeter.reset();
+    if (this.workletMeter) this.workletMeter.reset();
     this._notify();
   }
 
@@ -390,6 +436,20 @@ export class AudioEngine {
       this.lufsMeter.processLiveBlock(this._bufL, this._bufR);
     }
 
+    const wm = this.workletMeter ? this.workletMeter.read() : null;
+    if (wm) {
+      const fin = (v, floor) => (Number.isFinite(v) ? v : floor);
+      return {
+        leftDb: gainToDb(peakL),
+        rightDb: gainToDb(peakR),
+        momentary: fin(wm.momentary, -70),
+        shortTerm: fin(wm.shortTerm, -70),
+        integrated: fin(wm.integrated, -70),
+        truePeak: fin(wm.truePeak, -100),
+        peakHold: fin(wm.peakHold, -100),
+        source: "worklet"
+      };
+    }
     return {
       leftDb: gainToDb(peakL),
       rightDb: gainToDb(peakR),
@@ -397,7 +457,8 @@ export class AudioEngine {
       shortTerm: this.lufsMeter.shortTermLUFS,
       integrated: this.lufsMeter.integratedLUFS,
       truePeak: this.lufsMeter.truePeakDb,
-      peakHold: this.lufsMeter.peakHoldDb
+      peakHold: this.lufsMeter.peakHoldDb,
+      source: "analyser"
     };
   }
 
@@ -500,8 +561,22 @@ export class AudioEngine {
     mb.setState(this.masterMultiband.getState());
     const img = new StereoImager(offline);
     img.setState(this.masterImager.getState());
-    const lim = new TruePeakLimiter(offline);
+    let lim = new TruePeakLimiter(offline);
     lim.setState(this.masterLimiter.getState());
+    if (this.limiterKind === "worklet-lookahead" && opts.workletLimiter !== false) {
+      try {
+        const wl = await Promise.race([
+          createLimiter(offline),
+          new Promise((res) => setTimeout(() => res(null), 3000))
+        ]);
+        if (wl && wl.kind === "worklet-lookahead") {
+          wl.setState(this.masterLimiter.getState());
+          lim = wl;
+        }
+      } catch (err) {
+        console.warn("AetherMix: offline worklet limiter unavailable, using fallback.", err);
+      }
+    }
     const outGain = offline.createGain();
     outGain.gain.value = dbToGain(this.masterVolumeDb);
 
@@ -567,7 +642,15 @@ export class AudioEngine {
  * @param {16 | 24} [bitDepth=24]
  * @returns {Blob}
  */
-export function encodeWavBlob(audioBuffer, bitDepth = 24) {
+/**
+ * Encode an AudioBuffer-like object into a RIFF WAVE ArrayBuffer (DOM-free, testable in Node).
+ * @param {{ numberOfChannels: number, sampleRate: number, length: number, getChannelData(ch:number): Float32Array }} audioBuffer
+ * @param {16 | 24} [bitDepth=24]
+ * @param {{ dither?: boolean }} [opts]
+ * @returns {ArrayBuffer}
+ */
+export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, opts = {}) {
+  const useDither = opts.dither !== false;
   const numChannels = audioBuffer.numberOfChannels;
   const sampleRate = audioBuffer.sampleRate;
   const numFrames = audioBuffer.length;
@@ -604,7 +687,7 @@ export function encodeWavBlob(audioBuffer, bitDepth = 24) {
   for (let i = 0; i < numFrames; i++) {
     for (let ch = 0; ch < numChannels; ch++) {
       // Triangular PDF dither (+/- 1 LSB)
-      const dither = (Math.random() - Math.random()) / maxInt;
+      const dither = useDither ? (Math.random() - Math.random()) / maxInt : 0;
       const clamped = Math.max(-1, Math.min(1, channels[ch][i] + dither));
       const intVal = Math.round(clamped * maxInt);
 
@@ -620,5 +703,15 @@ export function encodeWavBlob(audioBuffer, bitDepth = 24) {
     }
   }
 
-  return new Blob([arrayBuffer], { type: "audio/wav" });
+  return arrayBuffer;
+}
+
+/**
+ * Encode a stereo AudioBuffer into a RIFF WAVE Blob (16-bit or 24-bit PCM with TPDF dither).
+ * @param {AudioBuffer} audioBuffer
+ * @param {16 | 24} [bitDepth=24]
+ * @returns {Blob}
+ */
+export function encodeWavBlob(audioBuffer, bitDepth = 24) {
+  return new Blob([encodeWavArrayBuffer(audioBuffer, bitDepth)], { type: "audio/wav" });
 }

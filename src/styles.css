@@ -148,3 +148,48 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; width: 100%;
 .stereo-meters { display: flex; justify-content: center; gap: 14px; padding: 10px 0; }
 .stereo-col { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--text-muted); }
 .stereo-col .v-meter { width: 20px; height: 150px; }
+
+/* ------------------------------------------------------------------ *
+ * Pass 2: toolbar, assistant cards, reference panel
+ * ------------------------------------------------------------------ */
+.toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  padding: 8px 16px; background: #101623; border-bottom: 1px solid var(--border);
+}
+.tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tool-group.right { margin-left: auto; }
+.toolbar select, .panel select, select {
+  background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+  border-radius: 4px; padding: 4px 6px; font-size: 12px; max-width: 220px;
+}
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.muted-label { color: var(--text-muted); font-size: 11px; }
+.dsp-badge {
+  font-family: ui-monospace, monospace; font-size: 11px; padding: 3px 8px;
+  border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted);
+}
+.dsp-badge.ok { color: var(--green); border-color: rgba(46, 229, 157, 0.4); }
+
+.metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: 8px 0; }
+.metric { display: flex; justify-content: space-between; background: var(--bg-card); border-radius: 4px; padding: 3px 6px; font-size: 11px; }
+.metric b { font-family: ui-monospace, monospace; color: var(--text-main); }
+.band-bars { grid-column: 1 / -1; display: flex; gap: 4px; height: 58px; align-items: flex-end; margin-top: 4px; }
+.band-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.band-bar i { display: block; width: 100%; background: linear-gradient(to top, #0066aa, var(--accent)); border-radius: 2px 2px 0 0; }
+.band-bar em { font-style: normal; font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+
+.suggestion-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.suggestion-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 5px; padding: 7px 8px; display: flex; flex-direction: column; gap: 4px;
+}
+.suggestion-card p { font-size: 11px; color: var(--text-muted); }
+.suggestion-card.sev-high { border-left-color: var(--red); }
+.suggestion-card.sev-medium { border-left-color: var(--amber); }
+.suggestion-card.sev-low { border-left-color: var(--accent); }
+.suggestion-card.sev-ok { border-left-color: var(--green); }
+.sug-head { display: flex; gap: 6px; align-items: baseline; font-size: 12px; }
+.sug-cat { font-size: 9px; text-transform: uppercase; color: var(--accent); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
+.btn-apply { align-self: flex-end; color: var(--green); }
+#refCanvas { width: 100%; height: auto; background: #0b0f17; border: 1px solid var(--border); border-radius: 4px; margin: 6px 0; }
+#referencePanel .tool-group, #assistantPanel .tool-group { margin-top: 6px; }

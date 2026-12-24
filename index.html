@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AetherMix Pro — Web Audio Mixing & Mastering Suite</title>
   <link rel="stylesheet" href="./src/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230c1018%22/><path d=%22M4 16h4l3-9 4 18 4-14 3 8 3-3h3%22 stroke=%22%2300d2ff%22 stroke-width=%222.5%22 fill=%22none%22/></svg>" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <h1>AetherMix Pro</h1>
-      <span class="badge">v1.0 Web Audio Mastering Suite</span>
+      <span class="badge">v1.1 Web Audio Mastering Suite</span>
     </div>
 
     <div class="transport">
@@ -33,6 +34,29 @@
       <button id="btnExportWav" class="primary">Export WAV</button>
     </div>
   </header>
+
+  <!-- Pass 2: history, presets & session toolbar -->
+  <div class="toolbar" id="historyPresetBar">
+    <div class="tool-group">
+      <button id="btnUndo" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
+      <button id="btnRedo" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
+      <span id="historyLabel" class="muted-label"></span>
+    </div>
+    <div class="tool-group">
+      <label for="presetSelect" class="muted-label">Preset</label>
+      <select id="presetSelect" title="Mastering presets"></select>
+      <button id="btnPresetApply">Apply</button>
+      <button id="btnPresetSave">Save...</button>
+      <button id="btnPresetDelete" title="Delete selected user preset">Delete</button>
+      <button id="btnPresetExport" title="Export selected preset as JSON">Export Preset</button>
+      <button id="btnSessionExport" title="Export full session (master + tracks) as JSON">Export Session</button>
+      <button id="btnJsonImport" title="Import preset or session JSON">Import JSON</button>
+      <input type="file" id="jsonImportInput" accept=".json,application/json" hidden />
+    </div>
+    <div class="tool-group right">
+      <span id="dspBadge" class="dsp-badge" title="Master limiter implementation">Limiter: initialising...</span>
+    </div>
+  </div>
 
   <div class="status-bar" id="statusText">
     Ready. Click "Demo Session" for instant 3-track stems or drop WAV/MP3/FLAC files anywhere.
@@ -155,6 +179,46 @@
           <div class="lufs-card"><span class="lufs-label">Integrated</span><span class="lufs-val" id="lufsIntegrated">-inf</span></div>
           <div class="lufs-card"><span class="lufs-label">True Peak</span><span class="lufs-val" id="truePeakReadout">-inf</span></div>
         </div>
+      </section>
+
+      <!-- AI mastering assistant -->
+      <section class="panel" id="assistantPanel">
+        <div class="panel-header">
+          <h2>AI Mastering Assistant</h2>
+        </div>
+        <div class="tool-group">
+          <select id="assistGenre" title="Target genre profile"></select>
+          <button id="btnAssistAnalyze" class="primary">Analyze Mix</button>
+        </div>
+        <div id="assistMetrics" class="metrics-grid muted-label">Run an analysis to get suggestions.</div>
+        <div id="assistCards" class="suggestion-list"></div>
+      </section>
+
+      <!-- Reference matching -->
+      <section class="panel" id="referencePanel">
+        <div class="panel-header">
+          <h2>Reference Match</h2>
+        </div>
+        <div class="tool-group">
+          <button id="btnRefLoad">Load Reference</button>
+          <input type="file" id="refFileInput" accept="audio/*" hidden />
+          <button id="btnRefCompare">Compare</button>
+        </div>
+        <div id="refInfo" class="muted-label">No reference loaded.</div>
+        <canvas id="refCanvas" width="300" height="150"></canvas>
+        <div class="ctrl-row">
+          <label>Match Amount <span class="val" id="refAmountVal">70%</span></label>
+          <input type="range" id="refAmount" min="0" max="1" step="0.05" value="0.7" />
+        </div>
+        <div class="tool-group">
+          <button id="btnRefMatchEq">Match EQ</button>
+          <button id="btnRefAB" title="Toggle level-matched A/B monitoring">A/B: A (Mix)</button>
+        </div>
+        <div class="tool-group">
+          <label class="muted-label"><input type="checkbox" id="refLevelMatch" checked /> Level-match reference</label>
+          <span id="refMatchGain" class="muted-label"></span>
+        </div>
+        <div id="refMoves" class="muted-label"></div>
       </section>
 
       <section class="panel">

@@ -7,7 +7,7 @@
 import { AudioEngine } from "./audio-engine.js";
 import { SpectrumAnalyzer, drawWaveform } from "./metering.js";
 
-const engine = new AudioEngine();
+export const engine = new AudioEngine();
 /** @type {SpectrumAnalyzer | null} */
 let spectrum = null;
 
@@ -27,12 +27,12 @@ function dbToMeterPct(db) {
   return ((clamped + 60) / 60) * 100;
 }
 
-function setStatus(msg) {
+export function setStatus(msg) {
   const el = $("statusText");
   if (el) el.textContent = msg;
 }
 
-function ensureAnalyzer() {
+export function ensureAnalyzer() {
   engine.init();
   if (!spectrum && engine.masterAnalyser) {
     spectrum = new SpectrumAnalyzer(engine.masterAnalyser, $("spectrumCanvas"));
@@ -40,7 +40,7 @@ function ensureAnalyzer() {
 }
 
 /** Draw combined 6-band Parametric EQ magnitude response curve. */
-function drawEqCurve() {
+export function drawEqCurve() {
   const canvas = $("eqCanvas");
   if (!canvas || !engine.masterEQ) return;
   const c = canvas.getContext("2d");
@@ -394,14 +394,19 @@ function bootstrap() {
   $("btnPlay").addEventListener("click", async () => {
     ensureAnalyzer();
     if (engine.tracks.length === 0) {
+      hooks.beforeDemo && hooks.beforeDemo();
+    }
+    if (engine.tracks.length === 0) {
       engine.generateDemoSession();
       setStatus("Loaded 3-track demo session & playing.");
     }
     await engine.play();
+    emitTransport("play");
   });
-  $("btnPause").addEventListener("click", () => engine.pause());
+  $("btnPause").addEventListener("click", () => { engine.pause(); emitTransport("pause"); });
   $("btnStop").addEventListener("click", () => {
     engine.stop();
+    emitTransport("stop");
     if (spectrum) spectrum.resetPeaks();
   });
   $("btnLoop").addEventListener("click", (e) => {
@@ -414,6 +419,7 @@ function bootstrap() {
     const rect = e.target.getBoundingClientRect();
     const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     engine.seek(frac * engine.getDuration());
+    emitTransport("seek");
   });
 
   // Demo session & file loading
@@ -543,4 +549,68 @@ function bootstrap() {
   requestAnimationFrame(animationLoop);
 }
 
-window.addEventListener("DOMContentLoaded", bootstrap);
+/**
+ * Lightweight hooks so feature panels (history, reference A/B) can observe transport and
+ * track-list changes without modifying the core UI logic.
+ */
+export const hooks = { beforeDemo: null };
+const transportListeners = new Set();
+export function onTransport(fn) { transportListeners.add(fn); }
+function emitTransport(ev) { for (const fn of transportListeners) { try { fn(ev); } catch (e) { console.error(e); } } }
+
+/**
+ * Refresh every control from the engine state. Called after undo/redo, preset loads,
+ * assistant/reference "Apply" and session imports.
+ */
+export function syncUIFromEngine() {
+  if (!engine.masterEQ) return;
+  renderEqControls();
+  renderMultibandControls();
+  renderTracks();
+
+  const setVal = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = String(v); };
+  const setChk = (id, v) => { const el = $(id); if (el) el.checked = Boolean(v); };
+  const setTxt = (id, t) => { const el = $(id); if (el) el.textContent = t; };
+
+  setChk("eqBypass", engine.masterEQ.bypass);
+  const mb = engine.masterMultiband;
+  setChk("mbBypass", mb.bypass);
+  setVal("mbLowX", mb.lowCrossover); setTxt("mbLowXVal", Math.round(mb.lowCrossover) + " Hz");
+  setVal("mbHighX", mb.highCrossover); setTxt("mbHighXVal", Math.round(mb.highCrossover) + " Hz");
+  mb.bandConfigs.forEach((b, i) => {
+    const solo = document.querySelector('[data-mb-solo="' + i + '"]');
+    const byp = document.querySelector('[data-mb-byp="' + i + '"]');
+    if (solo) solo.classList.toggle("active-solo", b.solo);
+    if (byp) byp.classList.toggle("active-mute", b.bypass);
+  });
+
+  const sat = engine.masterSaturator;
+  setChk("satBypass", sat.bypass);
+  setVal("satDrive", sat.drive); setTxt("satDriveVal", Math.round(sat.drive * 100) + "%");
+  setVal("satMix", sat.mix); setTxt("satMixVal", Math.round(sat.mix * 100) + "%");
+
+  const img = engine.masterImager;
+  setChk("imgBypass", img.bypass);
+  setVal("imgWidth", img.width); setTxt("imgWidthVal", Math.round(img.width * 100) + "%");
+
+  const lim = engine.masterLimiter;
+  setChk("limBypass", lim.bypass);
+  setVal("limDrive", lim.driveDb); setTxt("limDriveVal", (lim.driveDb >= 0 ? "+" : "") + lim.driveDb.toFixed(1) + " dB");
+  setVal("limCeiling", lim.ceilingDb); setTxt("limCeilingVal", lim.ceilingDb.toFixed(1) + " dBTP");
+
+  setVal("masterVol", engine.masterVolumeDb); setTxt("masterVolVal", engine.masterVolumeDb.toFixed(1) + " dB");
+  const loopBtn = $("btnLoop");
+  if (loopBtn) loopBtn.classList.toggle("active-on", engine.loop);
+  drawEqCurve();
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+  bootstrap();
+  try {
+    const panels = await import("./panels.js");
+    panels.initPanels({ engine, syncUIFromEngine, setStatus, ensureAnalyzer, hooks, onTransport });
+  } catch (err) {
+    console.error("AetherMix: feature panels failed to initialise", err);
+    setStatus("Some panels failed to load: " + err.message);
+  }
+});
