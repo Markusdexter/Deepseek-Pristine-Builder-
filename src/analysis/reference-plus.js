@@ -163,15 +163,19 @@ export function differenceReport(mixReport, refCurve, refMetrics) {
   const spectral = REPORT_REGIONS.map((reg) => {
     const m = regionMean(centers, mixCurve, reg.lo, reg.hi);
     const r = regionMean(refCurve.centers, refCurve.normalized, reg.lo, reg.hi);
-    const delta = m - r;
+    // Regions where both signals are far below their own spectral peak carry no meaningful
+    // tonal information; report them as "negligible" instead of huge dB differences.
+    const negligible = m < -30 && r < -30;
+    const delta = negligible ? 0 : Math.max(-24, Math.min(24, m - r));
     return {
+      negligible,
       region: reg.name,
       lo: reg.lo,
       hi: reg.hi,
       mixDb: m,
       refDb: r,
       deltaDb: delta,
-      verdict: describeDelta(delta, "dB", "louder", "quieter", 1.0)
+      verdict: negligible ? "negligible energy in both" : describeDelta(delta, "dB", "louder", "quieter", 1.0)
     };
   });
   let sq = 0;

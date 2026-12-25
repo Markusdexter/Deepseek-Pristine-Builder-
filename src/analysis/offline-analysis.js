@@ -207,8 +207,10 @@ export function analyzeWholeFile(buffer, meta = {}) {
   const third = smoothArray(tob.db, 1);
   const stft = stftMagnitudes(mono, sr, { fftSize: 8192, hop: 4096, maxFrames: 400 });
   const power = averagePowerFromStft(stft);
-  // Power-weighted centroid of the average power spectrum (a pure tone lands on its frequency).
-  const centroid = spectralCentroid(power, stft.binHz, true);
+  // Magnitude-weighted centroid (the standard definition) of the average magnitude spectrum.
+  const mag = new Float64Array(power.length);
+  for (const m of stft.mags) for (let k = 0; k < m.length; k++) mag[k] += m[k];
+  const centroid = spectralCentroid(mag, stft.binHz);
 
   // Frame-wise centroid statistics show how much the timbre moves over time.
   const frameCentroids = stft.mags.map((m) => spectralCentroid(m, stft.binHz)).filter((v) => v > 0);
@@ -261,7 +263,7 @@ export function analyzeWholeFile(buffer, meta = {}) {
     spectrum: {
       centroidHz: centroid,
       centroidMedianHz: frameCentroids.length ? frameCentroids[Math.floor(frameCentroids.length / 2)] : 0,
-      spreadHz: spectralSpread(power, stft.binHz, centroid),
+      spreadHz: spectralSpread(mag, stft.binHz, centroid),
       rolloffHz: spectralRolloff(power, stft.binHz, 0.85),
       flatness: spectralFlatness(power, stft.binHz),
       tiltDbPerOct: spectralTilt(tob.centers, third),
