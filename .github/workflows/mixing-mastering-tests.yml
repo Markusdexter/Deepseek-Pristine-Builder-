@@ -4,9 +4,11 @@ on:
   push:
     paths:
       - "mixing_mastering_suite/**"
+      - ".github/workflows/mixing-mastering-tests.yml"
   pull_request:
     paths:
       - "mixing_mastering_suite/**"
+      - ".github/workflows/mixing-mastering-tests.yml"
 
 jobs:
   test:
@@ -19,7 +21,8 @@ jobs:
       run:
         working-directory: mixing_mastering_suite
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses SHA-256 object IDs; checkout v4 cannot fetch them.
+      - uses: actions/checkout@v6
 
       - name: Install libsndfile1
         run: sudo apt-get update && sudo apt-get install -y libsndfile1
