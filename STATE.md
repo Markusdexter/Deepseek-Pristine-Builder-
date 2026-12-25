@@ -1,18 +1,24 @@
 # AetherMix Pro — Pristine Build State
 
 - **Branch**: `v13-pristine` (worktree `/workspace/aethermix-wt-pristine`)
-- **Last Checkpoint**: Stage 3 — Pristine Fixes, Pure DSP Primitives & Golden Curves GREEN
-- **Prior Commit**: `c0fdc72`
-- **Ledger Tail**: `PR-0003`
-- **Updated**: 2026-12-25T08:13:06.417Z
+- **Last Checkpoint**: Stage 4 — Audit, Docs, 3× Correct Gate & Browser Smoke Check COMPLETE
+- **Prior Commit**: `a06836b`
+- **Ledger Tail**: `PR-0005`
+- **Updated**: 2026-12-25T08:14:51.010Z
 
-## Status Summary
-- Full `node --test tests/*.test.mjs tests/pristine/*.test.mjs`: **67 PASS / 0 FAIL / 10 SKIPPED (PENDING)** (exit 0, 862ms)
-- New modules: `src/pristine-dsp.js`, `src/golden-curves.js`
-- Minimal `// v1.3 PRISTINE` fixes applied:
-  1. `src/analysis.js`: Rule 2.3 `fc <= 0.49 * sampleRate` clamp in `biquadCoefficients`
-  2. `src/effects.js`: Rule 2.3 `0.49 * sampleRate` clamp in `ParametricEQ`; Rule 0.2 12 Hz DC-blocking HPF before `Saturator` waveshaper
-  3. `src/exporter.js`: Rule 7.1 noise-shaped dither gated on `sampleRate >= 44100` (falls back to TPDF below 44.1 kHz)
-  4. `src/fx-extra.js`: Rule 5.2 `ConvolutionReverb` default `predelay` raised from `0.018` to `0.020` s (20 ms)
-  5. `src/assistant.js`: `golden-curves.json` targets (`modern_electronic`, `audiophile_acoustic`) registered in `GENRE_TARGETS` alongside all 8 existing targets
-- Next: Stage 4 — write `docs/PRISTINE_AUDIT.md`, update `CHANGELOG.md` & `PROGRESS.md`, run 3× Correct Gate + `tools/browser-check.mjs`.
+## Final Verification Status
+- **3× Correct Gate** (`node --test tests/*.test.mjs tests/pristine/*.test.mjs` × 3): **67 PASS / 0 FAIL / 10 SKIPPED (PENDING)** on all 3 runs (752ms, 691ms, 903ms; exit 0).
+- **Headless Chrome Smoke Check** (`tools/browser-check.mjs`): **30/30 PASS**, **0 console errors** (exit 0).
+- **App Line Count**: **8,795 lines** across 20 files (up from 8,335 in v1.2).
+- **Deliverables Complete**:
+  - `docs/PRISTINE_SPEC.md`
+  - `docs/PRISTINE_AUDIT.md`
+  - `src/pristine-dsp.js`
+  - `src/golden-curves.js`
+  - `tests/pristine/*.test.mjs` (5 files, 35 tests)
+  - `ledger.jsonl` (`PR-0001`–`PR-0005`) & `STATE.md`
+  - `CHANGELOG.md` & `PROGRESS.md` updated under v1.3
+
+## Resume Point (For v1.3 Integrator)
+1. Merge `v13-pristine` cleanly into the v1.3 integration branch (edits to existing files are minimal and marked `// v1.3 PRISTINE`).
+2. As each of the 6 parallel branches (`v13-eq`, `v13-automation`, `v13-mixer`, `v13-dsp`, `v13-analysis`, `v13-platform`) merges, un-skip its corresponding PENDING oracle(s) in `tests/pristine/*.test.mjs` and verify green against `docs/PRISTINE_SPEC.md §6`.

@@ -1,5 +1,16 @@
 # AetherMix Pro: Progress
 
+## Current status: v1.3 — Pristine Spec Conformance branch (`v13-pristine`) complete
+
+Built on top of v1.2 (8,335 app lines) without disrupting parallel v1.3 feature branches:
+- Added pure DSP & Golden Curves modules (`src/pristine-dsp.js`, `src/golden-curves.js`), bringing app code to **8,795 lines** across 20 files.
+- Added 5 tiered Pristine oracle test files (`tests/pristine/*.test.mjs`, 35 tests: 25 active passing + 10 PENDING other branches), bringing total tests to **77** (67 pass, 0 fail, 10 skipped).
+- Added `docs/PRISTINE_SPEC.md`, `docs/PRISTINE_AUDIT.md`, `ledger.jsonl`, and `STATE.md`.
+- Fixed 4 real DSP conformance bugs in existing code (`analysis.js`, `effects.js`, `exporter.js`, `fx-extra.js`) and hooked Golden Curves into `assistant.js`, all marked `// v1.3 PRISTINE`.
+- Passed the 3× Correct Gate (3 consecutive full `node --test` runs) and `tools/browser-check.mjs` (30/30 checks, 0 console errors).
+
+---
+
 ## Current status: v1.2 (pass 3) complete
 
 The app is **8,335 lines** across 18 HTML, CSS and JS files, up from 5,740 in v1.1 (and 2,558 in v1.0).
