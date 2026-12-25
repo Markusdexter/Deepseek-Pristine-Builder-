@@ -1,0 +1,109 @@
+# AetherMix Pro
+
+A browser-based multi-track mixing and mastering suite built on the Web Audio API.
+It's written in pure ES-module JavaScript, HTML and CSS, with no build step and no dependencies.
+
+## Run
+
+ES modules and AudioWorklets must be served over HTTP. Opening `index.html` directly from disk (`file://`) will not load them.
+
+```bash
+cd aethermix-pro
+python3 -m http.server 8080
+# open http://localhost:8080/
+```
+
+Click **Demo Session** to load three synthesized stems, or drop WAV, MP3, FLAC or OGG files anywhere on the page.
+
+## Test
+
+```bash
+node --test                                   # DOM-free DSP unit tests (57 tests)
+for f in src/*.js src/worklets/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
+
+# Scripted headless-Chrome smoke test (needs google-chrome and a server on :8765)
+python3 -m http.server 8765 &
+node tools/browser-check.mjs http://localhost:8765/ docs/screenshot.png
+```
+
+## Features
+
+### v1.3 — Automation lanes
+
+- **Automation panel** under the mixer: a timeline row per track (mini waveform) plus a Master row, all sharing one time axis and playhead. Use the "+ Lane…" menu on each row to show lanes for Volume, Pan, Mute, Aux 1 / Aux 2 sends, and the track EQ band gains and frequencies. Master lanes: Master Volume, the gain of each of the 6 master EQ bands, and Limiter Ceiling. Lanes can be hidden without deleting their automation, and rows can be collapsed.
+- **Breakpoint editing**: click to add a point, drag to move it (selected points move together), double-click or Delete/Backspace to remove, Shift+click to toggle selection, drag on empty space for box select, hover to see the value and time. Each segment can be Linear, Exponential (slow start) or Hold/step (right-click a point to cycle, or use the Segment buttons). Optional snap to a 1/2 s, 1/4 s, 1/8 s or 50 ms grid. Click the ruler to seek.
+- **Modes**: Off, Read, Write, Touch, Latch. In Write, Touch and Latch, moving mixer faders, pan, sends, mute, track EQ gains, master volume, master EQ gains or the limiter ceiling while playing records automation. Touch records only while the control is held and then returns to the previous automation. Write and Latch keep writing the last value until playback stops.
+- **Sample-accurate playback**: lanes are scheduled on AudioParams from the current position (linear/exponential ramps, `setValueCurveAtTime` for shaped segments, steps for holds and mutes). Playback is rescheduled on seek, edits, mode changes and loop wraps (the next loop pass is scheduled ahead of the wrap). Stopping or pausing restores the manual values with a short de-click ramp.
+- **Offline export**: WAV, compressed and stem renders apply the same automation.
+- **Persistence**: automation is stored in session JSON, IndexedDB sessions/autosave and undo history. Older sessions load with no automation. User presets store master-chain automation. Every edit and recording is undoable.
+
+**Mixing & Routing**
+- Multi-track mixer with per-track **reorderable insert chains** (drag-and-drop or up/down buttons) supporting 3-band EQ, Compressor, Saturator, Stereo/Ping-Pong Delay, and Convolution Reverb per track.
+- **Shared Send / Return Aux Buses** for Convolution Reverb (generated algorithmic stereo IR with size, decay, predelay, damping) and Stereo/Ping-Pong Delay (tempo-synced or free time, feedback, lowpass filter).
+- Per-track pan, fader, mute, solo, aux sends, and live peak meters.
+- Transport controls: play, pause, stop, loop, and click-to-seek on the waveform.
+
+**Master chain**
+- 6-band parametric EQ with a live response curve.
+- Saturator with 4x oversampling.
+- 3-band Linkwitz-Riley (LR4) multiband compressor with adjustable crossovers, per-band solo and bypass, and gain-reduction meters.
+- Mid/side stereo imager.
+- True-peak limiter. When AudioWorklet is available this is a 3 ms lookahead brickwall limiter that estimates inter-sample peaks at 4x. Otherwise the app falls back to the DynamicsCompressor-based limiter.
+
+**Metering and analysis**
+- ITU-R BS.1770-4 loudness: momentary, short-term and gated integrated LUFS.
+- **EBU Tech 3342 Loudness Range (LRA)** live (audio-thread worklet & analyser fallback) and offline.
+- **Loudness-over-time graph** plotting momentary and short-term LUFS against a configurable target line.
+- **Stereo Field & Correlation**: phosphor-style Lissajous goniometer (vectorscope) + Pearson correlation meter (-1 to +1).
+- 4x oversampled true peak.
+- Log-frequency spectrum analyzer with peak hold, plus a waveform view.
+- Offline "BS.1770 Scan" of the rendered mix (integrated, short-term max, LRA, true peak).
+
+**Workflow & Persistence**
+- **IndexedDB Session Persistence (`src/storage.js`)**: save/open/delete full sessions including track PCM audio and undo history, plus automatic debounced autosave with restore on page load.
+- Undo/redo for parameter, track, insert, and chain changes, using snapshot history with gesture coalescing. Shortcuts: Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z / Ctrl+Y.
+- Presets: 11 factory mastering presets, user presets in localStorage, JSON import/export for presets and sessions.
+- AI mastering assistant with genre targets and undoable one-click suggestion cards.
+- Reference matching: overlaid 1/3-octave spectra, Match EQ, level-matched A/B monitoring where **B mode routes the spectrum, LUFS/LRA meters, loudness graph, and vectorscope directly to the reference signal**.
+
+**Export**
+- Offline render via `OfflineAudioContext` (including track inserts, aux send/return buses, and lookahead limiter).
+- WAV export: **16-bit PCM**, **24-bit PCM**, or **32-bit IEEE Float**.
+- Dither choices: **TPDF**, **2nd-order high-pass Noise-Shaped**, or **None**.
+- **Loudness normalization** to a target LUFS with **4x oversampled True Peak ceiling verification** and automatic ceiling protection.
+- **Compressed audio export** via `MediaRecorder` (WebM/Opus or OGG/Opus where supported, with graceful feature detection).
+- **Stems export**: render and download one WAV file per track.
+
+## Layout
+
+```
+index.html                         UI shell
+src/
+  audio-engine.js                  AudioContext, Track inserts, Aux buses, monitor bus, offline export
+  effects.js                       ParametricEQ, Saturator, MultibandCompressor, StereoImager, TruePeakLimiter
+  fx-extra.js                      StereoDelay (sync/ping-pong), ConvolutionReverb (generated IR), AuxReturnBus
+  metering.js                      BS.1770-4 LUFS, EBU 3342 LRA, 4x true peak, LoudnessHistoryGraph, StereoVectorscope, Spectrum, Waveform
+  exporter.js                      Loudness normalization, true-peak verification, 16/24/32-bit WAV, noise-shaped dither, MediaRecorder export
+  storage.js                       IndexedDB session + audio + history persistence & autosave
+  analysis.js                      DOM-free FFT, 1/3-octave bands, tilt, crest, correlation, LR4 math
+  history.js                       Undo/redo with gesture coalescing and transactions
+  presets.js                       Factory presets, localStorage user presets, session state
+  assistant.js                     Rule-based AI mastering assistant
+  reference.js                     Reference comparison, Match EQ, level-matched A/B routed through monitor bus
+  worklet-host.js                  AudioWorklet loader, limiter/meter wrappers, fallback
+  worklets/limiter-processor.js    3 ms lookahead brickwall limiter (AudioWorklet)
+  worklets/meter-processor.js      Live BS.1770-4 & EBU 3342 LRA meter (AudioWorklet)
+  automation.js                    v1.3 automation model: lanes, curve interpolation, schedule building, serialization
+  automation-engine.js             v1.3 sample-accurate automation playback, Write/Touch/Latch recording, offline automation
+  automation-ui.js                 v1.3 automation timeline panel and breakpoint editing
+  automation.css                   v1.3 automation panel styles
+  ui.js                            Main UI controller, track insert racks, aux buses, export controls
+  panels.js                        Wires history, presets, sessions/autosave, assistant and reference panels
+  styles.css                       Dark theme
+tests/                             Node unit tests (node --test)
+tools/browser-check.mjs            Headless Chrome smoke test (37 checks)
+docs/screenshot.png                Latest screenshot of the running app
+docs/screenshot-automation.png     v1.3 automation lanes panel
+```
+
+![AetherMix Pro screenshot](docs/screenshot.png)
