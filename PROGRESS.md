@@ -1,6 +1,6 @@
 # AetherMix Pro: Progress
 
-## Current status: v1.2 (pass 3) complete
+## Current status: v1.3 interactive & dynamic EQ complete (EQ branch)
 
 The app is **8,335 lines** across 18 HTML, CSS and JS files, up from 5,740 in v1.1 (and 2,558 in v1.0).
 With tests (628 lines), browser-check tool (257 lines) and docs, the repository totals ~9,480 lines.
@@ -80,3 +80,17 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 2. Automation lanes (volume, pan, EQ, send levels) with breakpoint editing on the waveform/timeline.
 3. Interactive EQ curve dragging (drag band nodes directly on the EQ canvas, scroll to adjust Q) and dynamic EQ mode.
 4. Custom user impulse response (IR) file upload for Convolution Reverb and WAV/FLAC export worker offloading so the UI stays 60fps during long renders.
+
+## v1.3: Interactive & Dynamic EQ
+
+- Interactive Pro-Q style EQ on the master EQ and on per-track EQ inserts: draggable nodes, wheel or Alt+drag for Q, Shift for fine control, double-click to add, right-click or Delete to remove, hover readout, and pointer/touch support.
+- Band types: bell, low/high shelf, low/high cut at 12/24/48 dB/oct, notch and band-pass, plus per-band bypass and solo audition.
+- Dynamic EQ bands with threshold, ratio, attack, release and signed range, processed in an AudioWorklet with a ScriptProcessor fallback, and drawn live on the curve.
+- Undo/redo, presets/sessions (older sessions still load) and offline export all include the new EQ state and processing.
+- Verification: 53/53 `node --test` tests, 41/41 browser checks, 0 console errors.
+
+### Known limitations (v1.3 EQ)
+- The ScriptProcessor fallback adds one buffer (1024 samples) of latency and runs on the main thread.
+- Dynamic mode applies to bell and shelf bands only.
+- Solo auditions a band-pass around the band frequency; shelves and cuts use a wider band-pass.
+- Spectrum shown behind the master curve is the post-master monitor spectrum.

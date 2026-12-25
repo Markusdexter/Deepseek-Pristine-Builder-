@@ -65,6 +65,19 @@ node tools/browser-check.mjs http://localhost:8765/ docs/screenshot.png
 - **Compressed audio export** via `MediaRecorder` (WebM/Opus or OGG/Opus where supported, with graceful feature detection).
 - **Stems export**: render and download one WAV file per track.
 
+## v1.3: Interactive & Dynamic EQ
+
+The master EQ and every per-track EQ insert now use a Pro-Q style interactive editor.
+
+- **Canvas nodes**: drag a node to change frequency (x, log scale) and gain (y). The mouse wheel or Alt+drag changes Q, and Shift gives fine control. Double-click empty space to add a band (double-click a node to reset its gain). Right-click a node, or select it and press Delete, to remove it. Hovering a node shows its frequency, gain, Q, type and dynamic offset. Arrow keys nudge the selected band. Mouse, pen and touch all work through pointer events.
+- **Filter types per band**: Bell, Low Shelf, High Shelf, Low Cut and High Cut (12/24/48 dB/oct, built from cascaded Butterworth biquads), Notch and Band Pass. Each band has its own bypass and a Solo button that auditions the band as a band-pass.
+- **Display**: the live spectrum sits behind the curves, each band's response is drawn faintly in its own colour, and the summed response is a bold curve. The display range can be switched between ±12, ±18 and ±30 dB.
+- **Dynamic EQ**: any bell or shelf band can be made dynamic, with threshold, ratio, attack, release and a signed range (negative cuts when the band gets loud, positive boosts). A side-chain band-pass detector drives the band, and the moving gain is drawn on the curve in real time, with a dotted line showing the full range. Processing runs in an AudioWorklet (`src/worklets/dynamic-eq-processor.js`) and falls back to a ScriptProcessorNode running the same DSP core.
+- **Integration**: edits are undoable through the snapshot history, saved in presets and sessions (v1.0–v1.2 sessions still load), and rendered in offline WAV, compressed and stem exports.
+- **Track EQ**: each track strip has an **EQ Editor** button that opens the same editor for that track's EQ insert.
+
+New files: `src/eq-dsp.js` (RBJ coefficients, cascades, analytic responses, dynamic gain computer, real-time core), `src/dynamic-eq.js` (upgrades `ParametricEQ` instances and hosts the worklet or fallback), `src/worklets/dynamic-eq-processor.js`, `src/eq-interactive.js` and `src/eq-interactive.css`.
+
 ## Layout
 
 ```

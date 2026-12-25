@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.3.0 (interactive & dynamic EQ)
+
+### Added
+- `src/eq-dsp.js`: DOM-free EQ DSP core with RBJ cookbook coefficients for bell, shelves, cuts, notch and constant-peak band-pass; Butterworth cascades for 12/24/48 dB/oct cuts; analytic band and summed responses; a dynamic EQ gain computer with soft knee for both downward and upward ranges; and `EqDspCore`, a real-time stereo processor using transposed Direct Form II biquads with denormal flushing, per-band bypass, solo audition and dynamic bands.
+- `src/worklets/dynamic-eq-processor.js`: AudioWorklet processor running `EqDspCore`, which reports dynamic offsets and detector levels to the UI. It also runs in `OfflineAudioContext`.
+- `src/dynamic-eq.js`: upgrades every `ParametricEQ` (master and track inserts, live and offline) while keeping its public API. Adds `addBand`, `removeBand`, `getBandResponseDb`, dynamic readouts and a ScriptProcessorNode fallback.
+- `src/eq-interactive.js` + `src/eq-interactive.css`: Pro-Q style interactive editor for the master EQ and a modal editor for each track EQ insert, with draggable nodes, wheel/Alt Q, fine control, double-click add, right-click/Delete remove, hover readout, band inspector with type, slope, bypass, solo and dynamic controls, per-band curves, summed curve, spectrum and live dynamic curves.
+- `tests/eq-v13.test.mjs`: 11 unit tests for response accuracy, cut slopes, the gain computer, dynamic band behaviour, solo/bypass, legacy band normalisation and denormal safety.
+- `tools/browser-check.mjs`: 11 new checks for the EQ worklet backend, node dragging, undo of a drag, wheel Q, double-click add, right-click remove, Delete plus undo, live dynamic movement, dynamic EQ in offline renders, the track EQ editor and loading legacy EQ state.
+
+### Changed
+- `src/audio-engine.js`: attaches the v1.3 EQ upgrade to master and insert EQs and waits for the EQ processors before offline renders and stem renders.
+- `src/ui.js`: loads the interactive EQ after the panels, lets it draw the master curve and render the band controls, and guards the track L/M/H sliders when a track EQ has fewer than 3 bands.
+- `index.html`: version badge updated to v1.3.
+
 ## v1.2.0 (pass 3)
 
 ### Added
