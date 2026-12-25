@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURORA • Professional Mixing & Mastering Suite</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <header class="top-bar">
+      <div class="logo">
+        <span class="logo-mark">A</span>
+        <span class="logo-text">AURORA</span>
+        <span class="logo-sub">MIX & MASTER</span>
+      </div>
+      <div class="transport">
+        <button id="btn-play" class="transport-btn" title="Play/Pause">▶</button>
+        <button id="btn-stop" class="transport-btn" title="Stop">■</button>
+        <div class="time-display">
+          <span id="time-current">00:00.000</span>
+          <span class="time-sep">/</span>
+          <span id="time-total">00:00.000</span>
+        </div>
+        <div class="bpm-display">
+          <label>BPM</label>
+          <span id="bpm-value">120</span>
+        </div>
+      </div>
+      <div class="master-actions">
+        <button id="btn-load" class="action-btn">Load Tracks</button>
+        <button id="btn-export" class="action-btn primary">Export Master</button>
+        <input type="file" id="file-input" multiple accept="audio/*" hidden>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="analyzer-panel">
+        <div class="panel-header">ANALYSIS</div>
+        <canvas id="spectrum-canvas" width="320" height="180"></canvas>
+        <canvas id="waveform-canvas" width="320" height="80"></canvas>
+        <div class="meters-row">
+          <div class="vu-meter" id="vu-left"></div>
+          <div class="vu-meter" id="vu-right"></div>
+        </div>
+        <div class="loudness-display">
+          <div class="lufs-box">
+            <label>INTEGRATED</label>
+            <span id="lufs-value">-∞</span>
+            <span class="unit">LUFS</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="mixer-section">
+        <div class="panel-header">MIXER — Signal Priority Chain Enforced</div>
+        <div id="tracks-container" class="tracks"></div>
+      </section>
+
+      <aside class="effects-panel">
+        <div class="panel-header">MASTERING CHAIN</div>
+        <div id="master-chain" class="chain-modules"></div>
+        <div class="presets-section">
+          <label>PRESETS</label>
+          <select id="preset-select">
+            <option value="flat">Flat / Neutral</option>
+            <option value="streaming">Streaming (-14 LUFS)</option>
+            <option value="loud">Loud Club</option>
+            <option value="warm">Warm Analog</option>
+            <option value="bright">Bright Modern</option>
+            <option value="vocal">Vocal Focus</option>
+            <option value="bass">Bass Heavy</option>
+          </select>
+          <button id="btn-apply-preset" class="small-btn">Apply</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="status-bar">
+      <span id="status-text">Ready • Following Universal AI DAW blueprint</span>
+      <span class="status-right">Sample Rate: <span id="sample-rate">44100</span> Hz</span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
