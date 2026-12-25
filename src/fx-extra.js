@@ -259,7 +259,7 @@ export class ConvolutionReverb {
     this.bypass = Boolean(opts.bypass ?? false);
     this.size = typeof opts.size === "number" ? opts.size : 0.65;
     this.decay = typeof opts.decay === "number" ? opts.decay : 2.2;
-    this.predelay = typeof opts.predelay === "number" ? opts.predelay : 0.018;
+    this.predelay = typeof opts.predelay === "number" ? opts.predelay : 0.020; // v1.3 PRISTINE (Rule 5.2: >= 20 ms)
     this.damping = typeof opts.damping === "number" ? opts.damping : 6500;
     this.mix = typeof opts.mix === "number" ? opts.mix : 0.25;
 

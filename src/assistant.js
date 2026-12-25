@@ -22,6 +22,7 @@ import {
   THIRD_OCTAVE_CENTERS
 } from "./analysis.js";
 import { LUFSMeter } from "./metering.js";
+import { GOLDEN_GENRE_TARGETS, goldenCurveToThirdOctave } from "./golden-curves.js"; // v1.3 PRISTINE
 
 /**
  * Genre target profiles.
@@ -41,7 +42,8 @@ export const GENRE_TARGETS = {
   acoustic: { name: "Acoustic", lufs: -14, lufsTolerance: 1.5, truePeak: -1.0, tilt: -0.8, crest: [11, 18], correlation: [0.3, 0.9], lowBoost: 0, airBoost: 0.8 },
   podcast:  { name: "Podcast", lufs: -16, lufsTolerance: 1.0, truePeak: -1.5, tilt: 0.6, crest: [10, 18], correlation: [0.85, 1.0], lowBoost: -2.0, airBoost: -0.5 },
   lofi:     { name: "Lo-Fi", lufs: -12, lufsTolerance: 1.5, truePeak: -1.0, tilt: -1.4, crest: [8, 14], correlation: [0.3, 0.95], lowBoost: 1.0, airBoost: -3.0 },
-  streaming:{ name: "Streaming (-14)", lufs: -14, lufsTolerance: 1.0, truePeak: -1.0, tilt: -0.5, crest: [8, 14], correlation: [0.3, 0.9], lowBoost: 0.3, airBoost: 0.5 }
+  streaming:{ name: "Streaming (-14)", lufs: -14, lufsTolerance: 1.0, truePeak: -1.0, tilt: -0.5, crest: [8, 14], correlation: [0.3, 0.9], lowBoost: 0.3, airBoost: 0.5 },
+  ...GOLDEN_GENRE_TARGETS // v1.3 PRISTINE (golden-curves.json targets)
 };
 
 /**
@@ -49,6 +51,10 @@ export const GENRE_TARGETS = {
  */
 export function genreTargetCurve(genreKey, centers = THIRD_OCTAVE_CENTERS) {
   const g = GENRE_TARGETS[genreKey] || GENRE_TARGETS.streaming;
+  // v1.3 PRISTINE: use exact 24-band Bark golden curve when present
+  if (Array.isArray(g.barkTarget) && g.barkTarget.length === 24) {
+    return normalizeCurve(centers, goldenCurveToThirdOctave(g.barkTarget, centers));
+  }
   const db = centers.map((f) => {
     let v = g.tilt * Math.log2(f / 1000);
     // Low shelf centred ~80 Hz, air shelf centred ~10 kHz (smooth logistic transitions)

@@ -112,7 +112,7 @@ test("Rule 4.2: 4x oversampled saturation improves alias suppression over 1x by 
   const { oversample4xSaturate } = await import("../../src/pristine-dsp.js");
   const sr = 48000;
   const n = 16384;
-  const x = sineWave(4000, sr, n, 0.95);
+  const x = sineWave(4500, sr, n, 0.95);
   const drive = 5.0;
 
   const y1 = new Float32Array(n);
@@ -126,7 +126,7 @@ test("Rule 4.2: 4x oversampled saturation improves alias suppression over 1x by 
     for (let k = 1; k < power.length; k++) {
       const f = k * binHz;
       if (f < 500 || f > 23500) continue;
-      if (Math.abs(f - 4000) < 300 || Math.abs(f - 12000) < 300 || Math.abs(f - 20000) < 300) continue;
+      if (Math.abs(f - 4500) < 300 || Math.abs(f - 13500) < 300 || Math.abs(f - 22500) < 300) continue;
       s += power[k];
     }
     return 10 * Math.log10(Math.max(1e-20, s));

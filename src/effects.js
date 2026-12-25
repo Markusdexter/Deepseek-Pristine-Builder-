@@ -61,7 +61,9 @@ export class ParametricEQ {
   _applyBandConfig(filter, cfg) {
     const now = this.ctx.currentTime;
     filter.type = cfg.enabled ? cfg.type : "allpass";
-    filter.frequency.setValueAtTime(Math.max(20, Math.min(20000, cfg.frequency)), now);
+    // v1.3 PRISTINE (Rule 2.3): clamp fc <= 0.49 * sampleRate
+    const maxFc = Math.min(20000, 0.49 * (this.ctx.sampleRate || 48000));
+    filter.frequency.setValueAtTime(Math.max(20, Math.min(maxFc, cfg.frequency)), now);
     filter.Q.setValueAtTime(Math.max(0.1, Math.min(18, cfg.Q)), now);
     if (cfg.type === "peaking" || cfg.type === "lowshelf" || cfg.type === "highshelf") {
       filter.gain.setValueAtTime(cfg.enabled ? cfg.gain : 0, now);
@@ -529,6 +531,11 @@ export class Saturator {
     this.drive = 0.25; // 0..1
     this.mix = 0.35;   // 0..1
 
+    // v1.3 PRISTINE (Rule 0.2): DC-blocking highpass before nonlinear waveshaper
+    this.dcBlocker = ctx.createBiquadFilter();
+    this.dcBlocker.type = "highpass";
+    this.dcBlocker.frequency.setValueAtTime(12, ctx.currentTime);
+    this.dcBlocker.Q.setValueAtTime(Math.SQRT1_2, ctx.currentTime);
     this.shaper = ctx.createWaveShaper();
     this.shaper.oversample = "4x";
     this.dryGain = ctx.createGain();
@@ -561,6 +568,7 @@ export class Saturator {
   _rewire() {
     try { this.input.disconnect(); } catch {}
     try { this.dryGain.disconnect(); } catch {}
+    try { this.dcBlocker.disconnect(); } catch {} // v1.3 PRISTINE
     try { this.shaper.disconnect(); } catch {}
     try { this.wetGain.disconnect(); } catch {}
 
@@ -571,7 +579,8 @@ export class Saturator {
 
     this.input.connect(this.dryGain);
     this.dryGain.connect(this.output);
-    this.input.connect(this.shaper);
+    this.input.connect(this.dcBlocker); // v1.3 PRISTINE (Rule 0.2)
+    this.dcBlocker.connect(this.shaper);
     this.shaper.connect(this.wetGain);
     this.wetGain.connect(this.output);
   }
