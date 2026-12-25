@@ -239,6 +239,99 @@ try {
   const ar = JSON.parse(afterReload);
   check("autosave + undo history restored after reload", ar.tracks === 3 && ar.undoLen > 0, afterReload);
 
+  // --- v1.3 AUTOMATION checks ---
+  const autoSetup = await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; const p = window.AetherMixAutomation;" +
+    "e.stop(); while (e.tracks.length) e.removeTrack(e.tracks[0].id);" +
+    "const sr = e.ctx.sampleRate; const b = e.ctx.createBuffer(2, sr * 4, sr);" +
+    "for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = 0.2 * Math.sin(2 * Math.PI * 440 * i / sr); }" +
+    "const tr = e.addTrack('Automation Sine', b);" +
+    "p.store.fromJSON(null); p.store.setMode('read'); e.loop = false;" +
+    "const key = 'track:' + tr.id + ':volume';" +
+    "const sel = document.querySelector('[data-auto-add=\"track:' + tr.id + '\"]'); sel.value = key; sel.dispatchEvent(new Event('change'));" +
+    "await new Promise(r => setTimeout(r, 100));" +
+    "const c = document.getElementById('automationCanvas'); c.scrollIntoView();" +
+    "const rect = c.getBoundingClientRect(); const row = p.layout.find(r => r.kind === 'lane' && r.lane.key === key);" +
+    "if (!row) return JSON.stringify({ laneShown: false });" +
+    "const click = (t, v) => { const x = rect.left + p.timeToX(t); const y = rect.top + p.valueToY(row, v);" +
+    "  c.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true, button: 0, pointerId: 1 }));" +
+    "  window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })); };" +
+    "click(0, 0); click(4, -40);" +
+    "const lane = p.store.getLane(key);" +
+    "return JSON.stringify({ laneShown: true, panel: !!document.getElementById('automationPanel'), pts: lane.points.map(q => [+q.t.toFixed(2), +q.v.toFixed(1)]) });" +
+    "})()");
+  const as = JSON.parse(autoSetup);
+  check("automation panel shows a track volume lane", as.panel && as.laneShown, autoSetup);
+  check("clicking the lane adds breakpoints", as.pts && as.pts.length === 2 && Math.abs(as.pts[1][0] - 4) < 0.05 && Math.abs(as.pts[1][1] + 40) < 1.5, autoSetup);
+
+  const autoPlay = await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; const tr = e.tracks[0];" +
+    "e.seek(0); await e.play(); const out = [];" +
+    "for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 500)); out.push({ t: e.getCurrentTime(), db: 20 * Math.log10(tr.gainNode.gain.value), want: -10 * e.getCurrentTime() }); }" +
+    "e.pause(); await new Promise(r => setTimeout(r, 200));" +
+    "return JSON.stringify({ out, pausedDb: 20 * Math.log10(tr.gainNode.gain.value) });" +
+    "})()");
+  const ap = JSON.parse(autoPlay);
+  const maxErr = Math.max(...ap.out.map(o => Math.abs(o.db - Math.max(-40, o.want))));
+  check("playback: track gain follows the volume automation", ap.out.length === 6 && maxErr < 0.6 && ap.out[ap.out.length - 1].db < -20, "maxErr=" + maxErr.toFixed(2) + " dB " + autoPlay);
+  check("pause restores the manual fader value", Math.abs(ap.pausedDb) < 0.1, "db=" + ap.pausedDb.toFixed(2));
+
+  const autoOffline = await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; const tr = e.tracks[0]; const sr = e.ctx.sampleRate;" +
+    "e.masterLimiter.setParams({ bypass: true });" +
+    "const meas = (buf) => { const ch = buf.getChannelData(0); const pk = (a, b) => { let m = 0; for (let i = Math.floor(a * sr); i < b * sr; i++) m = Math.max(m, Math.abs(ch[i])); return 20 * Math.log10(m); };" +
+    "  return [pk(1.0, 1.05), pk(2.0, 2.05), pk(3.0, 3.05), pk(3.9, 3.98)]; };" +
+    "const stem = meas(await e.renderStemOffline(tr, { includeSends: false }));" +
+    "const mix = meas(await e.renderOffline());" +
+    "const rel = (a) => a.map(v => +(v - a[0]).toFixed(2));" +
+    "return JSON.stringify({ stem: rel(stem), mix: rel(mix) });" +
+    "})()");
+  const ao = JSON.parse(autoOffline);
+  const expectRel = [-10, -20, -29];
+  const offOk = [ao.stem, ao.mix].every(arr => expectRel.every((w, i) => Math.abs(arr[i + 1] - w) < 1.0));
+  check("offline stem + mix renders follow the automation", offOk, autoOffline);
+
+  const autoUndo = await evaluate("(() => {" +
+    "const p = window.AetherMixAutomation; const key = [...p.store.lanes.keys()][0];" +
+    "document.getElementById('btnUndo').click(); const afterUndo = p.store.getLane(key) ? p.store.getLane(key).points.length : 0;" +
+    "document.getElementById('btnRedo').click(); const afterRedo = p.store.getLane(key) ? p.store.getLane(key).points.length : 0;" +
+    "const json = JSON.parse(window.AetherMix.presets.exportSessionJson());" +
+    "return JSON.stringify({ afterUndo, afterRedo, savedLanes: json.automation ? json.automation.lanes.length : 0 });" +
+    "})()");
+  const au = JSON.parse(autoUndo);
+  check("undo/redo of automation point edits", au.afterUndo === 1 && au.afterRedo === 2, autoUndo);
+  check("session JSON contains automation", au.savedLanes === 1, autoUndo);
+
+  const autoRecord = await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; const p = window.AetherMixAutomation; const tr = e.tracks[0];" +
+    "const key = 'track:' + tr.id + ':pan'; p.store.setMode('latch');" +
+    "e.seek(0); await e.play();" +
+    "const pan = document.querySelector('[data-pan=\"' + tr.id + '\"]');" +
+    "pan.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));" +
+    "for (let i = 0; i <= 10; i++) { pan.value = String(-1 + i * 0.2); pan.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 80)); }" +
+    "window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));" +
+    "await new Promise(r => setTimeout(r, 300)); e.pause(); await new Promise(r => setTimeout(r, 100));" +
+    "p.store.setMode('read');" +
+    "const lane = p.store.getLane(key);" +
+    "return JSON.stringify({ pts: lane ? lane.points.length : 0, first: lane ? Math.min(...lane.points.map(q => q.v)) : null, last: lane ? lane.points[lane.points.length - 1].v : null, visible: lane ? lane.visible : false });" +
+    "})()");
+  const arc = JSON.parse(autoRecord);
+  check("latch mode records pan moves while playing", arc.pts >= 3 && arc.first < -0.8 && arc.last > 0.8 && arc.visible, autoRecord);
+
+  if (shot) {
+    await evaluate("(() => { const p = window.AetherMixAutomation; const e = window.AetherMix.engine; e.generateDemoSession(); p.store.fromJSON(null);" +
+      "const cols = [[0, 0], [2, -9], [4, -3], [6, -18], [8, 0]];" +
+      "e.tracks.forEach((tr, i) => { const v = p.store.getLane('track:' + tr.id + ':volume', true); v.visible = true; cols.forEach(([t, val], k) => v.addPoint(t, val - i * 2, k === 1 ? 'exponential' : k === 2 ? 'hold' : 'linear'));" +
+      "  const pan = p.store.getLane('track:' + tr.id + ':pan', true); pan.visible = i !== 1; pan.addPoint(0, -0.8 + i * 0.3); pan.addPoint(4, 0.8 - i * 0.4, 'exponential'); pan.addPoint(8, 0);" +
+      "  if (i === 2) { const s = p.store.getLane('track:' + tr.id + ':sendReverb', true); s.visible = true; s.addPoint(0, 0.1); s.addPoint(5, 0.7); s.addPoint(8, 0.2); } });" +
+      "const mv = p.store.getLane('master:volume', true); mv.visible = true; mv.addPoint(0, -6); mv.addPoint(3, 0, 'exponential'); mv.addPoint(8, -3);" +
+      "const lc = p.store.getLane('master:limCeiling', true); lc.visible = true; lc.addPoint(0, -1); lc.addPoint(6, -3, 'hold'); lc.addPoint(8, -1);" +
+      "p.store.emit('data'); e.seek(2.5); document.getElementById('automationPanel').scrollIntoView(); })()");
+    await sleep(500);
+    const s2 = await send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(shot.replace(/\.png$/, "-automation.png"), Buffer.from(s2.data, "base64"));
+  }
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

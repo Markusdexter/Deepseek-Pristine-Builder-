@@ -50,6 +50,7 @@ export function captureSessionState(engine) {
     loop: engine.loop,
     master,
     auxBuses,
+    automation: engine.automation ? engine.automation.toJSON() : null, // v1.3 AUTOMATION
     tracks: engine.tracks.map((t) => ({
       id: t.id,
       name: t.name,
@@ -133,6 +134,29 @@ export function applySessionState(engine, state, opts = {}) {
     if (state.auxBuses.delay && engine.delayBus) engine.delayBus.setState(state.auxBuses.delay);
   }
   if (typeof state.loop === "boolean") engine.loop = state.loop;
+  // v1.3 AUTOMATION: restore automation lanes (older sessions without automation load with none).
+  // Imported sessions match tracks by name, so lane keys are remapped from saved ids to live ids.
+  if (engine.automation) {
+    if (state.automation && typeof state.automation === "object") {
+      let keyMap;
+      if (!restoreTracks && Array.isArray(state.tracks)) {
+        const idToLive = new Map();
+        for (const ts of state.tracks) {
+          const live = engine.tracks.find((t) => t.name === ts.name);
+          if (live) idToLive.set(ts.id, live.id);
+        }
+        keyMap = (key) => {
+          const parts = String(key).split(":");
+          if (parts[0] !== "track") return key;
+          const liveId = idToLive.get(parts[1]);
+          return liveId ? "track:" + liveId + ":" + parts.slice(2).join(":") : null;
+        };
+      }
+      engine.automation.fromJSON(state.automation, { keyMap });
+    } else {
+      engine.automation.fromJSON(null);
+    }
+  }
   engine._notify();
 }
 
@@ -420,7 +444,10 @@ export class PresetManager {
       genre: "User",
       description: "Saved from current master chain.",
       createdAt: new Date().toISOString(),
-      master: session.master
+      master: session.master,
+      automation: session.automation && Array.isArray(session.automation.lanes)
+        ? { ...session.automation, lanes: session.automation.lanes.filter((l) => String(l.key).startsWith("master:")) }
+        : null // v1.3 AUTOMATION: master-chain automation travels with master-chain presets
     };
     const existingIdx = users.findIndex((p) => p.name.toLowerCase() === trimmed.toLowerCase());
     if (existingIdx >= 0) {
@@ -448,6 +475,18 @@ export class PresetManager {
     const err = validatePreset(preset);
     if (err) throw new Error(err);
     applyMasterState(this.engine, preset.master);
+    // v1.3 AUTOMATION: presets that carry master automation replace the master lanes only
+    if (preset.automation && this.engine.automation) {
+      const store = this.engine.automation;
+      for (const k of [...store.lanes.keys()]) if (k.startsWith("master:")) store.lanes.delete(k);
+      for (const ld of preset.automation.lanes || []) {
+        if (!String(ld.key).startsWith("master:")) continue;
+        const lane = store.getLane(ld.key, true);
+        lane.setPoints(ld.points);
+        lane.visible = Boolean(ld.visible);
+      }
+      store.emit("data");
+    }
     this.currentPresetId = preset.id || null;
     return preset;
   }

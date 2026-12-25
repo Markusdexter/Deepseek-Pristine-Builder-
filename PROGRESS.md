@@ -1,3 +1,15 @@
+# Progress — AetherMix Pro
+
+## v1.3 — Automation lanes (branch v13-automation)
+
+### Added
+- `src/automation.js`: pure automation model (AutomationLane, AutomationStore), linear / exponential / hold interpolation, schedule building from any offset, parameter descriptors with display mapping, serialization, recording thinning (Ramer–Douglas–Peucker) and punch-in/out merge.
+- `src/automation-engine.js`: AutomationEngine that wraps play/pause/stop/seek, schedules lanes sample-accurately on AudioParams, handles loop wraps with lookahead, implements Write / Touch / Latch recording, and applies automation to offline mix and stem renders.
+- `src/automation-ui.js` + `src/automation.css`: automation timeline panel with per-track and master rows, lane show/hide, breakpoint editing (add, drag, multi-drag, delete, shift and box multi-select, segment curves, snap, hover readout), mode selector, undo/redo integration and control-follow during playback.
+- Track mute now has its own post-fader gain node so it can be automated independently of volume.
+- `tests/automation.test.mjs`: 15 unit tests. `tools/browser-check.mjs`: 7 new checks (37 total).
+- `docs/screenshot-automation.png`.
+
 # AetherMix Pro: Progress
 
 ## Current status: v1.2 (pass 3) complete

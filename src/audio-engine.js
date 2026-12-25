@@ -17,6 +17,9 @@ import {
 import { StereoDelay, ConvolutionReverb, AuxReturnBus } from "./fx-extra.js";
 import { LUFSMeter } from "./metering.js";
 import { loadWorkletModules, createLimiter, WorkletMeter, swapLimiter } from "./worklet-host.js";
+// v1.3 AUTOMATION: offline automation rendering helpers
+import { applyOfflineAutomation, trackHasMuteAutomation, trackHasSendAutomation } from "./automation-engine.js";
+import { getAutomationStore } from "./automation.js";
 import {
   encodeWavArrayBuffer,
   encodeWavBlob,
@@ -171,10 +174,13 @@ export class Track {
     this.sendDelayGain.gain.value = 0;
 
     this.panner.connect(this.gainNode);
-    this.gainNode.connect(this.analyser);
+    // v1.3 AUTOMATION: dedicated post-fader mute gain so mute can be automated independently of volume
+    this.muteGain = ctx.createGain();
+    this.gainNode.connect(this.muteGain);
+    this.muteGain.connect(this.analyser);
     this.analyser.connect(this.output);
-    this.gainNode.connect(this.sendReverbGain);
-    this.gainNode.connect(this.sendDelayGain);
+    this.muteGain.connect(this.sendReverbGain);
+    this.muteGain.connect(this.sendDelayGain);
 
     /** @type {Array<{ id: string, type: string, enabled: boolean, processor: any }>} */
     this.inserts = [];
@@ -383,8 +389,11 @@ export class Track {
   }
 
   _applyGain() {
-    const target = this._effectiveMute ? 0 : dbToGain(this.volumeDb);
-    this.gainNode.gain.setTargetAtTime(target, this.ctx.currentTime, 0.01);
+    // v1.3 AUTOMATION: fader and mute are separate gain stages (same audible result as before)
+    this.gainNode.gain.setTargetAtTime(dbToGain(this.volumeDb), this.ctx.currentTime, 0.01);
+    if (this.muteGain) {
+      this.muteGain.gain.setTargetAtTime(this._effectiveMute ? 0 : 1, this.ctx.currentTime, 0.005);
+    }
   }
 
   /** @returns {number} Instantaneous peak level in dBFS */
@@ -452,6 +461,7 @@ export class AudioEngine {
     this.workletMeter = null;
     this.useWorkletLimiter = true;
     this.limiterKind = "dynamics-fallback";
+    getAutomationStore(this); // v1.3 AUTOMATION: session automation lanes
   }
 
   /** Initialize AudioContext and wire the full master processing chain + aux buses + monitor bus. */
@@ -854,6 +864,7 @@ export class AudioEngine {
     src.buffer = tr.buffer;
 
     let prev = src;
+    const offlineEqNodes = []; // v1.3 AUTOMATION
     for (const slot of tr.inserts) {
       const proc = createInsertProcessor(offline, slot.type, typeof slot.processor.getState === "function" ? slot.processor.getState() : null);
       if (!slot.enabled) {
@@ -862,6 +873,7 @@ export class AudioEngine {
       }
       prev.connect(proc.input);
       prev = proc.output;
+      if (slot.type === "eq") offlineEqNodes.push(proc); // v1.3 AUTOMATION
     }
 
     const panner = offline.createStereoPanner();
@@ -869,25 +881,37 @@ export class AudioEngine {
 
     const gain = offline.createGain();
     gain.gain.value = dbToGain(tr.volumeDb);
+    // v1.3 AUTOMATION: post-fader mute stage (static unless a mute lane exists)
+    const muteGain = offline.createGain();
+    const autoMuted = tr._effectiveMute && trackHasMuteAutomation(this, tr.id);
+    muteGain.gain.value = autoMuted ? 0 : 1;
 
     prev.connect(panner);
     panner.connect(gain);
-    gain.connect(bus);
+    gain.connect(muteGain);
+    muteGain.connect(bus);
 
-    if (offRevBus && tr.sendReverbLevel > 0) {
+    let sendRev = null;
+    let sendDly = null;
+    const offEq = offlineEqNodes[0] || null; // v1.3 AUTOMATION: mirrors the track's first EQ insert
+    // v1.3 AUTOMATION: create sends when automated even if the static send level is 0
+    if (offRevBus && (tr.sendReverbLevel > 0 || trackHasSendAutomation(this, tr.id, "sendReverb"))) {
       const sr = offline.createGain();
       sr.gain.value = tr.sendReverbLevel;
-      gain.connect(sr);
+      muteGain.connect(sr);
       sr.connect(offRevBus.input);
+      sendRev = sr;
     }
-    if (offDlyBus && tr.sendDelayLevel > 0) {
+    if (offDlyBus && (tr.sendDelayLevel > 0 || trackHasSendAutomation(this, tr.id, "sendDelay"))) {
       const sd = offline.createGain();
       sd.gain.value = tr.sendDelayLevel;
-      gain.connect(sd);
+      muteGain.connect(sd);
       sd.connect(offDlyBus.input);
+      sendDly = sd;
     }
 
     src.start(0);
+    return { panner, gain, muteGain, sendReverb: sendRev, sendDelay: sendDly, eq: offEq }; // v1.3 AUTOMATION
   }
 
   /**
@@ -955,12 +979,16 @@ export class AudioEngine {
 
     // Rebuild active tracks
     const anySolo = this.tracks.some((t) => t.solo);
+    const autoNodes = []; // v1.3 AUTOMATION
     for (const tr of this.tracks) {
       if (!tr.buffer) continue;
       const muted = anySolo ? !tr.solo : tr.mute;
-      if (muted) continue;
-      this._buildOfflineTrack(offline, tr, bus, offRevBus, offDlyBus);
+      // v1.3 AUTOMATION: keep tracks with mute automation (mute node starts closed unless solo-silenced)
+      if (muted && !(trackHasMuteAutomation(this, tr.id) && !(anySolo && !tr.solo))) continue;
+      const nodes = this._buildOfflineTrack(offline, tr, bus, offRevBus, offDlyBus);
+      autoNodes.push({ track: tr, nodes });
     }
+    applyOfflineAutomation(this, offline, autoNodes, { eq, outGain, limiter: lim }, { duration }); // v1.3 AUTOMATION
 
     return offline.startRendering();
   }
@@ -982,19 +1010,20 @@ export class AudioEngine {
     let offRevBus = null;
     let offDlyBus = null;
     if (opts.includeSends !== false) {
-      if (this.reverbBus && track.sendReverbLevel > 0) {
+      if (this.reverbBus && (track.sendReverbLevel > 0 || trackHasSendAutomation(this, track.id, "sendReverb"))) { // v1.3 AUTOMATION
         offRevBus = new AuxReturnBus(offline, new ConvolutionReverb(offline, this.reverbBus.effect.getState()), this.reverbBus.returnDb);
         offRevBus.setState(this.reverbBus.getState());
         offRevBus.output.connect(bus);
       }
-      if (this.delayBus && track.sendDelayLevel > 0) {
+      if (this.delayBus && (track.sendDelayLevel > 0 || trackHasSendAutomation(this, track.id, "sendDelay"))) { // v1.3 AUTOMATION
         offDlyBus = new AuxReturnBus(offline, new StereoDelay(offline, this.delayBus.effect.getState()), this.delayBus.returnDb);
         offDlyBus.setState(this.delayBus.getState());
         offDlyBus.output.connect(bus);
       }
     }
 
-    this._buildOfflineTrack(offline, track, bus, offRevBus, offDlyBus);
+    const nodes = this._buildOfflineTrack(offline, track, bus, offRevBus, offDlyBus);
+    applyOfflineAutomation(this, offline, [{ track, nodes }], null, { duration }); // v1.3 AUTOMATION
     bus.connect(offline.destination);
     return offline.startRendering();
   }

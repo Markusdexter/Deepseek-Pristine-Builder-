@@ -18,7 +18,7 @@ Click **Demo Session** to load three synthesized stems, or drop WAV, MP3, FLAC o
 ## Test
 
 ```bash
-node --test                                   # DOM-free DSP unit tests (42 tests)
+node --test                                   # DOM-free DSP unit tests (57 tests)
 for f in src/*.js src/worklets/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
 
 # Scripted headless-Chrome smoke test (needs google-chrome and a server on :8765)
@@ -27,6 +27,15 @@ node tools/browser-check.mjs http://localhost:8765/ docs/screenshot.png
 ```
 
 ## Features
+
+### v1.3 — Automation lanes
+
+- **Automation panel** under the mixer: a timeline row per track (mini waveform) plus a Master row, all sharing one time axis and playhead. Use the "+ Lane…" menu on each row to show lanes for Volume, Pan, Mute, Aux 1 / Aux 2 sends, and the track EQ band gains and frequencies. Master lanes: Master Volume, the gain of each of the 6 master EQ bands, and Limiter Ceiling. Lanes can be hidden without deleting their automation, and rows can be collapsed.
+- **Breakpoint editing**: click to add a point, drag to move it (selected points move together), double-click or Delete/Backspace to remove, Shift+click to toggle selection, drag on empty space for box select, hover to see the value and time. Each segment can be Linear, Exponential (slow start) or Hold/step (right-click a point to cycle, or use the Segment buttons). Optional snap to a 1/2 s, 1/4 s, 1/8 s or 50 ms grid. Click the ruler to seek.
+- **Modes**: Off, Read, Write, Touch, Latch. In Write, Touch and Latch, moving mixer faders, pan, sends, mute, track EQ gains, master volume, master EQ gains or the limiter ceiling while playing records automation. Touch records only while the control is held and then returns to the previous automation. Write and Latch keep writing the last value until playback stops.
+- **Sample-accurate playback**: lanes are scheduled on AudioParams from the current position (linear/exponential ramps, `setValueCurveAtTime` for shaped segments, steps for holds and mutes). Playback is rescheduled on seek, edits, mode changes and loop wraps (the next loop pass is scheduled ahead of the wrap). Stopping or pausing restores the manual values with a short de-click ramp.
+- **Offline export**: WAV, compressed and stem renders apply the same automation.
+- **Persistence**: automation is stored in session JSON, IndexedDB sessions/autosave and undo history. Older sessions load with no automation. User presets store master-chain automation. Every edit and recording is undoable.
 
 **Mixing & Routing**
 - Multi-track mixer with per-track **reorderable insert chains** (drag-and-drop or up/down buttons) supporting 3-band EQ, Compressor, Saturator, Stereo/Ping-Pong Delay, and Convolution Reverb per track.
@@ -84,12 +93,17 @@ src/
   worklet-host.js                  AudioWorklet loader, limiter/meter wrappers, fallback
   worklets/limiter-processor.js    3 ms lookahead brickwall limiter (AudioWorklet)
   worklets/meter-processor.js      Live BS.1770-4 & EBU 3342 LRA meter (AudioWorklet)
+  automation.js                    v1.3 automation model: lanes, curve interpolation, schedule building, serialization
+  automation-engine.js             v1.3 sample-accurate automation playback, Write/Touch/Latch recording, offline automation
+  automation-ui.js                 v1.3 automation timeline panel and breakpoint editing
+  automation.css                   v1.3 automation panel styles
   ui.js                            Main UI controller, track insert racks, aux buses, export controls
   panels.js                        Wires history, presets, sessions/autosave, assistant and reference panels
   styles.css                       Dark theme
 tests/                             Node unit tests (node --test)
-tools/browser-check.mjs            Headless Chrome smoke test (30 checks)
+tools/browser-check.mjs            Headless Chrome smoke test (37 checks)
 docs/screenshot.png                Latest screenshot of the running app
+docs/screenshot-automation.png     v1.3 automation lanes panel
 ```
 
 ![AetherMix Pro screenshot](docs/screenshot.png)

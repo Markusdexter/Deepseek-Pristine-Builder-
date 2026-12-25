@@ -1,0 +1,27 @@
+/* AetherMix Pro — Automation lanes (v1.3 AUTOMATION) */
+.automation-panel .auto-header { flex-wrap: wrap; gap: 8px; }
+.auto-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.auto-toolbar select { background: #0f1522; color: #dbe4f0; border: 1px solid #243044; border-radius: 4px; font-size: 11px; padding: 2px 4px; }
+.auto-modes { display: inline-flex; gap: 2px; padding: 2px; background: #0b0f17; border: 1px solid #243044; border-radius: 6px; }
+.auto-mode { min-width: 46px; }
+.auto-mode[data-auto-mode="write"].active-on,
+.auto-mode[data-auto-mode="touch"].active-on,
+.auto-mode[data-auto-mode="latch"].active-on { background: #b91c1c; color: #fff; border-color: #ef4444; }
+.auto-sep { width: 1px; height: 18px; background: #243044; margin: 0 4px; }
+.auto-readout { font: 11px ui-monospace, monospace; color: #facc15; min-width: 120px; }
+.auto-body { display: grid; grid-template-columns: 190px 1fr; border: 1px solid #1f2937; border-radius: 6px; overflow: hidden; background: #0b0f17; }
+.auto-headers { background: #0e1420; border-right: 1px solid #1f2937; }
+.auto-h-row { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 2px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; color: #cbd5e1; overflow: hidden; }
+.auto-h-ruler { color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; font-size: 10px; }
+.auto-h-lane { flex-direction: row; align-items: center; padding-left: 18px; background: #0b1019; }
+.auto-lane-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.auto-lane-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auto-lane-pts { color: #64748b; font: 10px ui-monospace, monospace; }
+.auto-track-line { display: flex; align-items: center; gap: 6px; }
+.auto-track-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auto-track-line select { flex: 1; min-width: 0; background: #0f1522; color: #9fb0c7; border: 1px solid #243044; border-radius: 4px; font-size: 11px; }
+.auto-scroll { position: relative; overflow-x: hidden; overflow-y: auto; max-height: 620px; }
+#automationCanvas { display: block; touch-action: none; outline: none; }
+.auto-tooltip { position: absolute; pointer-events: none; background: rgba(15,23,42,0.95); color: #f8fafc; border: 1px solid #334155; border-radius: 4px; padding: 2px 6px; font: 11px ui-monospace, monospace; white-space: nowrap; z-index: 5; }
+.auto-hint { margin-top: 6px; font-size: 11px; }
+@media (max-width: 780px) { .auto-body { grid-template-columns: 130px 1fr; } }

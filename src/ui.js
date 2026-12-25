@@ -1005,6 +1005,13 @@ export function syncUIFromEngine() {
 
 window.addEventListener("DOMContentLoaded", async () => {
   bootstrap();
+  // v1.3 AUTOMATION: mount the automation lanes panel and hook transport/offline playback
+  try {
+    const autoUi = await import("./automation-ui.js");
+    window.AetherMixAutomation = autoUi.initAutomationUI(engine, { setStatus });
+  } catch (err) {
+    console.error("AetherMix: automation panel failed to initialise", err);
+  }
   try {
     const panels = await import("./panels.js");
     panels.initPanels({ engine, syncUIFromEngine, setStatus, ensureAnalyzer, hooks, onTransport, loudnessGraph, vectorscope });

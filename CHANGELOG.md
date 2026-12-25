@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.3.0 — Automation lanes
+
+### Added
+- DAW-style automation lanes for track volume, pan, mute, Aux 1/Aux 2 sends, track EQ band gains/frequencies, master volume, master EQ band gains and limiter ceiling.
+- Breakpoint editing with multi-select (Shift, box select), per-segment Linear / Exponential / Hold curves, optional grid snap, hover value readout and ruler seek.
+- Automation modes Off, Read, Write, Touch and Latch with recording of control moves during playback.
+- Sample-accurate AudioParam scheduling with correct rescheduling on seek, stop, edits and loop boundaries.
+- Automation applied identically in offline WAV / compressed / stems export.
+- Automation saved in session JSON, IndexedDB sessions and autosave, and user presets (master lanes); undo/redo support; older sessions load unchanged.
+
+### Changed
+- Track routing inserts a dedicated post-fader mute gain (audibly identical to v1.2).
+
 ## v1.2.0 (pass 3)
 
 ### Added
