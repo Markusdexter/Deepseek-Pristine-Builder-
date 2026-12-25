@@ -21,7 +21,7 @@ import { stftMagnitudes } from "./dsp-core.js";
  */
 export function onsetDetectionFunction(signal, sampleRate, opts = {}) {
   const fftSize = opts.fftSize || 1024;
-  const hop = opts.hop || 256;
+  const hop = opts.hop || 64;
   const gamma = opts.compression || 100;
   const stft = stftMagnitudes(signal, sampleRate, { fftSize, hop });
   const frames = stft.frames;
@@ -171,7 +171,11 @@ export function resolveTempoOctave(bpm, onsetTimes, candidates, opts = {}) {
   if (mad / med > (opts.regularity ?? 0.12)) return bpm; // irregular spacing: trust autocorrelation
   const ioiBpm = 60 / med;
   const close = (a, b, tol = 0.04) => Math.abs(a - b) / b < tol;
-  if (close(ioiBpm, bpm)) return bpm;
+  if (close(ioiBpm, bpm)) {
+    // Regular onset spacing is a precise tempo estimate; refine the autocorrelation result with it
+    // when both agree within 2%.
+    return Math.abs(ioiBpm - bpm) / bpm < 0.02 ? Math.round(ioiBpm * 100) / 100 : bpm;
+  }
   if (close(ioiBpm, bpm * 2)) {
     const best = candidates[0] ? candidates[0].score : 0;
     const dbl = candidates.find((c) => close(c.bpm, ioiBpm, 0.05));
