@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AetherMix Pro — Mixing & Mastering Suite</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #1a1d27;
+      --accent: #6c5ce7;
+      --accent-hover: #a29bfe;
+      --text: #e8e8f0;
+      --muted: #8b8fa3;
+      --danger: #e74c3c;
+      --success: #2ecc71;
+      --border: #2d3142;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.5px; }
+    .version { font-size: 0.75rem; color: var(--muted); margin-left: 8px; }
+    main { flex: 1; display: grid; grid-template-columns: 280px 1fr 320px; gap: 1px; background: var(--border); }
+    .panel { background: var(--panel); padding: 16px; overflow-y: auto; }
+    .tracks-panel h2, .master-panel h2, .viz-panel h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+    .track { background: #12141c; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .track-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .track-name { font-weight: 500; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: #2d3142; }
+    button.danger { background: var(--danger); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    label { font-size: 0.75rem; color: var(--muted); display: block; margin-top: 6px; }
+    .meter-container { height: 120px; background: #0a0c12; border-radius: 6px; position: relative; overflow: hidden; margin-top: 8px; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .controls { display: flex; gap: 8px; margin-top: 12px; }
+    .status { font-size: 0.75rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AetherMix Pro<span class="version">v0.1 — Building to 2500+ lines</span></h1>
+    </div>
+    <div class="status" id="status">Ready — AudioContext will start on interaction</div>
+  </header>
+  <main>
+    <section class="panel tracks-panel">
+      <h2>Tracks</h2>
+      <div id="tracks"></div>
+      <div class="controls">
+        <button id="addTrack">+ Add Track</button>
+        <button id="loadFile" class="secondary">Load Audio</button>
+        <input type="file" id="fileInput" accept="audio/*" multiple style="display:none">
+      </div>
+    </section>
+    <section class="panel viz-panel">
+      <h2>Spectrum & Waveform</h2>
+      <div class="meter-container">
+        <canvas id="spectrum"></canvas>
+      </div>
+      <div class="meter-container" style="height:80px; margin-top:8px;">
+        <canvas id="waveform"></canvas>
+      </div>
+      <div id="meters" style="margin-top:12px; font-size:0.8rem;">
+        LUFS: <span id="lufs">--</span> &nbsp; True Peak: <span id="truepeak">--</span>
+      </div>
+    </section>
+    <section class="panel master-panel">
+      <h2>Master Chain</h2>
+      <div>
+        <label>Master Gain</label>
+        <input type="range" id="masterGain" min="-24" max="12" value="0" step="0.1">
+        <span id="masterGainVal">0.0 dB</span>
+      </div>
+      <div style="margin-top:12px;">
+        <label>EQ Low Shelf (Hz / dB)</label>
+        <input type="range" id="eqLowFreq" min="20" max="500" value="100" step="1">
+        <input type="range" id="eqLowGain" min="-12" max="12" value="0" step="0.1">
+      </div>
+      <div style="margin-top:8px;">
+        <label>Compressor Threshold / Ratio</label>
+        <input type="range" id="compThresh" min="-40" max="0" value="-18" step="0.5">
+        <input type="range" id="compRatio" min="1" max="20" value="4" step="0.1">
+      </div>
+      <div class="controls">
+        <button id="exportBtn">Export WAV</button>
+        <button id="analyzeBtn" class="secondary">Analyze</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
