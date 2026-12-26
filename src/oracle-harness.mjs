@@ -29,6 +29,30 @@ export function computeRMS(buf) {
   return Math.sqrt(sum / buf.length);
 }
 
+/**
+ * Arithmetic mean (DC component) of a sample buffer.
+ * Empty or absent buffers return 0. Non-finite samples propagate naturally;
+ * callers should pair this metric with hasNaNOrInf when validating audio.
+ */
+export function computeDC(buf) {
+  if (!buf || buf.length === 0) return 0;
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) sum += buf[i];
+  return sum / buf.length;
+}
+
+/**
+ * True when a sample buffer contains NaN or either infinity.
+ * Empty or absent buffers are treated as having no invalid samples.
+ */
+export function hasNaNOrInf(buf) {
+  if (!buf || buf.length === 0) return false;
+  for (let i = 0; i < buf.length; i++) {
+    if (!Number.isFinite(buf[i])) return true;
+  }
+  return false;
+}
+
 export function computePeak(buf) {
   if (!buf || buf.length === 0) return 0;
   let peak = 0;
