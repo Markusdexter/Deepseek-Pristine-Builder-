@@ -74,3 +74,5 @@ Two workbench branches contain competing control-plane proposals:
 - Separate stacked task PR #11 adds both helpers and regression assertions without changing DSP algorithms or thresholds. On task commit `d13ab94ab6cfe139a97a19b15970ff3ed7bb1837811db1308fbff4ccc6dc3628`, GitHub Actions run `52019741202` succeeded: all four root tests passed; AetherMix test step was skipped because no matching tests were present.
 - PR #5 remains not green on its own head until PR #11 is reviewed and integrated into the parent workbench branch. The later PR #11 head contains only an append-only evidence event after the passing code commit; its new run was pending at last poll.
 - No DSP algorithms, thresholds, or historical ledger rows were modified by the fix. No merge occurred.
+
+- Latest parent branch recheck: run `52019882899` failed again at `Root DSP oracle tests`; Control Center and module syntax checks passed. The independent stacked fix branch passed latest run `52019932236` (job `160841683161`) on its current evidence head. Parent PR #5 remains blocked until PR #11 is reviewed and integrated into the parent workbench branch.
