@@ -70,7 +70,7 @@ jobs:
           node --input-type=module -e '
             import { readFileSync, writeFileSync } from "node:fs";
             const html = readFileSync("PRISTINE-BUILDER-CONTROL-CENTER.html", "utf8");
-            const match = html.match(/<script>([\\s\\S]*?)<\\/script>/);
+            const match = html.match(/<script>([\s\S]*?)<\/script>/);
             if (!match) throw new Error("Control Center script block not found");
             writeFileSync("/tmp/control-center-check.js", match[1]);
           '
