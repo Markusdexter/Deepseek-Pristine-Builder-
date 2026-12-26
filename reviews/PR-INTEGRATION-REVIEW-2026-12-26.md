@@ -84,3 +84,12 @@ Do not flatten the Python and browser implementations into one giant executable 
 - Source/test inspection via exact repository paths and blob IDs.
 - Static review only for DSP/security findings; no local pytest or Node test command was run in this review environment.
 - Therefore: CI status for PR #1 is **VERIFIED from GitHub Actions**; PR #2 test count is **REPORTED**; all code-review findings are **REVIEW OBSERVATIONS pending reproduction/fix tests**.
+
+
+## External architecture references consulted
+
+- GitHub Actions concurrency controls the scheduling of jobs/workflows sharing a concurrency group; it is not a general file-lock primitive, and by default a new pending run replaces the previous pending run. Optional `queue: max` permits up to 100 pending runs: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+- Cloudflare Durable Objects provide a single current instance with strongly consistent transactional storage and are explicitly intended for coordination and real-time collaboration. This is a candidate for a future shared coordinator, not an implementation or provider decision: https://developers.cloudflare.com/workers/platform/storage-options/
+- Durable Objects can also coordinate WebSocket clients for bidirectional live communication: https://developers.cloudflare.com/durable-objects/best-practices/websockets/
+
+Any backend choice still requires a threat model, transaction design, lease semantics, cost/performance load test, recovery plan and owner approval.
