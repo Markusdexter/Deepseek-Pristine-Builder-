@@ -1,0 +1,67 @@
+{
+  "schema": "pristine-builder.event.v1",
+  "event_id": "PB-EV-CONTROL-CENTER-BASELINE-R2",
+  "timestamp_utc": "2026-12-26T22:38:51.151Z",
+  "actor": "ChatGPT lead coordinator",
+  "task_id": "CONTROL-CENTER-20261226",
+  "event_type": "EVIDENCE",
+  "status": "RECORDED_NOT_TESTED",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "base_commit": "ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0",
+  "work_branch": "workbench/control-center-20261226",
+  "lock_ref": "locks/control-center-20261226",
+  "issue": 4,
+  "files_touched": [
+    "PRISTINE-BUILDER-CONTROL-CENTER.html",
+    "index.html",
+    "README.md",
+    "coordination/TRUTH-REGISTER.md",
+    "coordination/evidence/TREE-MANIFEST-2026-12-26-R2.json",
+    "coordination/evidence/BASELINE-2026-12-26-R2.md"
+  ],
+  "observations": {
+    "tree_entries": 69,
+    "blobs": 64,
+    "directories": 5,
+    "total_file_bytes": 8481123,
+    "html_files": 13,
+    "duplicate_groups": 4,
+    "branches": [
+      "aethermix-pro",
+      "locks/control-center-20261226",
+      "main",
+      "mixing-mastering-suite",
+      "workbench/access-verification-2026-12-26",
+      "workbench/control-center-2026-12-26",
+      "workbench/control-center-20261226"
+    ],
+    "open_prs": [
+      5,
+      2,
+      1
+    ],
+    "ruleset": {
+      "name": "Dont delete",
+      "enforcement": "active",
+      "rules": [
+        "deletion",
+        "non_fast_forward"
+      ]
+    },
+    "main_protected": false,
+    "ledger_records": 3,
+    "ledger_null_parent_hashes": 3
+  },
+  "tests": {
+    "status": "NOT_RUN",
+    "reason": "GitHub connector can inspect repository and write proposal artifacts but did not execute browser or local project tests."
+  },
+  "deletions": 0,
+  "source_code_changes": 0,
+  "notes": [
+    "All original files preserved.",
+    "Work branch remains a proposal; no merge performed.",
+    "Identical Git blob groups are catalogued, not removed.",
+    "External agents were not launched."
+  ]
+}
