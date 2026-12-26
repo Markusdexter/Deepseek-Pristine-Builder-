@@ -19,9 +19,9 @@
   "dependencies": [
     "CONTROL-CENTER-20261226"
   ],
-  "status": "REVIEW",
+  "status": "BLOCKED_DUPLICATE",
   "started_at": "2026-12-26T22:41:45.282Z",
-  "heartbeat_at": "2026-12-26T22:42:49.227Z",
+  "heartbeat_at": "2026-12-26T22:45:20.537Z",
   "expires_at": "2026-12-26T23:12:49.227Z",
   "heartbeat_interval_minutes": 10,
   "base_commit": "c0708fbaaf4c5d34ed137a89aa5534f313fd877e9d614a3c12ad6ca24fe5f7f0",
@@ -38,7 +38,9 @@
     "src/test-foundations.mjs",
     "coordination/events/2026-12-26T22-42-49-227Z-ORACLE-EXPORTS-CI-PASS.json"
   ],
-  "blockers": [],
+  "blockers": [
+    "Pre-existing active claim ORACLE-HARNESS-CONTRACT-20261226 (issue #9) owns the same src/oracle-harness.mjs and src/test-foundations.mjs paths; do not continue edits or merge this duplicate branch."
+  ],
   "non_goals": [
     "no DSP algorithm changes",
     "no threshold weakening",
@@ -55,5 +57,12 @@
       "src/test-rbj-biquad.mjs",
       "src/test-svf.mjs"
     ]
+  },
+  "handoff": {
+    "issue": 9,
+    "branch": "workbench/oracle-harness-contract-20261226",
+    "review_required": true,
+    "our_branch": "workbench/oracle-harness-exports-20261226",
+    "our_ci_run": 52019932236
   }
 }
