@@ -11,12 +11,32 @@
   "github_issue": 4,
   "started_at": "2026-12-26T23:34:56+01:00",
   "lease_minutes": 30,
-  "heartbeat_due_at": "2026-12-26T23:44:56+01:00",
-  "expires_at": "2026-12-27T00:04:56+01:00",
-  "dependencies": ["main@ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0"],
-  "files_touched": ["coordination/claims/CONTROL-CENTER-20261226.json", "PRISTINE-BUILDER-CONTROL-CENTER.html", "coordination/PROTOCOL.md", "coordination/TRUTH-REGISTER.md", "coordination/evidence/BASELINE-2026-12-26.md"],
+  "heartbeat_due_at": "2026-12-26T22:50:27.452Z",
+  "expires_at": "2026-12-26T23:10:27.452Z",
+  "dependencies": [
+    "main@ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0"
+  ],
+  "files_touched": [
+    "coordination/claims/CONTROL-CENTER-20261226.json",
+    "coordination/PROTOCOL.md",
+    "coordination/TRUTH-REGISTER.md",
+    "coordination/evidence/BASELINE-2026-12-26.md",
+    "coordination/evidence/BASELINE-2026-12-26-R2.md",
+    "coordination/evidence/TREE-MANIFEST-2026-12-26-R2.json",
+    "coordination/RESEARCH/SECURITY-GOVERNANCE-2026-12-26.md",
+    "coordination/events/2026-12-26T22-38-51-151Z-CONTROL-CENTER-BASELINE-R2.json",
+    "coordination/events/2026-12-26T22-40-25-160Z-CONTROL-CENTER-BRANCH-CONFLICT.json",
+    "README.md",
+    "index.html",
+    "PRISTINE-BUILDER-CONTROL-CENTER.html"
+  ],
   "output_branch": "workbench/control-center-20261226",
-  "non_goals": ["no deletion", "no merges", "no modification of existing source or ledger", "no claim that external agents have started"],
+  "non_goals": [
+    "no deletion",
+    "no merges",
+    "no modification of existing source or ledger",
+    "no claim that external agents have started"
+  ],
   "coordination": "Atomic Git ref locks/control-center-20261226; same task slug must not be claimed by another contributor.",
-  "last_updated_at": "2026-12-26T23:34:56+01:00"
+  "last_updated_at": "2026-12-26T22:40:27.452Z"
 }
