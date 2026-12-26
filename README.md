@@ -12,7 +12,7 @@ A research and engineering workspace for evidence-led DSP, audio tooling, algori
 
 ## Control Center
 
-Open [PRISTINE-BUILDER-CONTROL-CENTER.html](PRISTINE-BUILDER-CONTROL-CENTER.html) in a modern browser. It is a single-file interface with:
+Open the repository root `index.html` (or [PRISTINE-BUILDER-CONTROL-CENTER.html](PRISTINE-BUILDER-CONTROL-CENTER.html) directly) in a modern browser. The root entry point redirects to the standalone control center. The Applications view inventories every tracked HTML entry point. It is a single-file interface with:
 - live recursive repository inventory and safe text previews;
 - duplicate blob detection and Git object hash verification;
 - local checkout folder import for offline inspection;
@@ -58,4 +58,4 @@ Record path, byte size, Git blob ID, commit SHA, timestamp, exact test command, 
 
 ## Current baseline
 
-See [coordination/evidence/BASELINE-2026-12-26.md](coordination/evidence/BASELINE-2026-12-26.md). This baseline records what was observed and what remains unverified; it is not a blanket approval of all repository content.
+See the original [baseline record](coordination/evidence/BASELINE-2026-12-26.md) and the later [reconciled baseline R2](coordination/evidence/BASELINE-2026-12-26-R2.md). This baseline records what was observed and what remains unverified; it is not a blanket approval of all repository content.
