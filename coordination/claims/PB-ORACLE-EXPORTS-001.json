@@ -12,15 +12,16 @@
   ],
   "files_exclusive": [
     "src/oracle-harness.mjs",
-    "src/test-foundations.mjs"
+    "src/test-foundations.mjs",
+    "coordination/events/2026-12-26T22-42-26-172Z-ORACLE-HARNESS-CI-FAILURE.json"
   ],
   "dependencies": [
     "CONTROL-CENTER-20261226"
   ],
   "status": "CLAIMED",
   "started_at": "2026-12-26T22:41:45.282Z",
-  "heartbeat_at": "2026-12-26T22:41:45.282Z",
-  "expires_at": "2026-12-26T23:11:45.282Z",
+  "heartbeat_at": "2026-12-26T22:42:26.172Z",
+  "expires_at": "2026-12-26T23:12:26.172Z",
   "heartbeat_interval_minutes": 10,
   "base_commit": "c0708fbaaf4c5d34ed137a89aa5534f313fd877e9d614a3c12ad6ca24fe5f7f0",
   "branch": "workbench/oracle-harness-exports-20261226",
@@ -31,7 +32,11 @@
     "node src/test-dc-blocker.mjs",
     "GitHub Actions Repository quality gates"
   ],
-  "files_touched": [],
+  "files_touched": [
+    "src/oracle-harness.mjs",
+    "src/test-foundations.mjs",
+    "coordination/events/2026-12-26T22-42-26-172Z-ORACLE-HARNESS-CI-FAILURE.json"
+  ],
   "blockers": [],
   "non_goals": [
     "no DSP algorithm changes",
