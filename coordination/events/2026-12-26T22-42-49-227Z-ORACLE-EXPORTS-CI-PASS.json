@@ -1,0 +1,40 @@
+{
+  "schema": "pristine-builder.event.v1",
+  "event_id": "PB-EV-ORACLE-EXPORTS-CI-PASS-001",
+  "timestamp_utc": "2026-12-26T22:42:49.227Z",
+  "actor": "ChatGPT lead coordinator",
+  "task_id": "PB-ORACLE-EXPORTS-001",
+  "event_type": "EVIDENCE",
+  "status": "PASS",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "commit_sha": "d13ab94ab6cfe139a97a19b15970ff3ed7bb1837811db1308fbff4ccc6dc3628",
+  "workflow_run_id": 52019741202,
+  "job_id": 160841068563,
+  "environment": {
+    "os": "Ubuntu 26.04.1 LTS",
+    "node": "v24.24.0",
+    "git": "2.56.1",
+    "repository_object_format": "SHA-256"
+  },
+  "results": {
+    "workflow": "success",
+    "steps": {
+      "whitespace": "PASS",
+      "javascript_syntax": "PASS",
+      "control_center_inline_js": "PASS",
+      "root_dsp_oracles": "PASS",
+      "aethermix_tests": "SKIPPED_NO_TEST_FILES"
+    },
+    "root_tests": {
+      "src/test-dc-blocker.mjs": "PASS",
+      "src/test-foundations.mjs": "PASS",
+      "src/test-rbj-biquad.mjs": "PASS",
+      "src/test-svf.mjs": "PASS"
+    },
+    "dc_after_r_0_995": 0.000096
+  },
+  "limits": [
+    "This is CI evidence for the stacked task branch, not evidence that parent PR #5 is green.",
+    "No browser end-to-end, performance benchmark, licence scan, or independent review is included."
+  ]
+}
