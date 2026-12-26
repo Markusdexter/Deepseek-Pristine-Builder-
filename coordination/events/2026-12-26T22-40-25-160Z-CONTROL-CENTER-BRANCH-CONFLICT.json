@@ -1,0 +1,50 @@
+{
+  "schema": "pristine-builder.event.v1",
+  "event_id": "PB-EV-CONTROL-CENTER-BRANCH-CONFLICT-20261226",
+  "timestamp_utc": "2026-12-26T22:40:25.160Z",
+  "actor": "ChatGPT lead coordinator",
+  "task_id": "CONTROL-CENTER-20261226",
+  "event_type": "BLOCKED",
+  "status": "REVIEW_REQUIRED",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "base_commit": "ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0",
+  "work_branch": "workbench/control-center-20261226",
+  "conflicting_branch": "workbench/control-center-2026-12-26",
+  "comparison": {
+    "status": "diverged",
+    "active_ahead": 20,
+    "active_behind": 4,
+    "shared_paths": 65,
+    "identical_shared_blobs": 64,
+    "different_shared_paths": [
+      "index.html"
+    ],
+    "older_index_bytes": 27096,
+    "active_index_bytes": 520,
+    "older_unique_paths": [
+      ".pristine/ARCHITECTURE_DECISIONS.md",
+      ".pristine/README.md",
+      ".pristine/WORK_PROTOCOL.md"
+    ],
+    "active_unique_paths": [
+      ".github/workflows/repository-quality.yml",
+      "PRISTINE-BUILDER-CONTROL-CENTER.html",
+      "README.md",
+      "coordination/PROTOCOL.md",
+      "coordination/RESEARCH/SECURITY-GOVERNANCE-2026-12-26.md",
+      "coordination/TRUTH-REGISTER.md",
+      "coordination/events/2026-12-26T22-38-51-151Z-CONTROL-CENTER-BASELINE-R2.json",
+      "coordination/evidence/BASELINE-2026-12-26-R2.md",
+      "coordination/evidence/BASELINE-2026-12-26.md",
+      "coordination/evidence/CI-RUN-52019271743.md",
+      "coordination/evidence/TREE-MANIFEST-2026-12-26-R2.json"
+    ]
+  },
+  "action_taken": [
+    "preserved both branches",
+    "did not merge or delete",
+    "integrated featured module links into active control center",
+    "recorded conflict in truth register"
+  ],
+  "next_action": "Independent review of older .pristine documents and active PR #5; wait for CI result; human decides branch consolidation."
+}
