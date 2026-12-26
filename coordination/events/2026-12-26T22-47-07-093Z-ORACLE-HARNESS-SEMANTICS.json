@@ -1,0 +1,33 @@
+{
+  "event_id": "ORACLE-HARNESS-SEMANTICS-2026-12-26T22:47:07.093Z",
+  "event_type": "ORACLE_HARNESS_CONTRACT_REVIEW",
+  "occurred_at": "2026-12-26T22:47:07.093Z",
+  "task_id": "ORACLE-HARNESS-CONTRACT-20261226",
+  "decision": "Adopt arithmetic-mean computeDC with natural IEEE 754 propagation, paired with hasNaNOrInf for explicit invalid-sample detection.",
+  "evidence": {
+    "related_issue": 6,
+    "claim_issue": 9,
+    "independent_ci_run": 52019741202,
+    "independent_ci_scope": "A duplicate branch with equivalent helper semantics passed all four existing root DSP oracles; it was not merged and is not this branch's CI.",
+    "local_node": "v22.16.0",
+    "local_checks": [
+      "Oracle Harness utility regression PASS",
+      "DC Blocker PASS",
+      "Foundations PASS"
+    ],
+    "measurements": {
+      "dc_mean": 0.000096,
+      "rms": 0.070857,
+      "pure_sine_tail_delta_db": -51.35,
+      "foundations_rms": 0.176939,
+      "foundations_peak": 0.25,
+      "has_nan_or_inf": false
+    }
+  },
+  "changed_files": [
+    "src/oracle-harness.mjs",
+    "src/test-oracle-harness.mjs",
+    "coordination/claims/ORACLE-HARNESS-CONTRACT-20261226.json",
+    "coordination/evidence/ORACLE-HARNESS-REVIEW-2026-12-26.md"
+  ]
+}

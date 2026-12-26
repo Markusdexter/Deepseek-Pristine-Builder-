@@ -10,29 +10,33 @@
 - No main-branch changes.
 
 ## Source-contract inspection
-- src/test-dc-blocker.mjs imports computeDC from src/oracle-harness.mjs and uses it to measure the arithmetic mean (DC component) of the filtered output.
-- src/test-foundations.mjs imports hasNaNOrInf from src/oracle-harness.mjs to report whether the sample buffer contains a non-finite value.
+- src/test-dc-blocker.mjs imports computeDC from src/oracle-harness.mjs and uses it to measure the arithmetic mean (DC component) of filtered output.
+- src/test-foundations.mjs imports hasNaNOrInf from src/oracle-harness.mjs to report whether the sample buffer contains non-finite values.
 - src/test-rbj-biquad.mjs and src/test-svf.mjs use computeRMS, computePeak and spectralDelta, which already exist.
-- The current harness did not export computeDC or hasNaNOrInf. The tests were therefore not merely using misspelled names; the harness utility surface was incomplete.
-- LOCKED IN LAW RULES.md requires an oracle-first, red/green workflow and forbids treating a source claim as verified without running its oracle.
+- The harness API was incomplete relative to existing test imports. The imports are intentional diagnostics, not stale names.
 
 ## Contract decision
-- computeDC(buf): arithmetic mean of samples; returns 0 for absent/empty buffers to match computeRMS/computePeak; returns NaN when a sample is non-finite so corruption is not hidden.
-- hasNaNOrInf(buf): returns true if any sample is not finite; returns false for absent/empty buffers.
+- computeDC(buf): arithmetic mean; absent/empty buffers return 0, matching computeRMS/computePeak. Non-finite values propagate naturally under IEEE 754 (NaN remains NaN; ±Infinity remain ±Infinity; +Infinity plus -Infinity yields NaN).
+- hasNaNOrInf(buf): true if any sample is not finite; false for absent/empty buffers.
+- Callers should pair computeDC with hasNaNOrInf when validating audio; the metric does not silently sanitize invalid samples.
 - Both helpers are read-only and do not mutate their input.
-- Add a dedicated regression test covering normal Float64Array input, empty/missing input, NaN, positive/negative Infinity and non-mutation.
-- Do not weaken existing DSP tests or change their expected limits.
+- A dedicated regression test covers finite Float64Array input, non-mutation, empty/missing input, NaN and positive/negative Infinity.
+- Existing DSP tests and their thresholds remain unchanged.
+
+## Independent comparison
+- A second branch proposed the same arithmetic-mean / non-finite detection contract and obtained a successful CI run (52019741202) for all four existing root DSP oracles.
+- Its task was explicitly marked BLOCKED_DUPLICATE because issue #9 already owned the source paths; its branch and PR history are preserved, not merged.
+- The canonical task branch retains a separate dedicated regression test and uses the independently CI-validated semantics. The other branch's CI run is supporting comparative evidence, not a CI result for this branch.
 
 ## Local verification
 Environment: Node.js v22.16.0, Linux container.
 - Oracle Harness utility regression tests: PASS.
 - DC Blocker test: PASS; measured DC mean 0.000096, RMS 0.070857, pure-sine tail delta -51.35 dB; invalid R rejection PASS.
 - Foundations test: PASS; RMS 0.176939, peak 0.250000, non-finite flag false.
-- The prior GitHub Actions run 52019418315 independently showed RBJ and SVF oracle tests PASS, while DC Blocker and Foundations failed at module instantiation because the two exports were missing.
-- This local verification used an isolated temporary test workspace based on the exact source/test contents retrieved from the base commit plus the proposed helper implementation. It is not a full GitHub Actions run.
+- The separate CI run 52019741202 ran on Ubuntu 26.04.1 / Node v24.24.0 and passed all four existing root tests: DC Blocker, Foundations, RBJ Biquad and SVF. This is not a run on this branch.
+- This branch has not yet had its own GitHub Actions run.
 
 ## Remaining verification
-- Run all four root oracle test files together on the task branch.
-- Confirm GitHub Actions after the quality workflow is available on the target branch.
+- Open an isolated PR and obtain CI on this exact branch after the quality workflow is available in the target branch.
 - Independent review of helper semantics and test coverage.
 - No license audit or browser test is claimed by this task.

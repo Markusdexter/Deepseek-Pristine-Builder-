@@ -10,8 +10,10 @@ assertClose(computeDC(samples), 0.1 / 3, 1e-12, 'DC is arithmetic mean');
 assert(samples.every((value, index) => value === before[index]), 'computeDC does not mutate input');
 assert(computeDC(new Float64Array(0)) === 0, 'empty DC buffer returns zero');
 assert(computeDC(null) === 0, 'absent DC buffer returns zero');
-assert(Number.isNaN(computeDC([1, NaN])), 'computeDC propagates non-finite input as NaN');
-assert(Number.isNaN(computeDC([Infinity])), 'computeDC does not hide infinity');
+assert(Number.isNaN(computeDC([1, NaN])), 'NaN propagates through arithmetic mean');
+assert(computeDC([Infinity]) === Infinity, 'positive infinity propagates');
+assert(computeDC([-Infinity]) === -Infinity, 'negative infinity propagates');
+assert(Number.isNaN(computeDC([Infinity, -Infinity])), 'opposite infinities produce NaN');
 
 assert(hasNaNOrInf(samples) === false, 'finite typed-array samples');
 assert(hasNaNOrInf([NaN]) === true, 'detect NaN');
