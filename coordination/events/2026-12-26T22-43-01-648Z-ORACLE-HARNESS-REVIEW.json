@@ -1,0 +1,31 @@
+{
+  "event_id": "ORACLE-HARNESS-REVIEW-2026-12-26T22:43:01.648Z",
+  "event_type": "ORACLE_HARNESS_CONTRACT_REVIEW",
+  "occurred_at": "2026-12-26T22:43:01.648Z",
+  "task_id": "ORACLE-HARNESS-CONTRACT-20261226",
+  "base_sha": "ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0",
+  "decision": "The harness API is incomplete relative to existing test imports. Add computeDC and hasNaNOrInf with explicit contracts and regression tests; do not weaken tests.",
+  "evidence": {
+    "issue": 6,
+    "failing_run": 52019418315,
+    "local_node": "v22.16.0",
+    "checks": [
+      "oracle harness utility regression PASS",
+      "DC blocker PASS",
+      "foundations PASS"
+    ],
+    "measurements": {
+      "dc_mean": 0.000096,
+      "rms": 0.070857,
+      "pure_sine_tail_delta_db": -51.35,
+      "foundations_rms": 0.176939,
+      "foundations_peak": 0.25,
+      "has_nan_or_inf": false
+    },
+    "note": "Local isolated reproduction; full CI not yet run on this branch."
+  },
+  "changed_files": [
+    "src/oracle-harness.mjs",
+    "src/test-oracle-harness.mjs"
+  ]
+}

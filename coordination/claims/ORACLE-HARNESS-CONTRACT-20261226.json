@@ -1,0 +1,25 @@
+{
+  "task_id": "ORACLE-HARNESS-CONTRACT-20261226",
+  "owner": "ChatGPT lead coordinator (OpenAI)",
+  "scope": "Inspect all root oracle helper imports; complete DC mean and non-finite diagnostic helpers; add dedicated regression coverage; run existing root DSP tests.",
+  "status": "active",
+  "started_at": "2026-12-26T22:40:00Z",
+  "lease_minutes": 30,
+  "heartbeat_minutes": 10,
+  "base_sha": "ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0",
+  "lock_ref": "locks/ORACLE-HARNESS-CONTRACT-20261226",
+  "work_branch": "workbench/oracle-harness-contract-20261226",
+  "files_touched": [
+    "src/oracle-harness.mjs",
+    "src/test-oracle-harness.mjs",
+    "coordination/claims/ORACLE-HARNESS-CONTRACT-20261226.json",
+    "coordination/evidence/ORACLE-HARNESS-REVIEW-2026-12-26.md"
+  ],
+  "non_goals": [
+    "no main writes",
+    "no unrelated DSP changes",
+    "no test weakening",
+    "no ledger rewrite",
+    "no deletion or overwrite"
+  ]
+}
