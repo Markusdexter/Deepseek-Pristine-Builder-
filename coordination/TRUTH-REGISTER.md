@@ -54,3 +54,15 @@ The earlier v1.0 register and `BASELINE-2026-12-26.md` remain unchanged as histo
 ## Update procedure
 
 Append a new evidence event and update this register in a reviewed PR. Never erase the previous baseline. When main advances, record the new SHA and compare it with this baseline; re-verify all mutable facts.
+
+## Parallel control-center branch conflict — detected 2026-12-26
+
+Two workbench branches contain competing control-plane proposals:
+
+- `workbench/control-center-2026-12-26`: head `e22cc7076a1b515f765ff8c9003ef8ffb07c88af4a0c93b0db9b26ff89d6689e`.
+- `workbench/control-center-20261226` (active PR #5): head `a2616a2dc17e8bb3874232f332b52af6a6bb3946e1b25da898a1b95e200d7051` at comparison time.
+- GitHub compare reports the active PR branch as 20 commits ahead and 4 behind the other workbench branch; the branches share 65 file paths, 64 of which have identical Git blob IDs.
+- The only differing blob among shared paths is `index.html`: older branch 27,096 bytes; active PR branch 520-byte redirect to `PRISTINE-BUILDER-CONTROL-CENTER.html`.
+- The older branch has three unique `.pristine/` governance documents (architecture decisions, README, work protocol). The active PR branch has its own standalone control center, CI workflow, coordination docs, evidence, research and tree manifest.
+- No branch was deleted, renamed, overwritten, merged, or force-pushed. Both are preserved. Useful module-launcher ideas from the older index were incorporated as links in the active control center; its unique governance documents remain review candidates, not silently adopted canonical policy.
+- Decision: keep PR #5 in draft pending independent review of the branch divergence, CI result, control-center behavior, and the unique `.pristine/` records. Do not merge either branch automatically.
