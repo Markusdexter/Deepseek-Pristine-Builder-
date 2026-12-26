@@ -1,0 +1,24 @@
+{
+  "schema": "pristine-builder.event.v1",
+  "event_id": "PB-EV-CI-RECHECK-20261226",
+  "timestamp_utc": "2026-12-26T22:44:21.182Z",
+  "actor": "ChatGPT lead coordinator",
+  "task_id": "CONTROL-CENTER-20261226",
+  "event_type": "EVIDENCE",
+  "status": "PARENT_BLOCKED_CHILD_PASS",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "parent_pr": 5,
+  "parent_run": {
+    "id": 52019882899,
+    "conclusion": "failure",
+    "failed_step": "Root DSP oracle tests"
+  },
+  "stacked_pr": 11,
+  "stacked_run": {
+    "id": 52019932236,
+    "job_id": 160841683161,
+    "conclusion": "success",
+    "commit": "754486b3c09a3ae80178ec9fc19629922f076fd85cd004f3163b511297d0ce9e"
+  },
+  "decision": "No merge. Parent PR remains blocked until human review and integration of the stacked fix."
+}
