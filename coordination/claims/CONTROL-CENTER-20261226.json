@@ -8,6 +8,7 @@
     "truth register, protocol, and append-only evidence scaffolding"
   ],
   "status": "active",
+  "github_issue": 4,
   "started_at": "2026-12-26T23:34:56+01:00",
   "lease_minutes": 30,
   "heartbeat_due_at": "2026-12-26T23:44:56+01:00",
