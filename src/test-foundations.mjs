@@ -41,7 +41,7 @@ assert(rb.read(1) === 0.5, 'ring read');
 // Oracle helper contracts: arithmetic mean, empty input, and non-finite detection.
 assert(computeDC([1, 2, 3]) === 2, 'computeDC returns arithmetic mean');
 assert(computeDC(new Float64Array(0)) === 0, 'computeDC empty buffer returns zero');
-assert(hasNaNOrInf(input = new Float64Array([0, 0.5, -0.5])) === false, 'finite samples are accepted');
+assert(hasNaNOrInf(new Float64Array([0, 0.5, -0.5])) === false, 'finite samples are accepted');
 assert(hasNaNOrInf([0, NaN]) === true, 'NaN is detected');
 assert(hasNaNOrInf([0, Infinity]) === true, 'positive infinity is detected');
 assert(hasNaNOrInf([0, -Infinity]) === true, 'negative infinity is detected');
