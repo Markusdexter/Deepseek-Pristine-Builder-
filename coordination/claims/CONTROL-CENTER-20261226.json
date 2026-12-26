@@ -7,12 +7,12 @@
     "shared GitHub-native agent claim and communication workflow",
     "truth register, protocol, and append-only evidence scaffolding"
   ],
-  "status": "active",
+  "status": "blocked",
   "github_issue": 4,
   "started_at": "2026-12-26T23:34:56+01:00",
   "lease_minutes": 30,
-  "heartbeat_due_at": "2026-12-26T22:50:27.452Z",
-  "expires_at": "2026-12-26T23:10:27.452Z",
+  "heartbeat_due_at": "2026-12-26T23:52:32+01:00",
+  "expires_at": "2026-12-27T00:12:32+01:00",
   "dependencies": [
     "main@ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0"
   ],
@@ -38,5 +38,28 @@
     "no claim that external agents have started"
   ],
   "coordination": "Atomic Git ref locks/control-center-20261226; same task slug must not be claimed by another contributor.",
-  "last_updated_at": "2026-12-26T22:40:27.452Z"
+  "last_updated_at": "2026-12-26T23:42:32+01:00",
+  "final_output_pr": 5,
+  "final_work_branch_head": "f885010393efc0198bf12dc99e1e9bbc3028b5ab9e5ec94513303f4c1762d84c",
+  "blockers": [
+    "Root DSP oracle suite fails on two existing missing exports; tracked in issue #6 and claimed under separate lock issue #9.",
+    "Control Center has passed inline JavaScript syntax, but browser interaction on desktop/iOS has not been independently tested.",
+    "File-level overlap detection and lease-expiry renewal are not enforced by the current UI; follow-up issue #12 records requirements.",
+    "A parallel control-center proposal exists on workbench/control-center-2026-12-26; integration decision remains open.",
+    "GitHub connector does not expose a branch-ref delete operation. The claim can be released through the Control Center with a user-supplied fine-grained token or by deleting only the ephemeral lock ref in GitHub."
+  ],
+  "handoff": {
+    "status": "BLOCKED — implementation and draft PR are recorded; awaiting review, UI test, and manual lock release",
+    "pull_request": "https://github.com/Markusdexter/Deepseek-Pristine-Builder-/pull/5",
+    "follow_up_issues": [
+      6,
+      12
+    ],
+    "other_active_claims": [
+      7,
+      9
+    ],
+    "no_source_deletions": true,
+    "no_merges": true
+  }
 }
