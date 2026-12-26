@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d12">
+<title>Pristine Builder — Control Center</title>
+<style>
+:root{color-scheme:dark;--bg:#090c11;--panel:#111821;--panel2:#17212c;--line:#253443;--text:#e8eef5;--muted:#93a4b7;--dim:#64788c;--gold:#eab45b;--cyan:#62d5d0;--green:#7bd8a2;--red:#f07878;--blue:#8eb8ff;--radius:15px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 500px at 90% -15%,#1c2a3b 0,transparent 65%),var(--bg);color:var(--text);font:14px/1.55 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button,a{touch-action:manipulation}a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.shell{max-width:1480px;margin:auto;padding:22px 22px 64px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:13px}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#f3c979,#bd8241);display:grid;place-items:center;color:#16120b;font-weight:900;font-size:20px;box-shadow:0 8px 26px #eab45b22}.eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:800}.brand h1{font-size:22px;letter-spacing:-.04em;margin:1px 0 0}.topright{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--muted);font-size:11px}.pill.live{color:var(--green);border-color:#315c48;background:#10251c}
+.hero{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:15px}.hero-main,.hero-side,.panel,.module{background:linear-gradient(150deg,#141e29,#101720);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 30px #0002}.hero-main{padding:24px}.hero-main h2{font-size:clamp(22px,3vw,34px);line-height:1.1;letter-spacing:-.045em;margin:8px 0 10px;max-width:720px}.hero-main p{color:var(--muted);max-width:700px;margin:0}.hero-side{padding:18px;display:grid;align-content:center;gap:12px}.statusline{display:flex;justify-content:space-between;gap:12px;font-size:12px}.statusline span:first-child{color:var(--muted)}.statusline strong{font-weight:700;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:15px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}.stat strong{display:block;font-size:22px;letter-spacing:-.04em}.stat span{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:6px;overflow:auto;padding:4px 0 12px}.tab{border:1px solid var(--line);border-radius:999px;padding:9px 14px;background:#111821;color:var(--muted);cursor:pointer;white-space:nowrap}.tab[aria-selected=true]{background:#eab45b;color:#1c160b;border-color:#eab45b;font-weight:800}
+.view{display:none}.view.active{display:block}.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.panel{padding:17px;margin-bottom:14px;min-width:0}.panel h3{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:11px}.modules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.module{padding:15px;display:block;transition:transform .15s,border-color .15s}.module:hover{transform:translateY(-2px);border-color:#8b7047;text-decoration:none}.module .ico{font-size:22px;margin-bottom:9px}.module strong{display:block;color:var(--text);font-size:13px}.module span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.controls{display:flex;gap:8px;flex-wrap:wrap}.control,button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px}.control{min-width:0}button{cursor:pointer}button:hover{border-color:#667d92}button.primary{background:var(--gold);color:#1a1409;border-color:var(--gold);font-weight:800}button:disabled{opacity:.45;cursor:not-allowed}
+input[type=search]{width:min(440px,100%)}select{max-width:100%}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid #263441;font-size:12px;vertical-align:top}th{position:sticky;top:0;background:#17222d;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em}tr:last-child td{border-bottom:0}.filepath{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#d9e4ef;overflow-wrap:anywhere}.size{font-family:ui-monospace,monospace;color:var(--muted);white-space:nowrap}.tag{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 6px;font-size:10px;color:var(--muted)}
+.notice{border-left:3px solid var(--gold);background:#241d12;padding:11px 13px;border-radius:0 9px 9px 0;color:#e8d7b6;font-size:12px;margin:10px 0}.notice.red{border-color:var(--red);background:#261617;color:#f0c2c2}.notice.green{border-color:var(--green);background:#11241b;color:#c5e8d2}.list{display:grid;gap:8px}.item{padding:11px;background:#0d141c;border:1px solid var(--line);border-radius:9px}.item strong{display:block;font-size:12px}.item p{margin:5px 0 0;color:var(--muted);font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}
+#preview{display:none;margin-top:13px}#preview.open{display:block}#preview pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto;background:#080d13;border:1px solid var(--line);border-radius:10px;padding:14px;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:#d9e4ef}
+.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}.footer{margin-top:20px;color:var(--dim);font-size:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:850px){.hero,.grid2{grid-template-columns:1fr}.modules{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}.shell{padding:14px 12px 40px}.top{align-items:flex-start}.topright{justify-content:flex-end}}
+@media(max-width:480px){.modules{grid-template-columns:1fr 1fr}.brand h1{font-size:18px}.hero-main{padding:18px}.hero-side{padding:14px}.stat{padding:11px}.stat strong{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <div class="brand"><div class="mark">P</div><div><div class="eyebrow">Engineering control plane</div><h1>Pristine Builder</h1></div></div>
+ <div class="topright"><span class="pill live" id="connection">Connecting to GitHub…</span><a class="pill" href="https://github.com/Markusdexter/Deepseek-Pristine-Builder-" target="_blank" rel="noopener">Repository ↗</a></div>
+</header>
+<section class="hero">
+ <div class="hero-main"><div class="eyebrow">One project · one evidence trail</div><h2>Build with clarity.<br>Verify before trusting.</h2><p>A self-contained project console for source discovery, module navigation, evidence review and coordinated work. It reads the repository directly; it never executes repository files or stores access tokens.</p></div>
+ <div class="hero-side">
+  <div class="statusline"><span>Canonical branch</span><strong>main</strong></div>
+  <div class="statusline"><span>Current workspace</span><strong>control-center workbench</strong></div>
+  <div class="statusline"><span>Coordination model</span><strong>Claims + isolated branches</strong></div>
+  <div class="statusline"><span>Write access</span><strong>Never embedded in this HTML</strong></div>
+  <div class="notice">The interface is one HTML file. Repository content is fetched live from GitHub, so repository browsing requires an internet connection.</div>
+ </div>
+</section>
+<section class="stats">
+ <div class="stat"><strong id="fileCount">—</strong><span>Files in selected branch</span></div>
+ <div class="stat"><strong id="branchCount">—</strong><span>Branches discovered</span></div>
+ <div class="stat"><strong id="prCount">—</strong><span>Open pull requests</span></div>
+ <div class="stat"><strong id="issueCount">—</strong><span>Open issues / tasks</span></div>
+</section>
+<nav class="tabs" aria-label="Main views">
+ <button class="tab" data-view="overview" aria-selected="true">Overview</button>
+ <button class="tab" data-view="explorer" aria-selected="false">Repository explorer</button>
+ <button class="tab" data-view="coordination" aria-selected="false">Agent coordination</button>
+ <button class="tab" data-view="evidence" aria-selected="false">Evidence & integrity</button>
+</nav>
+<main>
+<section class="view active" id="view-overview">
+ <div class="grid2">
+  <div>
+   <div class="panel"><h3>Project modules</h3><div class="modules">
+    <a class="module" href="checkpoint-tier3-290-index.html"><div class="ico">🎚</div><strong>Pristine Mastering Rack</strong><span>Existing browser mastering prototype</span></a>
+    <a class="module" href="Code%20Adjustor.html"><div class="ico">⌘</div><strong>Code Adjustor</strong><span>Existing code editor and repair workspace</span></a>
+    <a class="module" href="aurora-daw/index.html"><div class="ico">🎛</div><strong>Aurora DAW</strong><span>Modular browser audio prototype</span></a>
+    <a class="module" href="Lifehacks.html"><div class="ico">✦</div><strong>Lifehacks</strong><span>Existing reference and workflow collection</span></a>
+    <a class="module" href="https://github.com/Markusdexter/Deepseek-Pristine-Builder-/tree/aethermix-pro/aethermix-pro" target="_blank" rel="noopener"><div class="ico">🌊</div><strong>AetherMix Pro</strong><span>Separate feature branch — review before merge</span></a>
+    <a class="module" href="https://github.com/Markusdexter/Deepseek-Pristine-Builder-/tree/mixing-mastering-suite/mixing_mastering_suite" target="_blank" rel="noopener"><div class="ico">🧪</div><strong>Python Mixing Suite</strong><span>Separate feature branch — CI and review pending</span></a>
+   </div></div>
+   <div class="panel"><div class="row"><h3>Open pull requests</h3><button id="refresh" class="small">Refresh</button></div><div id="prs" class="list"><div class="empty">Loading pull requests…</div></div></div>
+  </div>
+  <div>
+   <div class="panel"><h3>Current truth status</h3>
+    <div class="notice red"><strong>DSP evidence lock: NOT VERIFIED.</strong><br>The legacy ledger has missing parent hashes and null before/after hashes. Do not advance DSP status based only on narrative claims.</div>
+    <div class="notice"><strong>Integration gate:</strong> PR #1 reports a clean merge base; PR #2 currently has merge conflicts. Neither is automatically approved by this console.</div>
+    <div class="notice"><strong>Copyright gate:</strong> no root LICENSE file was found in the audited main tree. Do not assume third-party reuse or a permissive licence.</div>
+    <p class="muted small">See Evidence & Integrity for the baseline, duplicate detection and verification requirements.</p>
+   </div>
+   <div class="panel"><h3>Open tasks</h3><div id="issues" class="list"><div class="empty">Loading issues…</div></div></div>
+  </div>
+ </div>
+</section>
+<section class="view" id="view-explorer">
+ <div class="panel">
+  <div class="row" style="flex-wrap:wrap"><div><h3>Repository explorer</h3><p class="muted small">Browse every tracked path in the selected branch. Files are previewed as text only; binaries are offered as downloads.</p></div>
+   <div class="controls"><select id="branchSelect" class="control" aria-label="Select branch"><option>main</option></select><input id="search" class="control" type="search" placeholder="Search paths…" aria-label="Search repository files"></div>
+  </div>
+  <div id="treeStatus" class="muted small" style="margin:8px 0">Loading file tree…</div>
+  <div class="tablewrap"><table><thead><tr><th>Path</th><th>Kind</th><th>Size</th><th>Object ID</th><th>Action</th></tr></thead><tbody id="fileRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+  <div id="preview"><div class="row"><strong id="previewTitle">Preview</strong><div class="controls"><a id="githubFile" class="pill" target="_blank" rel="noopener">Open on GitHub ↗</a><button id="closePreview" class="small">Close</button></div></div><pre id="previewText"></pre></div>
+ </div>
+</section>
+<section class="view" id="view-coordination">
+ <div class="grid2">
+  <div class="panel"><h3>Shared working agreement</h3>
+   <ol class="muted">
+    <li>Read the current state, ledger tail, open claims and dependency map before editing.</li>
+    <li>Claim one bounded task with exact file globs, owner, branch/worktree, start, heartbeat, expiry and acceptance tests.</li>
+    <li>Never share a writable worktree between agents. Use one branch and worktree per contributor.</li>
+    <li>Do not start overlapping file scopes. If a collision is possible, stop and request a coordinator decision.</li>
+    <li>Commit evidence with the code: commands, outputs, hashes, metrics, failures and limitations.</li>
+    <li>Handoff explicitly. Integration owner reviews diffs and tests before merge.</li>
+    <li>No direct main changes; no deletion of existing files; no hidden or unlogged changes.</li>
+   </ol>
+   <div class="notice red">GitHub issue comments and labels are visible coordination records, not transactional locks. This HTML cannot guarantee atomic distributed file leases. A shared lock service is required for strict multi-machine enforcement.</div>
+   <a href="https://github.com/Markusdexter/Deepseek-Pristine-Builder-/issues" target="_blank" rel="noopener">Open shared GitHub task board ↗</a>
+  </div>
+  <div class="panel"><h3>Create a task claim</h3>
+   <label class="small muted" for="taskTitle">Task title</label><input id="taskTitle" class="control" style="width:100%;margin:5px 0 10px" value="Pristine Builder — scoped task">
+   <label class="small muted" for="taskOwner">Agent / contributor</label><input id="taskOwner" class="control" style="width:100%;margin:5px 0 10px" placeholder="Your agent identifier">
+   <label class="small muted" for="taskPaths">Exact file paths or globs</label><input id="taskPaths" class="control" style="width:100%;margin:5px 0 10px" placeholder="e.g. aethermix-pro/src/**">
+   <label class="small muted" for="taskTests">Acceptance tests / commands</label><input id="taskTests" class="control" style="width:100%;margin:5px 0 10px" placeholder="e.g. node --test tests/*.test.mjs">
+   <button id="makeClaim" class="primary">Prepare GitHub claim issue</button>
+   <p class="muted small">This opens a prefilled GitHub issue. The contributor must submit it and check for overlap first. No token is stored in this page.</p>
+   <div id="claimResult" class="small muted"></div>
+  </div>
+ </div>
+ <div class="panel"><h3>Coordination roles</h3><div class="modules">
+  <div class="module"><strong>Coordinator / Architect</strong><span>Owns decomposition, dependencies, canonical state and conflict escalation.</span></div>
+  <div class="module"><strong>Implementer</strong><span>Works only inside the claimed file scope and reports exact diffs.</span></div>
+  <div class="module"><strong>Independent Reviewer</strong><span>Checks correctness, assumptions, security and scope independently.</span></div>
+  <div class="module"><strong>Test / QA</strong><span>Runs red-green, regression, adversarial and performance checks.</span></div>
+  <div class="module"><strong>Security / Licence</strong><span>Audits secrets, dependency provenance, licence and copyright risks.</span></div>
+  <div class="module"><strong>Integrator</strong><span>Rebases, resolves conflicts, validates and recommends merge; cannot self-approve.</span></div>
+ </div></div>
+</section>
+<section class="view" id="view-evidence">
+ <div class="grid2">
+  <div class="panel"><h3>Baseline facts</h3><div class="list" id="baselineFacts">
+   <div class="item"><strong>Canonical baseline</strong><p>main @ ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0</p></div>
+   <div class="item"><strong>Inventory</strong><p>69 tracked tree entries in main at initial audit; branch inventories include additional feature work.</p></div>
+   <div class="item"><strong>Legacy DSP checkpoint</strong><p>Step 18 / SVF green is reported in STATE.md. Independent reproduction was not performed during this audit.</p></div>
+   <div class="item"><strong>Legacy ledger</strong><p>Three records; parent hashes missing; before/after hashes null in records; not a verified chain.</p></div>
+   <div class="item"><strong>Timestamp anomaly</strong><p>STATE.md says 22:20Z, while the inspected main HEAD commit is dated 22:17:52Z. Resolve against Git history; do not infer tampering.</p></div>
+   <div class="item"><strong>Licence</strong><p>No root LICENSE file detected in main. All third-party assets and dependencies require provenance review.</p></div>
+  </div></div>
+  <div class="panel"><h3>Local activity journal</h3>
+   <div class="notice">This journal is stored only in this browser profile. It is not the shared project ledger and may be lost if browser storage is cleared. Canonical evidence belongs in Git commits and reviewed repository records.</div>
+   <div class="controls"><button id="logEvent">Log page review</button><button id="exportLog">Export JSON</button></div>
+   <div id="localLog" class="list" style="margin-top:12px"><div class="empty">No local events yet.</div></div>
+  </div>
+ </div>
+ <div class="panel"><h3>Verification gates</h3><div class="list">
+  <div class="item"><strong>Gate 0 — Source integrity</strong><p>Read STATE.md and ledger.jsonl; verify Git blob IDs and parent chain; reconcile timestamp and checkpoint.</p></div>
+  <div class="item"><strong>Gate 1 — Architecture and provenance</strong><p>Map all files, exact duplicates, licences, third-party code and runtime dependencies. Preserve originals.</p></div>
+  <div class="item"><strong>Gate 2 — Integration</strong><p>Review PR diffs, resolve merge conflicts in isolated branches, run existing suites without weakening tests.</p></div>
+  <div class="item"><strong>Gate 3 — Standalone application</strong><p>Verify file discovery, previews, mobile layout, accessibility, offline behavior and security boundaries.</p></div>
+  <div class="item"><strong>Gate 4 — Release</strong><p>Clean checkout, three consecutive full test runs, negative control, independent review and manager approval.</p></div>
+ </div></div>
+</section>
+</main>
+<footer class="footer"><span>Pristine Builder Control Center · single-file UI · no embedded credentials</span><span id="lastUpdated">Not yet synchronized</span></footer>
+</div>
+<script>
+'use strict';
+const OWNER='Markusdexter',REPO='Deepseek-Pristine-Builder-',API='https://api.github.com/repos/'+OWNER+'/'+REPO;
+let selectedBranch='main',allFiles=[],branches=[];
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+async function getJSON(url){const r=await fetch(url,{headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});if(!r.ok)throw new Error('GitHub API '+r.status+' for '+url);return r.json()}
+function fmtSize(n){if(n==null)return '—';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(2)+' MB'}
+function setView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===name)))}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+function showError(id,e){$(id).replaceChildren(el('div','notice red',e.message))}
+async function loadBranches(){branches=await getJSON(API+'/branches?per_page=100');$('branchCount').textContent=branches.length;const sel=$('branchSelect');sel.replaceChildren();branches.forEach(b=>{const o=el('option','',b.name);o.value=b.name;sel.append(o)});sel.value=selectedBranch}
+async function loadTree(){ $('treeStatus').textContent='Loading '+selectedBranch+'…';const b=await getJSON(API+'/branches/'+encodeURIComponent(selectedBranch));const tree=await getJSON(API+'/git/trees/'+b.commit.sha+'?recursive=1');allFiles=(tree.tree||[]).filter(x=>x.type==='blob').sort((a,b)=>a.path.localeCompare(b.path));$('fileCount').textContent=allFiles.length;$('treeStatus').textContent=allFiles.length+' tracked files · branch '+selectedBranch+(tree.truncated?' · WARNING: GitHub marked tree truncated':'');renderFiles()}
+function renderFiles(){const q=$('search').value.toLowerCase();const rows=$('fileRows');rows.replaceChildren();const filtered=allFiles.filter(f=>f.path.toLowerCase().includes(q));if(!filtered.length){rows.append(el('tr',''));const c=rows.lastChild.appendChild(el('td','','No matching files'));c.colSpan=5;return}
+filtered.forEach(f=>{const tr=el('tr');const path=el('td','filepath',f.path);const ext=f.path.includes('.')?f.path.split('.').pop().toLowerCase():'folder';const kind=el('td');kind.append(el('span','tag',ext));const size=el('td','size',fmtSize(f.size));const sha=el('td','size',(f.sha||'').slice(0,12));const act=el('td');const btn=el('button','small','Preview');btn.addEventListener('click',()=>openFile(f));act.append(btn);tr.append(path,kind,size,sha,act);rows.append(tr)})}
+const textExt=new Set(['md','txt','html','htm','js','mjs','cjs','css','json','jsonl','yml','yaml','toml','py','ts','tsx','jsx','c','cpp','h','hpp','swift','xml','csv','sh','ps1','sql','log','gitignore']);
+async function openFile(f){$('preview').classList.add('open');$('previewTitle').textContent=f.path+' · '+fmtSize(f.size);$('previewText').textContent='Loading…';$('githubFile').href='https://github.com/'+OWNER+'/'+REPO+'/blob/'+encodeURIComponent(selectedBranch)+'/'+f.path.split('/').map(encodeURIComponent).join('/');const ext=f.path.split('.').pop().toLowerCase();if(!textExt.has(ext)){ $('previewText').textContent='This appears to be a binary or unsupported file. It is not executed or rendered here. Use the GitHub file link to inspect or download it.';return}if((f.size||0)>800000){$('previewText').textContent='Preview withheld: file exceeds the 800 KB safety limit. Open it directly on GitHub.';return}try{const url='https://raw.githubusercontent.com/'+OWNER+'/'+REPO+'/'+encodeURIComponent(selectedBranch)+'/'+f.path.split('/').map(encodeURIComponent).join('/');const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);$('previewText').textContent=await r.text()}catch(e){$('previewText').textContent='Preview failed: '+e.message}}
+$('closePreview').addEventListener('click',()=>$('preview').classList.remove('open'));
+$('search').addEventListener('input',renderFiles);
+$('branchSelect').addEventListener('change',async e=>{selectedBranch=e.target.value;try{await loadTree()}catch(err){showError('treeStatus',err)}});
+function addCard(container,data,kind){const card=el('a','item');card.href=data.html_url||data.url||'#';card.target='_blank';card.rel='noopener';card.append(el('strong','',kind+' #'+data.number+' · '+(data.title||'Untitled')));const desc=el('p','',((data.state||'')+' · '+(data.updated_at||'')+(data.labels&&data.labels.length?' · '+data.labels.map(x=>x.name).join(', '):'')));card.append(desc);container.append(card)}
+async function loadPRs(){const ps=await getJSON(API+'/pulls?state=open&per_page=100');$('prCount').textContent=ps.length;const box=$('prs');box.replaceChildren();if(!ps.length)box.append(el('div','empty','No open pull requests'));ps.forEach(p=>{const c=el('div','item');c.append(el('strong','', '#'+p.number+' · '+p.title));c.append(el('p','',p.head.ref+' → '+p.base.ref+' · '+p.changed_files+' files · merge state: '+(p.mergeable_state||'unknown')));const a=el('a','','Open pull request ↗');a.href=p.html_url;a.target='_blank';a.rel='noopener';c.append(a);box.append(c)})}
+async function loadIssues(){const xs=await getJSON(API+'/issues?state=open&per_page=100');const issues=xs.filter(x=>!x.pull_request);$('issueCount').textContent=issues.length;const box=$('issues');box.replaceChildren();if(!issues.length)box.append(el('div','empty','No open issues'));issues.slice(0,8).forEach(x=>addCard(box,x,'Issue'))}
+async function refreshAll(){try{$('connection').textContent='GitHub connected · read-only';await loadBranches();await loadTree();await Promise.all([loadPRs(),loadIssues()]);$('lastUpdated').textContent='Last synchronized '+new Date().toLocaleString();}catch(e){$('connection').textContent='Connection error';console.error(e);$('treeStatus').textContent=e.message}}
+$('refresh').addEventListener('click',refreshAll);
+$('makeClaim').addEventListener('click',()=>{const title=$('taskTitle').value.trim(),owner=$('taskOwner').value.trim(),paths=$('taskPaths').value.trim(),tests=$('taskTests').value.trim();const body=['## Work claim','- Owner: '+(owner||'[agent id]'),'- Status: ACTIVE','- Started: '+new Date().toISOString(),'- Lease expiry: [UTC timestamp; renew heartbeat]','- Branch/worktree: [unique branch + isolated worktree]','- Exact owned paths: '+(paths||'[required file globs]'),'- Dependencies: [issues/PRs/commit SHAs]','- Acceptance tests: '+(tests||'[exact commands and expected outputs]'),'- Output/evidence: [paths, hashes, logs]','- Handoff/release: [explicit status and timestamp]','','Before submitting, inspect open claims and confirm no overlapping path ownership. GitHub Issues are a coordination record, not an atomic lock.'].join('\n');const url='https://github.com/'+OWNER+'/'+REPO+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);$('claimResult').textContent='Opening a prefilled issue. Submit it on GitHub to publish the claim.';window.open(url,'_blank','noopener')});
+function localEvents(){try{return JSON.parse(localStorage.getItem('pristine-local-events')||'[]')}catch(e){return []}}
+function saveLocalEvent(action,detail){const xs=localEvents();xs.push({timestamp:new Date().toISOString(),action,detail,scope:'local-browser-only'});try{localStorage.setItem('pristine-local-events',JSON.stringify(xs));renderLocalEvents()}catch(e){alert('Browser storage unavailable. Export or use Git commits for durable evidence.')}}
+function renderLocalEvents(){const box=$('localLog');box.replaceChildren();const xs=localEvents().slice().reverse().slice(0,12);if(!xs.length){box.append(el('div','empty','No local events yet.'));return}xs.forEach(x=>{const c=el('div','item');c.append(el('strong','',x.action));c.append(el('p','',x.timestamp+' · '+x.detail));box.append(c)})}
+$('logEvent').addEventListener('click',()=>saveLocalEvent('Reviewed project evidence','Control Center review event; not a canonical project record.'));
+$('exportLog').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(localEvents(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download='pristine-local-activity.json';a.click();URL.revokeObjectURL(url)});
+renderLocalEvents();refreshAll();
+</script>
+</body>
+</html>
