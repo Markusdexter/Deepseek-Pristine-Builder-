@@ -2,7 +2,7 @@
  * Foundations self-test using Oracle Harness.
  * Red/green style: identity and known math must pass.
  */
-import { nullTest, spectralDelta, computeRMS, computePeak, hasNaNOrInf } from './oracle-harness.mjs';
+import { nullTest, spectralDelta, computeRMS, computePeak, computeDC, hasNaNOrInf } from './oracle-harness.mjs';
 import { dbToLin, linToDb, onePoleSmoother, softClipTanh, softClipAsym, denormalGuard, guardedWrite, createFloatBuffer, RingBuffer } from './foundations.mjs';
 
 function assert(cond, msg) {
@@ -37,6 +37,15 @@ try { guardedWrite(buf, 0, NaN); assert(false, 'should reject NaN'); } catch (e)
 const rb = new RingBuffer(16);
 rb.write(0.5);
 assert(rb.read(1) === 0.5, 'ring read');
+
+// Oracle helper contracts: arithmetic mean, empty input, and non-finite detection.
+assert(computeDC([1, 2, 3]) === 2, 'computeDC returns arithmetic mean');
+assert(computeDC(new Float64Array(0)) === 0, 'computeDC empty buffer returns zero');
+assert(hasNaNOrInf(input = new Float64Array([0, 0.5, -0.5])) === false, 'finite samples are accepted');
+assert(hasNaNOrInf([0, NaN]) === true, 'NaN is detected');
+assert(hasNaNOrInf([0, Infinity]) === true, 'positive infinity is detected');
+assert(hasNaNOrInf([0, -Infinity]) === true, 'negative infinity is detected');
+assert(hasNaNOrInf(new Float64Array(0)) === false, 'empty buffer has no invalid samples');
 
 // Identity chain still passes oracle
 const input = new Float64Array(1024);
