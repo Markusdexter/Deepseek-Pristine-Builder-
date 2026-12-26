@@ -1,0 +1,42 @@
+{
+  "schema": "pristine-builder.event.v1",
+  "event_id": "PB-EV-ORACLE-HARNESS-CI-FAILURE-001",
+  "timestamp_utc": "2026-12-26T22:42:26.172Z",
+  "actor": "ChatGPT lead coordinator",
+  "task_id": "PB-ORACLE-EXPORTS-001",
+  "event_type": "EVIDENCE",
+  "status": "FAIL_OBSERVED_FIX_PROPOSED",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "base_commit": "c0708fbaaf4c5d34ed137a89aa5534f313fd877e9d614a3c12ad6ca24fe5f7f0",
+  "work_branch": "workbench/oracle-harness-exports-20261226",
+  "source_run_id": 52019555003,
+  "job_id": 160840480702,
+  "job_conclusion": "failure",
+  "failed_step": "Root DSP oracle tests",
+  "observed_failures": [
+    {
+      "file": "src/test-dc-blocker.mjs",
+      "message": "The requested module './oracle-harness.mjs' does not provide an export named 'computeDC'."
+    },
+    {
+      "file": "src/test-foundations.mjs",
+      "message": "The requested module './oracle-harness.mjs' does not provide an export named 'hasNaNOrInf'."
+    }
+  ],
+  "other_results": {
+    "rbj": "PASS",
+    "svf": "PASS",
+    "javascript_syntax": "PASS",
+    "module_syntax": "PASS"
+  },
+  "changes_proposed": [
+    "Add arithmetic-mean computeDC helper with explicit empty-input behavior.",
+    "Add hasNaNOrInf helper detecting NaN and ±Infinity.",
+    "Add regression assertions without changing DSP algorithm thresholds."
+  ],
+  "test_status": "PENDING_RE-RUN",
+  "limitations": [
+    "No local Node execution in this session; rely on new GitHub Actions run for execution evidence.",
+    "No DSP algorithm source modified."
+  ]
+}
