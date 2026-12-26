@@ -1,0 +1,42 @@
+{
+  "schema": "pristine-builder.task-claim.v1",
+  "task_id": "PB-ORACLE-EXPORTS-001",
+  "owner": "ChatGPT lead coordinator (OpenAI)",
+  "scope": "Resolve missing oracle-harness exports used by existing DSP tests without changing DSP algorithms or weakening test thresholds.",
+  "acceptance_criteria": [
+    "computeDC returns a documented arithmetic mean for finite sample buffers and defined empty-buffer behavior",
+    "hasNaNOrInf detects NaN and ±Infinity",
+    "tests cover finite, empty, NaN and Infinity cases",
+    "src/test-dc-blocker.mjs and src/test-foundations.mjs run green under the repository quality workflow",
+    "no existing DSP algorithm implementation or thresholds changed"
+  ],
+  "files_exclusive": [
+    "src/oracle-harness.mjs",
+    "src/test-foundations.mjs"
+  ],
+  "dependencies": [
+    "CONTROL-CENTER-20261226"
+  ],
+  "status": "CLAIMED",
+  "started_at": "2026-12-26T22:41:45.282Z",
+  "heartbeat_at": "2026-12-26T22:41:45.282Z",
+  "expires_at": "2026-12-26T23:11:45.282Z",
+  "heartbeat_interval_minutes": 10,
+  "base_commit": "c0708fbaaf4c5d34ed137a89aa5534f313fd877e9d614a3c12ad6ca24fe5f7f0",
+  "branch": "workbench/oracle-harness-exports-20261226",
+  "lock_ref": "locks/PB-ORACLE-EXPORTS-001",
+  "risk": "LOW",
+  "test_plan": [
+    "node src/test-foundations.mjs",
+    "node src/test-dc-blocker.mjs",
+    "GitHub Actions Repository quality gates"
+  ],
+  "files_touched": [],
+  "blockers": [],
+  "non_goals": [
+    "no DSP algorithm changes",
+    "no threshold weakening",
+    "no ledger history rewrite",
+    "no deletions"
+  ]
+}
