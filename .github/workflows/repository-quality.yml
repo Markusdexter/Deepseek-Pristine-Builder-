@@ -45,26 +45,6 @@ jobs:
             node --check "$file"
           done < <(find src aethermix-pro/src aurora-daw/js -type f \( -name '*.mjs' -o -name '*.js' \) -print0 2>/dev/null || true)
 
-      - name: Root DSP oracle tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          tests=(src/test-*.mjs)
-          if (("${#tests[@]}" == 0)); then
-            echo "No root DSP tests found" >&2
-            exit 1
-          fi
-          for test in "${tests[@]}"; do
-            echo "::group::${test}"
-            node "${test}"
-            echo "::endgroup::"
-          done
-
-      - name: AetherMix Pro unit tests (when present)
-        if: ${{ hashFiles('aethermix-pro/tests/*.test.mjs') != '' }}
-        run: node --test aethermix-pro/tests/*.test.mjs
-
       - name: Control Center inline JavaScript syntax
         run: |
           node --input-type=module -e '
@@ -75,3 +55,30 @@ jobs:
             writeFileSync("/tmp/control-center-check.js", match[1]);
           '
           node --check /tmp/control-center-check.js
+      - name: Root DSP oracle tests
+        shell: bash
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          tests=(src/test-*.mjs)
+          if (("${#tests[@]}" == 0)); then
+            echo "No root DSP tests found" >&2
+            exit 1
+          fi
+          failed=0
+          for test in "${tests[@]}"; do
+            echo "::group::${test}"
+            if node "${test}"; then
+              echo "RESULT: PASS ${test}"
+            else
+              echo "RESULT: FAIL ${test}"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      - name: AetherMix Pro unit tests (when present)
+        if: ${{ hashFiles('aethermix-pro/tests/*.test.mjs') != '' }}
+        run: node --test aethermix-pro/tests/*.test.mjs
+
