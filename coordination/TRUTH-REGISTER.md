@@ -66,3 +66,11 @@ Two workbench branches contain competing control-plane proposals:
 - The older branch has three unique `.pristine/` governance documents (architecture decisions, README, work protocol). The active PR branch has its own standalone control center, CI workflow, coordination docs, evidence, research and tree manifest.
 - No branch was deleted, renamed, overwritten, merged, or force-pushed. Both are preserved. Useful module-launcher ideas from the older index were incorporated as links in the active control center; its unique governance documents remain review candidates, not silently adopted canonical policy.
 - Decision: keep PR #5 in draft pending independent review of the branch divergence, CI result, control-center behavior, and the unique `.pristine/` records. Do not merge either branch automatically.
+
+## CI investigation — oracle harness contract mismatch — 2026-12-26
+
+- Parent control-center branch run `52019555003` failed in `Root DSP oracle tests`; the control-center inline JavaScript and module syntax checks passed.
+- The failing imports were `computeDC` from `src/test-dc-blocker.mjs` and `hasNaNOrInf` from `src/test-foundations.mjs`; neither export existed in `src/oracle-harness.mjs` at the tested parent commit.
+- Separate stacked task PR #11 adds both helpers and regression assertions without changing DSP algorithms or thresholds. On task commit `d13ab94ab6cfe139a97a19b15970ff3ed7bb1837811db1308fbff4ccc6dc3628`, GitHub Actions run `52019741202` succeeded: all four root tests passed; AetherMix test step was skipped because no matching tests were present.
+- PR #5 remains not green on its own head until PR #11 is reviewed and integrated into the parent workbench branch. The later PR #11 head contains only an append-only evidence event after the passing code commit; its new run was pending at last poll.
+- No DSP algorithms, thresholds, or historical ledger rows were modified by the fix. No merge occurred.
