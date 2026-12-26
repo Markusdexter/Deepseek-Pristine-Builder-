@@ -1,0 +1,28 @@
+{
+  "schema": "pristine-builder.event.v1",
+  "event_id": "PB-EV-ORACLE-EXPORTS-LATEST-HEAD-CI-PASS",
+  "timestamp_utc": "2026-12-26T22:43:44.164Z",
+  "actor": "ChatGPT lead coordinator",
+  "task_id": "PB-ORACLE-EXPORTS-001",
+  "event_type": "EVIDENCE",
+  "status": "PASS",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "commit_sha": "e95da8a68c3c1b4feda83d6e2b076bf1707126507614b9935f1995299df62945",
+  "workflow_run_id": 52019827647,
+  "job_id": 160841365498,
+  "results": {
+    "conclusion": "success",
+    "dc_blocker": "PASS",
+    "foundations": "PASS",
+    "rbj_biquad": "PASS",
+    "svf": "PASS",
+    "javascript_syntax": "PASS",
+    "control_center_inline_js": "PASS",
+    "aethermix_tests": "SKIPPED_NO_TEST_FILES",
+    "dc_residual": 0.000096
+  },
+  "limits": [
+    "This is a stacked draft PR targeting the control-center workbench branch, not main.",
+    "No independent human review, browser end-to-end, benchmark, or licence audit."
+  ]
+}
