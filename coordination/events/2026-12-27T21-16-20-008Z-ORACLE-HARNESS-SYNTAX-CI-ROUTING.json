@@ -1,0 +1,26 @@
+{
+  "event_id": "ORACLE-HARNESS-SYNTAX-AND-CI-ROUTING-2026-12-27T21:16:20.008Z",
+  "event_type": "SOURCE_SYNTAX_CORRECTION_AND_CI_ROUTING",
+  "occurred_at": "2026-12-27T21:16:20.008Z",
+  "task_id": "ORACLE-HARNESS-CONTRACT-20261226",
+  "actor": "ChatGPT lead coordinator",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "branch": "workbench/oracle-harness-contract-20261226",
+  "source_commit": "2bacd4dcd868bcfd6f0f3c0c11115e9c5add4e28c70c2fdfbc09c20358d0fb03",
+  "source_blob_sha": "7a6813e6291c25a26ed4417bf2860bc04314f3f4256a1f178f0d4773ba229d01",
+  "related_control_center_workflow_commit": "482421062bfe3248e0e0407199f05946ad020f02061e6fec72af017bb8d9cca1",
+  "decision": "Restore template-literal delimiters and interpolation markers that were incorrectly escaped in src/oracle-harness.mjs; enable pull_request workflow runs for stacked workbench targets.",
+  "checks": {
+    "fetched_source_contains_escaped_template_delimiters": false,
+    "exact_branch_github_actions_runs": "NOT YET OBSERVED",
+    "local_node_syntax": "NOT RUN IN THIS TURN",
+    "root_dsp_tests": "NOT RUN IN THIS TURN"
+  },
+  "limitations": [
+    "No exact-branch Actions run or local runtime test is claimed yet.",
+    "The control-center workflow change is on its separate existing workbench branch and is not merged to main."
+  ],
+  "changed_paths": [
+    "src/oracle-harness.mjs"
+  ]
+}
