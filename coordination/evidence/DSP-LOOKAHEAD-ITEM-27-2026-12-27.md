@@ -71,7 +71,7 @@ The isolated execution container could not resolve `github.com`; the tests were 
 
 - No third-party dependencies, network access, file access, or dynamic code execution.
 - Per-sample allocation-free behavior is established by code inspection, not by a measured allocation benchmark.
-- No throughput, CPU, or latency benchmark beyond exact sample-delay tests was run.
+- A local scalar throughput microbenchmark was run; results and limitations are recorded below.
 - New code is original in-repository implementation; no third-party assets or copied code were introduced.
 - Invalid runtime values fail closed, but exceptions are still used for invalid construction and malformed block-buffer contracts. Callers must validate configuration and block shapes off the audio thread.
 
@@ -84,3 +84,32 @@ The isolated execution container could not resolve `github.com`; the tests were 
 5. The gain smoother is caller-supplied; this stage does not prove detector lookahead or gain-envelope quality by itself.
 
 No existing files were modified, no main writes occurred, and no merge or deletion was performed.
+
+
+## Local throughput probe (informational, not a platform guarantee)
+
+Environment: Node.js v22.16.0 in the isolated execution container; CPU model and power state were not captured.
+
+- Warm-up: 500,000 sample calls.
+- Measured: 3 runs × 5,000,000 `processSample` calls.
+- Median: **6.69 ns/sample**, approximately **149.39 million samples/second**.
+- Individual runs: 6.11, 6.69 and 6.75 ns/sample.
+- A running checksum was accumulated to retain observable output work.
+- This is a microbenchmark of the scalar JS method, not a full DAW/audio callback benchmark. It does not measure browser/iOS Safari, stereo interleaving, cache contention, garbage collection under a host workload, or end-to-end DSP chain latency.
+
+Reproduction:
+```js
+import { createLookahead } from './src/lookahead.mjs';
+const n = 5_000_000;
+const stage = createLookahead(48000, 5);
+let sink = 0;
+for (let i = 0; i < 500_000; i++) sink += stage.processSample((i & 255) / 255, 0.9);
+const times = [];
+for (let run = 0; run < 3; run++) {
+  const start = process.hrtime.bigint();
+  for (let i = 0; i < n; i++) sink += stage.processSample((i & 255) / 255, 0.9);
+  times.push(Number(process.hrtime.bigint() - start) / n);
+}
+times.sort((a, b) => a - b);
+console.log({ medianNsPerSample: times[1], sink });
+```
