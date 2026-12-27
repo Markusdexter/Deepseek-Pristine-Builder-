@@ -56,3 +56,28 @@ The existing `assertClose` implementation can silently accept NaN because `Math.
 **Merge recommendation: HOLD until exact-head GitHub Actions succeeds and a separate review confirms the result.**
 
 The parent Control Center PR #5 also remains a draft and must be rerun after the oracle fix is integrated into its workbench branch. No merge or source mutation was performed by this review task.
+
+
+## Exact-head GitHub Actions verification — subsequently completed
+
+After the initial review, PR #13 was updated to head `7ef7c49f180e2e820ce141c95c58bde41de0163951726dab536308888c9b06e0`. GitHub Actions run [#52172793111](https://github.com/Markusdexter/Deepseek-Pristine-Builder-/actions/runs/52172793111) ran on that exact head and completed **SUCCESS**. Job: [161331612746](https://github.com/Markusdexter/Deepseek-Pristine-Builder-/actions/runs/52172793111/job/161331612746).
+
+Environment: Ubuntu 26.04.1, Node v24.24.0, npm 11.21.3, Git 2.56.1; SHA-256 Git object format.
+
+Exact-head gates:
+- Pinned SHA-256 checkout: PASS
+- `git diff --check`: PASS
+- JavaScript syntax across source folders: PASS
+- Control Center inline JavaScript syntax: PASS
+- `src/test-dc-blocker.mjs`: PASS (DC mean 0.000096; RMS 0.070857; tail delta -51.35 dB)
+- `src/test-foundations.mjs`: PASS (RMS 0.176939; peak 0.250000; NaN=false)
+- `src/test-oracle-harness.mjs`: PASS
+- `src/test-rbj-biquad.mjs`: PASS
+- `src/test-svf.mjs`: PASS
+- AetherMix unit tests: SKIPPED because no matching test files were present; this is not counted as PASS.
+
+The earlier run #52172722250 tested an earlier PR head; it is superseded for latest-head status by #52172793111. The exact-head CI gate is now satisfied. This does not resolve issue #18 (`assertClose` NaN false-pass), nor does it verify browser UX, licensing, offline packaging, iOS Safari, security scanning, or performance benchmarks.
+
+## Updated review conclusion
+
+**Implementation review: no blocking defect found in the added `computeDC` and `hasNaNOrInf` helpers or their regression cases. Exact-head GitHub Actions: PASS.** PR #13 is technically ready for integration into its workbench base after human/owner review. Do not treat this as approval to merge PR #5 into main; the parent Control Center proposal still needs its own review, rights audit and integration tests.
