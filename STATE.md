@@ -1,14 +1,14 @@
 # STATE.md — Pristine Builder Progress
-# Last updated: 2026-12-27T19:20:00Z
+# Last updated: 2026-12-27T23:20:00Z
 # Agent: Grok-4.7 (xAI)
 # Hash lock: pending ledger update
 
 ## Current Status
-- Current step: 23 (Peak+RMS combo)
+- Current step: 24 (τ ↔ coefficient)
 - Current block: 21-30 Dynamics
 - Phase: P1 Invariants
-- Last checkpoint: Peak+RMS combo oracles green (max of peak/RMS, peak dominates impulse, max near 1 on sine)
-- Next action: Proceed to item 24 τ ↔ coefficient (already used; formalize or next)
+- Last checkpoint: τ ↔ coefficient oracles green (roundtrip exact, known value exp(-1/(τ·fs)), alpha=1-coeff, invalids rejected)
+- Next action: Proceed to item 25 (next dynamics invariant or gain computer formalization)
 
 ## Open blockers
 - Drive sync not configured; local save + GitHub push.
@@ -20,10 +20,10 @@
 ## Resume point
 - Read this STATE.md
 - Read ledger.jsonl
-- Continue from step 23: Peak+RMS combo GREEN. Next: item 24.
+- Continue from step 24: τ ↔ coefficient GREEN. Next: item 25.
 
 ## Evidence summary
-- Item 23: src/peak-rms-combo.mjs + test-peak-rms-combo.mjs — all oracles PASS
-- Command: node src/test-peak-rms-combo.mjs → ALL PASS (impulse peak, sine max ~0.97, red tau)
+- Item 24: src/tau-coefficient.mjs + test-tau-coefficient.mjs — all oracles PASS
+- Command: node src/test-tau-coefficient.mjs → ALL PASS (roundtrip, known, reds)
 
-Protocol followed: Read documents, implemented Peak+RMS combo, verified green, saving progress. Loop continues.
+Protocol followed: Read documents, implemented τ ↔ coefficient formalization, verified green, saving progress. Loop continues.

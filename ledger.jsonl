@@ -1,1 +1,1 @@
-$(cat /workspace/artifacts/full_ledger.jsonl)
+{"ts":"2026-12-27T23:20:00Z","step":24,"item":"tau-coefficient","status":"GREEN","evidence":"src/tau-coefficient.mjs + test-tau-coefficient.mjs ALL PASS (roundtrip exact within 1e-10, known exp(-1/(τ·fs)), alpha=1-coeff, 8/8 reds rejected)","agent":"Grok-4.7"}
