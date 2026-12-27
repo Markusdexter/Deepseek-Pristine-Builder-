@@ -33,6 +33,7 @@ There is one authoritative project state, but different systems own different ar
 ### Current integrity boundary
 
 - Audited `main` baseline: `e86931d1d86c23dd871953a93ab11dacbd1cf6bc7686ab5e6cd128f114e469a3`; recursive tree: 81 entries.
+- PR #13 exact-head Actions run passes, but review identified a false-positive numerical-oracle defect: `assertClose(NaN, 0)` returns successfully. Its new finite-DC regression currently relies on `assertClose`, so it must be hardened before PR #13 is merged. Issue #18 also tracks related `errorMetric` and `spectralDelta` edge cases.
 - **P0 incident #16:** `ledger.jsonl` at that commit is 45 bytes containing the literal `$(cat /workspace/artifacts/full_ledger.jsonl)`. Its parent version at `04ea667c912c180fea9581d4f633e37ec10fc95db59f56f3ccc0f976d469de1e` is 5,443 bytes with seven records. Do not call the current ledger valid, repair it in place, or invent KB-0008. Recover the exact source artifact or preserve a separately labelled recovery candidate.
 - Legacy ledger records contain incomplete parent/before/after hashes. Do not backfill invented values. Establish a new verifiable event chain at an explicit boundary.
 
@@ -256,6 +257,7 @@ Generate SPDX and/or CycloneDX SBOMs and an attribution/provenance ledger for ea
 ### Correctness and integrity
 
 - Unit, integration, contract and end-to-end tests.
+- Numerical oracle helpers must reject non-finite values by default, validate finite non-negative tolerances, require equal vector lengths, and define empty-input behavior explicitly. IEEE-754 propagation tests must be separate from finite comparison assertions. See issue #18 for the current `assertClose`, `errorMetric` and `spectralDelta` false-pass cases.
 - Property-based and fuzz tests for path normalization, claim overlap, JSONL parsing, manifest validation, archive extraction and import boundaries.
 - Mutation tests proving red tests fail when a key invariant is deliberately broken.
 - Deterministic build test: two clean builds from identical pinned inputs must produce identical output digests.
@@ -293,7 +295,7 @@ Set budgets only after collecting a baseline on named devices/runtimes. Report m
 | --- | --- | --- |
 | GitHub main | `e86931d...`, 81 recursive tree entries | VERIFIED |
 | Ledger | 45-byte shell placeholder; seven prior entries recoverable from parent Git commit | BLOCKED, issue #16 |
-| PR #13 | head `99ba208...`; Actions run #52172722250 passed syntax and all five root DSP test files | VERIFIED for that exact head/run |
+| PR #13 | head `99ba208...`; Actions run #52172722250 passed syntax and all five root DSP test files; independent review found a NaN false-pass in `assertClose` used by the new regression | CI VERIFIED; merge BLOCKED by issue #18 |
 | PR #5 | head `4824210...`; Actions run #52172704681 fails on missing `computeDC` and `hasNaNOrInf` imports | VERIFIED for that exact head/run |
 | Dropbox source folder | 18 original assets, 22,511,480 bytes; one additional Paper pointer in current 19-item listing | VERIFIED from complete folder listing |
 | Skills Browser | 18,890,719 bytes; full code/licence/security audit not completed | UNKNOWN |
@@ -321,7 +323,8 @@ Set budgets only after collecting a baseline on named devices/runtimes. Report m
 
 ### P1 — Stabilize the control-center foundation
 - Review PR #5 and its ownership/lease state.
-- Integrate the passing PR #13 Oracle Harness fix into the parent workbench.
+- Fix issue #18: make the new finite-DC regression robust to NaN and audit the comparator edge cases; rerun the root DSP tests.
+- Integrate the reviewed PR #13 Oracle Harness fix into the parent workbench.
 - Rerun PR #5 CI on its exact new head and merge candidate.
 - Resolve issue #12 path-scope overlap and lease-renewal requirements before claiming collision-free coordination.
 
