@@ -1,0 +1,50 @@
+{
+  "event_id": "ORACLE-HARNESS-EXACT-PR-CI-2026-12-27T21:16:56.077Z",
+  "event_type": "EXACT_PULL_REQUEST_CI_VERIFICATION",
+  "occurred_at": "2026-12-27T21:16:56.077Z",
+  "task_id": "ORACLE-HARNESS-CONTRACT-20261226",
+  "actor": "ChatGPT lead coordinator",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "branch": "workbench/oracle-harness-contract-20261226",
+  "tested_head_commit": "99ba2084864296a11ce53e43b56ccb5eb75c992cb998d69e2341f9f0dbade98b",
+  "pull_request": 13,
+  "workflow_run_id": 52172722250,
+  "workflow_run_number": 39,
+  "workflow_name": "Repository quality gates",
+  "merge_checkout_sha": "9a658dac36305b33f77718b810dd6411b8422db9ded6da6d177b1557b0b571f8",
+  "job_id": 161331379041,
+  "environment": {
+    "os": "Ubuntu 26.04.1",
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "git": "2.56.1"
+  },
+  "result": "PASS",
+  "checks": {
+    "checkout": "PASS",
+    "whitespace_and_patch": "PASS",
+    "repository_javascript_syntax": "PASS",
+    "control_center_inline_javascript_syntax": "PASS",
+    "root_dsp_oracle_tests": "PASS",
+    "tests": [
+      "src/test-dc-blocker.mjs",
+      "src/test-foundations.mjs",
+      "src/test-oracle-harness.mjs",
+      "src/test-rbj-biquad.mjs",
+      "src/test-svf.mjs"
+    ],
+    "aethermix_unit_tests": "SKIPPED (no matching test files detected by workflow condition)"
+  },
+  "measurements": {
+    "dc_after_r_0_995": 0.000096,
+    "dc_blocker_rms": 0.070857,
+    "pure_sine_tail_delta_db": -51.35,
+    "foundations_rms": 0.176939,
+    "foundations_peak": 0.25
+  },
+  "limitations": [
+    "This is the PR #13 workflow run against the merge ref generated from the tested head and its target branch.",
+    "No independent human review has been recorded yet.",
+    "This does not verify offline packaging, module licensing, browser UX, iOS Safari behavior, security scanning, or performance benchmarks."
+  ]
+}
