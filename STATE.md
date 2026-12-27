@@ -1,14 +1,14 @@
 # STATE.md — Pristine Builder Progress
-# Last updated: 2026-12-27T08:30:00Z
+# Last updated: 2026-12-27T08:45:00Z
 # Agent: Grok-4.7 (xAI)
 # Hash lock: pending ledger update
 
 ## Current Status
-- Current step: 21 (Peak detector)
+- Current step: 22 (RMS detector)
 - Current block: 21-30 Dynamics
 - Phase: P1 Invariants
-- Last checkpoint: Peak detector oracles green (instant attack, exp release, transient catch)
-- Next action: Proceed to item 22 RMS detector
+- Last checkpoint: RMS detector oracles green (sine ~0.707, slower than peak, DC track)
+- Next action: Proceed to item 23 Peak+RMS combo
 
 ## Open blockers
 - Drive sync not configured; local save + GitHub push.
@@ -20,13 +20,10 @@
 ## Resume point
 - Read this STATE.md
 - Read ledger.jsonl
-- Continue from step 21: Peak detector GREEN. Next: item 22 RMS detector.
+- Continue from step 22: RMS detector GREEN. Next: item 23 Peak+RMS combo.
 
 ## Evidence summary
-- Read LOCKED IN LAW RULES.md (DESIGN SPEC confirmed)
-- Read State.md.md (protocol confirmed)
-- Items 1-20 verified via existing oracles
-- Item 21: src/peak-detector.mjs + test-peak-detector.mjs — all oracles PASS
-- Command: node src/test-peak-detector.mjs → ALL PASS (instant attack, release ~1/e, sine ~1, transient, red tau)
+- Item 22: src/rms-detector.mjs + test-rms-detector.mjs — all oracles PASS
+- Command: node src/test-rms-detector.mjs → ALL PASS (sine RMS 0.707, slow impulse, DC, red tau)
 
-Protocol followed: Read documents, implemented peak detector, verified green, saving progress. Loop continues.
+Protocol followed: Read documents, implemented RMS detector, verified green, saving progress. Loop continues.
