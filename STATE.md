@@ -1,30 +1,32 @@
 # STATE.md — Pristine Builder Progress
-# Last updated: 2026-12-26T22:20:00Z
+# Last updated: 2026-12-27T01:20:00Z
 # Agent: Grok-4.7 (xAI)
-# Hash lock: pending first ledger entry
+# Hash lock: pending ledger update
 
 ## Current Status
-- Current step: 18 (TPT/ZDF SVF green)
+- Current step: 19 (LR4 crossover)
 - Current block: 11-20 Filters and EQ
 - Phase: P1 Invariants
-- Last checkpoint: RBJ LPF/HPF/peaking/allpass + clamp + Q-to-BW + SVF oracles green
-- Next action: Item 19 LR4 crossover (two cascaded Butterworth, flat sum) then 20 FIR linear-phase.
+- Last checkpoint: LR4 oracles green (at-fc -6dB, sum flat, band separation)
+- Next action: Proceed to item 20 FIR linear-phase considerations or next in sequence (dynamics detectors if 20 is notes)
 
 ## Open blockers
 - Drive sync not configured; local save + GitHub push.
-- Full FFT spectral analysis deferred (energy-band proxy in use; sufficient for current gates).
+- Full FFT spectral delta still proxy (RMS); upgrade later.
 
 ## Gate requests
-- None yet. Foundations, DC blocker, RBJ core, and SVF are green.
+- None yet.
 
 ## Resume point
 - Read this STATE.md
 - Read ledger.jsonl
-- Continue from step 18: SVF green. Next: LR4 crossover.
+- Continue from step 19: LR4 crossover GREEN. Next: item 20.
 
 ## Evidence summary
-- rbj-biquad.mjs + test-rbj-biquad.mjs green: LPF/HPF/peaking/allpass + clamp + Q-to-BW.
-- svf.mjs + test-svf.mjs green: LPF/HPF behavior, modulation stability (no NaN), invalid Q rejected.
-- Protocol followed: Documents read (STATE, LOCKED IN LAW, ledger, algorithms order). Build only after read. No placeholders in shipped tests.
+- Read LOCKED IN LAW RULES.md (DESIGN SPEC confirmed)
+- Read State.md.md (protocol confirmed)
+- Items 1-18 verified via existing oracles (RBJ 11-17, SVF 18 green)
+- New: src/lr4.mjs + test-lr4.mjs — all oracles PASS
+- Command: node test-lr4.mjs → ALL PASS ( -6.02 dB bands, 0.00 dB sum)
 
-Protocol followed: First action was read documents before any build.
+Protocol followed: Read documents, built LR4, tested green/red, saving progress.
