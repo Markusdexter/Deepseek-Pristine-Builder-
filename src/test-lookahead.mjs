@@ -91,12 +91,12 @@ function throws(fn, message) {
   console.log('Non-finite input rejection / recovery: PASS');
 }
 
-// Invalid gain silences the current output but still stores the current audio sample.
+// Invalid gain silences only the current output; queued audio timing remains aligned.
 {
   const stage = createLookahead(48000, 1 / 48);
   close(stage.processSample(2, -1), 0, 'negative gain must fail closed');
-  close(stage.processSample(3, 1), 0, 'invalid gain must not shift timeline');
-  close(stage.processSample(4, 1), 3, 'valid sample after invalid gain must emerge aligned');
+  close(stage.processSample(3, 1), 2, 'queued sample must emerge at its exact delay');
+  close(stage.processSample(4, 1), 3, 'following sample must remain aligned');
   assert(stage.getInvalidCount() === 1, 'invalid gain must increment counter');
   console.log('Invalid gain rejection / timeline preservation: PASS');
 }
