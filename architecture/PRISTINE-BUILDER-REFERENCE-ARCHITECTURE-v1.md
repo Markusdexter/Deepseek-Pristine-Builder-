@@ -15,7 +15,7 @@ Build Pristine Builder as two cooperating products with one project identity:
 
 Keep canonical source modules in their original paths and versions. Do not flatten or silently merge applications into one executable HTML. Integrate features through versioned module contracts after provenance, licensing, security and tests pass.
 
-**Recommended coordination target:** a provider-neutral coordinator API with a transactional storage adapter. Cloudflare Workers + Durable Objects + SQLite storage + WebSockets is the leading reference implementation candidate because Durable Objects provide single-instance coordination and strongly consistent transactional storage. Keep the interface portable so a PostgreSQL/serializable-transaction adapter can replace it. No provider or deployment is selected or authorized by this document.
+**Recommended coordination target:** a provider-neutral coordinator API backed by transactional storage. PostgreSQL with a repository-scoped transaction/lock row and serializable isolation is the default reference adapter because it is portable and independently reviewable. Cloudflare Workers + Durable Objects + SQLite storage + WebSockets is an alternative adapter when managed serverless deployment and built-in WebSocket coordination are operationally preferable. No provider or deployment is selected or authorized by this document.
 
 **Release rule:** unknown provenance, unknown licensing, failed integrity checks, unresolved path collisions, missing test evidence, or an active data-integrity incident blocks release.
 
@@ -155,13 +155,20 @@ Recommended portable interface:
 - `appendEvent(event)`
 - `subscribe(repository, cursor)`
 
-Reference deployment candidate:
+Default reference adapter — PostgreSQL:
 
-- Worker/API gateway: authentication, request validation, rate limits and response normalization.
-- One Durable Object per repository (or per resource shard when measurements justify it): serialized claim decisions and WebSocket fan-out.
-- SQLite-backed Durable Object storage: transactions, unique constraints and durable event rows.
+- API service: authentication, request validation, rate limits and response normalization.
+- PostgreSQL stores claims, normalized path scopes, lease/fencing counters and an append-only event outbox. A repository-scoped lock row (or a SERIALIZABLE transaction) serializes claim acquisition; the transaction validates all overlapping scopes and writes the claim plus event atomically.
+- Retry serialization failures (for example SQLSTATE 40001); do not return a lease grant until the transaction commits successfully.
+- A WebSocket gateway broadcasts committed events; the database remains authoritative.
 - GitHub adapter: create isolated branches, claim issues, PRs and evidence commits.
 - Dropbox adapter: read source metadata/content and update the continuity mirror; never move/delete originals automatically.
+
+Alternative adapter — Cloudflare Durable Objects:
+
+- One Durable Object per repository (or resource shard) can serialize claim decisions and WebSocket fan-out.
+- SQLite-backed Durable Object storage provides transactional, strongly consistent storage. This can reduce infrastructure operations but creates greater platform coupling.
+- Both adapters must implement the same coordinator interface and fencing semantics. Do not run two independent authorities for the same repository.
 
 Keep a local/offline mode using IndexedDB for cached claims and queued drafts, but show it as **OFFLINE / NOT AUTHORITATIVE**. On reconnect, reconcile with the server and reject stale edits. If no coordinator service is deployed, show **BEST-EFFORT COORDINATION** and do not claim collision-free operation.
 
@@ -298,7 +305,7 @@ Set budgets only after collecting a baseline on named devices/runtimes. Report m
 
 ### Open decisions
 
-1. Choose the production coordinator host after cost, operational ownership, access control, data retention and portability review. The API must remain provider-neutral.
+1. Choose PostgreSQL hosting versus Cloudflare Durable Objects after cost, operational ownership, access control, data retention, latency and portability review. Keep the API provider-neutral; PostgreSQL is the default reference adapter, not an approved deployment.
 2. Define who may approve public licensing and whether any restricted assets can be included in a private owner-only archive.
 3. Decide supported browser/device matrix and measured mobile package-size/memory budgets.
 4. Decide whether the single-file build is a convenience artifact or a supported primary distribution; split package should be the default for large source sets.
@@ -342,6 +349,10 @@ No phase advances because of a status label alone. Every gate requires linked ev
 ## 10. Official technical references
 
 - GitHub REST API — Git references (create/read refs): https://docs.github.com/en/rest/git/refs
+- PostgreSQL — explicit row locking: https://www.postgresql.org/docs/current/explicit-locking.html
+- PostgreSQL — serializable transaction isolation and retry behavior: https://www.postgresql.org/docs/current/transaction-iso.html
+- GitHub — repository rulesets and branch protection: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+- REUSE Specification 3.3 — per-file copyright/licensing metadata: https://reuse.software/spec/
 - GitHub Actions — workflow/job concurrency semantics and queue limits: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
 - Cloudflare Durable Objects — strongly consistent transactional storage and coordination: https://developers.cloudflare.com/workers/platform/storage-options/
 - Cloudflare Durable Objects — WebSocket coordination: https://developers.cloudflare.com/durable-objects/best-practices/websockets/
