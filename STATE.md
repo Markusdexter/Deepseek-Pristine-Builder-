@@ -1,14 +1,14 @@
 # STATE.md — Pristine Builder Progress
-# Last updated: 2026-12-27T06:15:00Z
+# Last updated: 2026-12-27T08:30:00Z
 # Agent: Grok-4.7 (xAI)
 # Hash lock: pending ledger update
 
 ## Current Status
-- Current step: 20 (FIR linear-phase)
-- Current block: 11-20 Filters and EQ
+- Current step: 21 (Peak detector)
+- Current block: 21-30 Dynamics
 - Phase: P1 Invariants
-- Last checkpoint: FIR linear-phase oracles green (symmetric, DC unity, constant group delay, freq response)
-- Next action: Proceed to item 21 Peak detector (dynamics start)
+- Last checkpoint: Peak detector oracles green (instant attack, exp release, transient catch)
+- Next action: Proceed to item 22 RMS detector
 
 ## Open blockers
 - Drive sync not configured; local save + GitHub push.
@@ -20,13 +20,13 @@
 ## Resume point
 - Read this STATE.md
 - Read ledger.jsonl
-- Continue from step 20: FIR linear-phase GREEN. Next: item 21 Peak detector.
+- Continue from step 21: Peak detector GREEN. Next: item 22 RMS detector.
 
 ## Evidence summary
 - Read LOCKED IN LAW RULES.md (DESIGN SPEC confirmed)
 - Read State.md.md (protocol confirmed)
-- Items 1-19 verified via existing oracles
-- Item 20: src/fir.mjs + test-fir.mjs — all oracles PASS
-- Command: node src/test-fir.mjs → ALL PASS (sym, DC=1, delay=32, low~0dB, high~-59dB)
+- Items 1-20 verified via existing oracles
+- Item 21: src/peak-detector.mjs + test-peak-detector.mjs — all oracles PASS
+- Command: node src/test-peak-detector.mjs → ALL PASS (instant attack, release ~1/e, sine ~1, transient, red tau)
 
-Protocol followed: Read documents, verified FIR green, saving progress. Loop continues.
+Protocol followed: Read documents, implemented peak detector, verified green, saving progress. Loop continues.
