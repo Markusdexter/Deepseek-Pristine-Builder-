@@ -9,7 +9,7 @@
 export function assertClose(actual, expected, tol = 1e-6, msg = '') {
   const diff = Math.abs(actual - expected);
   if (diff > tol) {
-    throw new Error(\`Oracle fail: \${msg} actual=\${actual} expected=\${expected} diff=\${diff} tol=\${tol}\`);
+    throw new Error(`Oracle fail: ${msg} actual=${actual} expected=${expected} diff=${diff} tol=${tol}`);
   }
 }
 
@@ -17,7 +17,7 @@ export function nullTest(input, chain) {
   const output = chain(input.slice());
   for (let i = 0; i < input.length; i++) {
     if (input[i] !== output[i]) {
-      throw new Error(\`Null test fail at sample \${i}: in=\${input[i]} out=\${output[i]}\`);
+      throw new Error(`Null test fail at sample ${i}: in=${input[i]} out=${output[i]}`);
     }
   }
   return true;
@@ -76,7 +76,7 @@ export function spectralDelta(a, b, maxDb = -60) {
   const rms = Math.sqrt(sumSq / n);
   const db = 20 * Math.log10(Math.max(rms, 1e-12));
   if (db > maxDb) {
-    throw new Error(\`Spectral delta fail: \${db.toFixed(1)} dB > \${maxDb} dB\`);
+    throw new Error(`Spectral delta fail: ${db.toFixed(1)} dB > ${maxDb} dB`);
   }
   return db;
 }
@@ -88,7 +88,7 @@ export function errorMetric(actual, expected, tol = 1e-5) {
     const e = Math.abs(actual[i] - expected[i]);
     if (e > maxErr) maxErr = e;
   }
-  if (maxErr > tol) throw new Error(\`Error metric fail: max=\${maxErr} > \${tol}\`);
+  if (maxErr > tol) throw new Error(`Error metric fail: max=${maxErr} > ${tol}`);
   return maxErr;
 }
 
@@ -123,7 +123,7 @@ export function runOracleHarnessDemo() {
   return true;
 }
 
-if (import.meta.url === \`file://\${process.argv[1]}\`) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   const ok = runOracleHarnessDemo();
   process.exit(ok ? 0 : 1);
 }
