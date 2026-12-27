@@ -1,30 +1,29 @@
 # STATE.md — Pristine Builder Progress
-# Last updated: 2026-12-27T14:00:00Z
+# Last updated: 2026-12-27T19:20:00Z
 # Agent: Grok-4.7 (xAI)
-# Hash lock: pending first ledger entry
+# Hash lock: pending ledger update
 
 ## Current Status
-- Current step: 25 (Gain computer green)
+- Current step: 23 (Peak+RMS combo)
 - Current block: 21-30 Dynamics
 - Phase: P1 Invariants
-- Last checkpoint: Peak/RMS/combo + gain computer green
-- Next action: Item 26 Ballistics (attack/release coefficients for gain).
+- Last checkpoint: Peak+RMS combo oracles green (max of peak/RMS, peak dominates impulse, max near 1 on sine)
+- Next action: Proceed to item 24 τ ↔ coefficient (already used; formalize or next)
 
 ## Open blockers
 - Drive sync not configured; local save + GitHub push.
-- Full FFT spectral analysis deferred (energy-band proxy in use; sufficient for current gates).
+- Full FFT spectral delta still proxy (RMS); upgrade later.
 
 ## Gate requests
-- None yet. Foundations through gain computer are green.
+- None yet.
 
 ## Resume point
 - Read this STATE.md
 - Read ledger.jsonl
-- Continue from step 25: Gain computer green. Next: ballistics.
+- Continue from step 23: Peak+RMS combo GREEN. Next: item 24.
 
 ## Evidence summary
-- peak-rms-combo.mjs green: max(peak, rms) behavior.
-- gain-computer.mjs green: hard/soft knee reduction, ratio scaling, dB helpers.
-- Protocol followed: Documents read (STATE, LOCKED IN LAW, ledger, algorithms order). Build only after read. No placeholders in shipped tests.
+- Item 23: src/peak-rms-combo.mjs + test-peak-rms-combo.mjs — all oracles PASS
+- Command: node src/test-peak-rms-combo.mjs → ALL PASS (impulse peak, sine max ~0.97, red tau)
 
-Protocol followed: First action was read documents before any build.
+Protocol followed: Read documents, implemented Peak+RMS combo, verified green, saving progress. Loop continues.
