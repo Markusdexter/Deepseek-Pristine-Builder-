@@ -190,3 +190,24 @@ No files were deleted, renamed, moved or overwritten. No source was edited, no t
 - [MDN Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) and [BroadcastChannel](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel): browser-context coordination limits.
 
 **Confidence:** high for GitHub metadata, commit/tree/file identities, PR ancestry, workflow results/logs and source-level patterns inspected directly; medium for architecture trade-offs (evidence-backed, but no deployment benchmark); low/unknown for untested browser UX, performance, accessibility and licensing permissions.
+
+
+---
+
+## 13. Append-only correction — Git object hash algorithm (supersedes section 4 finding 1)
+
+**Correction recorded 2026-12-28 after checking current GitHub SHA-256 repository support.** The earlier statement that the Control Center's SHA-256 verifier necessarily mismatches 40-hex Git object IDs was incorrect. I incorrectly assumed this repository used the traditional SHA-1 object format.
+
+The live repository's main commit and blob IDs observed in this audit are 64 hexadecimal characters (for example main `5b8449e76b14de5d1d61de3bf7b5a8febc7276279db1a47f3769b52640c85b0a` and `src/oracle-harness.mjs` blob `c8c798fd7a692b732127e8a37f0e927a8075323d3f3467fb9635afee5034d278`). This is consistent with GitHub's SHA-256 repository public preview announced on 2026-12-03. GitHub documents that SHA-256 object IDs are 64 hex characters and that tools must support both object formats. Therefore the Control Center's `crypto.subtle.digest("SHA-256", gitBlobFraming)` is **consistent with the observed object IDs**, not a proven algorithm defect.
+
+The earlier report's hash-mismatch claim is withdrawn. Do not change the verifier to SHA-1 based on the previous finding.
+
+**Remaining verification, not yet performed:** GitHub explicitly advises checking the repository's `GET /repos/{owner}/{repo}/hash-algorithm` endpoint rather than inferring the format from ID length. The endpoint could not be read through the available GitHub connector in this run. Before modifying the verifier, obtain that endpoint result and test known-good fixtures against the exact object format. Also verify that the bytes hashed are the original blob bytes: the current implementation hashes a UTF-8 re-encoding of a fetched text string. That should round-trip valid UTF-8 text, but malformed UTF-8, BOM handling or non-text content should be rejected or handled as raw bytes. This is a byte-fidelity test requirement, not evidence that the current text path is broken.
+
+Updated disposition for the hash verifier:
+- **VERIFIED:** observed repository object IDs are 64 hex; the current code uses SHA-256 and Git blob framing.
+- **INFERRED (high confidence):** the repository uses SHA-256 object format.
+- **UNKNOWN:** authoritative `hash_algorithm` endpoint response and byte-for-byte fixture validation.
+- **PROPOSAL:** retain SHA-256 unless the endpoint says otherwise; make the algorithm explicit/configured from the authoritative endpoint; add 40-hex SHA-1 and 64-hex SHA-256 test fixtures so future repositories are handled correctly.
+
+Sources: [GitHub Changelog, 2026-12-03 — SHA-256 Git repositories public preview](https://blog.github.com/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/); [GitHub REST API — repository hash algorithm endpoint](https://docs.github.com/en/rest/repos/repos#get-the-hash-algorithm-for-a-repository); [Git hash-function transition design](https://git-scm.com/docs/hash-function-transition).
