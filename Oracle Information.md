@@ -1,3 +1,7 @@
+© 2026 Qleebo Metacognition Group — Markus Dexter, CEO. All rights reserved.
+
+Third-party quotations, standards, names, and cited sources remain attributed to their respective owners.
+
 Curated, Cross-Domain, Evidence-Backed
  
 Per the Pristine Builder Contract: this is a DESIGN SPEC reference, not gate-evidenced. Each tip has a Why (the physics/math that makes it true) and, where useful, an Oracle (how to prove it per §4). The 200-IQ move is not the tip itself — it is knowing why it works so you can derive the next one. 
