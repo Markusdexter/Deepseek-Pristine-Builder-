@@ -239,3 +239,20 @@ A new Pages run confirms the same failure on the latest main:
 Therefore the root-cause finding and HOLD recommendation remain current at the latest observed main head. PR #45's review branch is based on `fa13507b...`; comparison to current main is diverged (2 commits ahead / 1 behind) with only this report path in the review branch's diff. GitHub currently reports PR #45 mergeable. No branch update, merge, or Pages setting change was made.
 
 This is an append-only verification update; the original snapshot and evidence above are retained.
+
+
+## 12. Repository-owner authorship declaration and correction to rights language
+
+On 2026-12-28, the repository owner explicitly stated: **"It's all my original work."** This is an owner-provided authorship/ownership declaration and must be preserved as such in subsequent reviews.
+
+Clarification:
+- Absence of a root `LICENSE`, `NOTICE`, or SPDX header is **not** evidence that the repository owner does not own the work, that a work is stolen, or that a third party owns it.
+- Original copyright generally arises automatically; a public repository and an absent licence do not by themselves grant broad downstream reuse rights.
+- The previous report's conservative "HOLD" / "NO-GO" language is a release-governance recommendation about what the project has explicitly authorized for public redistribution, not an accusation, infringement finding, or conclusion that the owner lacks copyright.
+- The inventory's source URLs, embedded notices, generated-file metadata, and bundled-content markers are provenance observations only. They must not be turned into unsupported assertions about who authored the overall work. Where an artifact contains an identifiable third-party component or notice, distinguish that component from the owner's surrounding original work.
+- For future release planning, accept the owner's declaration as the working ownership assertion unless the owner corrects it or specific contradictory evidence is identified. Keep a separate, narrow dependency/component notice check where actual third-party material is embedded. Do not blanket-label the repository "third-party derived" merely because it references external sources, tools, datasets, or upstream projects.
+- No new licence is inferred or applied by this declaration. The owner can separately choose whether and how to license original work for downstream use.
+
+**Correction to the Pages recommendation:** the publication gate should be described as "owner-approved publication scope and dependency notices verified", not "prove the owner owns every original file". A missing licence file must not be represented as a copyright defect. The curated artifact and security gates remain recommended to prevent accidental exposure of internal material and to keep the deployed surface limited, not to question authorship.
+
+This addendum records the owner's statement and narrows the interpretation of the prior conservative screening. It does not silently rewrite the earlier report or alter any repository source, licence, or asset.
