@@ -14,9 +14,9 @@ This is a proposal on an isolated work branch. Canonical `main` was not changed.
   - GitHub content/blob identity: `f95ed2be944be59ec3ed47b3af5441a7d163aaf30ac7a5b82614b7328552018a`
   - Raw file SHA-256: `6ed02c97569e936f28b179062a71d0379ad5949557466c943075e65bc7fdc7ac`
 - Regression path: `src/test-oracle-harness.mjs`
-  - GitHub content/blob identity: `51522c90d636d53434295751dc44dac5bb854b854bae23194d7143aba2256e77`
-  - Raw file SHA-256: `1e4bd283c1a32353f81470f0fe1b4993e158d727fd9eba53b8aca00686b27dad`
-- Tested combined source/test revision: branch head after both source and test commits; evidence is bound to the exact file identities above.
+  - GitHub content/blob identity: `d3dde99ff825f47867c1683d41747f318b48188a955d329a52a9d47fc5f32a60`
+  - Raw file SHA-256: `1c648a88fe7a58292f4f5d82b3a99ccbda1efec47a0d590b3b82c9816bc2cd36`
+- Tested combined source/test revision: `060d7bdb07a0a1c673147e0b0fac2d4eb039274f1a465195e0570cf1d4129ab6`; evidence is bound to the exact file identities above.
 - Runtime: Node.js v22.16.0.
 
 ## Contract implemented
@@ -35,10 +35,10 @@ All commands were run against the exact implementation content represented by th
 
 - `node --check src/oracle-harness.mjs` — PASS.
 - `node --check src/test-oracle-harness.mjs` — PASS.
-- `node src/test-oracle-harness.mjs` — PASS; 42 explicit rejection cases plus valid finite/boundary/typed-array/identity cases.
+- `node src/test-oracle-harness.mjs` — PASS; 47 explicit rejection cases plus valid finite/boundary/typed-array/identity cases.
 - `node src/oracle-harness.mjs` — PASS; identity null test remains green and the mutation is rejected by the reference comparison.
 
-The regression matrix covers NaN, +Infinity and -Infinity on both scalar sides and in both compared buffers; negative/non-finite tolerances; non-finite spectral thresholds; unequal lengths in both directions; empty arrays and typed arrays; non-buffer values; DataView; and runOracle with an empty reference.
+The regression matrix covers NaN, +Infinity and -Infinity on both scalar sides and in both compared buffers; negative/non-finite and non-numeric tolerances; non-finite and non-numeric spectral thresholds; unequal lengths in both directions; empty arrays and typed arrays; non-buffer values; DataView; runOracle with an empty reference; and finite extreme operands whose subtraction overflows.
 
 ## Boundaries and pending gates
 
