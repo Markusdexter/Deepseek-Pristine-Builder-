@@ -1,9 +1,18 @@
 /**
  * τ ↔ Coefficient oracle tests — Item 24
  * Green: roundtrip exact within float, known values match standard formula, alpha = 1-coeff.
- * Red: invalid inputs rejected.
+ * Red: non-finite and out-of-domain inputs are rejected.
  */
 import { coeffFromTau, alphaFromTau, tauFromCoeff, tauFromAlpha } from './tau-coefficient.mjs';
+
+function expectThrow(name, fn) {
+  let threw = false;
+  try { fn(); } catch { threw = true; }
+  if (!threw) {
+    console.error('FAIL: expected rejection:', name);
+    process.exit(1);
+  }
+}
 
 const sr = 48000;
 
@@ -17,7 +26,6 @@ if (Math.abs(coeff - expected) > 1e-15) {
 }
 console.log('coeffFromTau known value green: PASS (', coeff.toFixed(8), ')');
 
-// Alpha consistency
 const alpha = alphaFromTau(tau, sr);
 if (Math.abs(alpha - (1 - coeff)) > 1e-15) {
   console.error('FAIL: alpha != 1-coeff');
@@ -25,7 +33,6 @@ if (Math.abs(alpha - (1 - coeff)) > 1e-15) {
 }
 console.log('alpha = 1 - coeff green: PASS');
 
-// Roundtrip tau → coeff → tau
 const tauBack = tauFromCoeff(coeff, sr);
 if (Math.abs(tauBack - tau) > 1e-10) {
   console.error('FAIL: roundtrip tau error', tauBack, tau);
@@ -33,7 +40,6 @@ if (Math.abs(tauBack - tau) > 1e-10) {
 }
 console.log('Roundtrip τ ↔ coeff green: PASS (back:', tauBack.toFixed(10), ')');
 
-// Roundtrip via alpha
 const tauBackA = tauFromAlpha(alpha, sr);
 if (Math.abs(tauBackA - tau) > 1e-10) {
   console.error('FAIL: alpha roundtrip');
@@ -41,34 +47,31 @@ if (Math.abs(tauBackA - tau) > 1e-10) {
 }
 console.log('Roundtrip via alpha green: PASS');
 
-// Fast tau (attack-like)
 const fast = coeffFromTau(0.001, sr);
-if (fast < 0.95 || fast > 0.999) { // should be close to 1 but not too close
-  console.log('Fast tau coeff:', fast.toFixed(6));
+if (fast <= 0 || fast >= 1) {
+  console.error('FAIL: fast tau coefficient outside (0,1):', fast);
+  process.exit(1);
 }
 console.log('Fast tau green: PASS');
 
-// Red tests
-const reds = [
-  () => coeffFromTau(0, sr),
-  () => coeffFromTau(-0.1, sr),
-  () => coeffFromTau(0.1, 0),
-  () => tauFromCoeff(0, sr),
-  () => tauFromCoeff(1, sr),
-  () => tauFromCoeff(1.1, sr),
-  () => tauFromAlpha(0, sr),
-  () => tauFromAlpha(1, sr)
-];
-let redPass = 0;
-for (const fn of reds) {
-  try {
-    fn();
-    console.error('FAIL: should have thrown');
-    process.exit(1);
-  } catch (e) {
-    redPass++;
-  }
+// Non-finite, zero and negative τ / sample-rate domains.
+for (const value of [NaN, Infinity, -Infinity, 0, -0.1]) {
+  expectThrow(`coeffFromTau tau=${value}`, () => coeffFromTau(value, sr));
+  expectThrow(`alphaFromTau tau=${value}`, () => alphaFromTau(value, sr));
+  expectThrow(`coeffFromTau sampleRate=${value}`, () => coeffFromTau(tau, value));
+  expectThrow(`alphaFromTau sampleRate=${value}`, () => alphaFromTau(tau, value));
 }
-console.log('Red tests (invalid τ/coeff/α rejected): PASS (' + redPass + '/' + reds.length + ')');
+console.log('Finite positive τ and sample-rate rejection matrix: PASS (20 cases)');
+
+// Inverse domains and sample rate.
+for (const value of [NaN, Infinity, -Infinity, 0, 1, -0.1, 1.1]) {
+  expectThrow(`tauFromCoeff coeff=${value}`, () => tauFromCoeff(value, sr));
+  expectThrow(`tauFromAlpha alpha=${value}`, () => tauFromAlpha(value, sr));
+}
+for (const value of [NaN, Infinity, -Infinity, 0, -48000]) {
+  expectThrow(`tauFromCoeff sampleRate=${value}`, () => tauFromCoeff(coeff, value));
+  expectThrow(`tauFromAlpha sampleRate=${value}`, () => tauFromAlpha(alpha, value));
+}
+console.log('Finite inverse-domain rejection matrix: PASS (24 cases)');
 
 console.log('τ ↔ coefficient oracles: ALL PASS');
