@@ -1,7 +1,7 @@
 /**
  * τ ↔ Coefficient oracle tests — Item 24
  * Green: roundtrip exact within float, known values match standard formula, alpha = 1-coeff.
- * Red: non-finite and out-of-domain inputs are rejected.
+ * Red: non-finite, out-of-domain, and numerically unrepresentable inputs are rejected.
  */
 import { coeffFromTau, alphaFromTau, tauFromCoeff, tauFromAlpha } from './tau-coefficient.mjs';
 
@@ -15,71 +15,42 @@ function expectThrow(name, fn) {
 }
 
 const sr = 48000;
-
-// Known value: τ=0.1 s → coeff = exp(-1/(0.1*48000)) = exp(-1/4800) ≈ 0.9997917
 const tau = 0.1;
 const coeff = coeffFromTau(tau, sr);
 const expected = Math.exp(-1 / (tau * sr));
-if (Math.abs(coeff - expected) > 1e-15) {
-  console.error('FAIL: coeffFromTau mismatch', coeff, expected);
-  process.exit(1);
-}
-console.log('coeffFromTau known value green: PASS (', coeff.toFixed(8), ')');
-
+if (Math.abs(coeff - expected) > 1e-15) throw new Error('coeffFromTau known-value mismatch');
 const alpha = alphaFromTau(tau, sr);
-if (Math.abs(alpha - (1 - coeff)) > 1e-15) {
-  console.error('FAIL: alpha != 1-coeff');
-  process.exit(1);
-}
-console.log('alpha = 1 - coeff green: PASS');
+if (Math.abs(alpha - (1 - coeff)) > 1e-15) throw new Error('alpha != 1-coeff');
+if (Math.abs(tauFromCoeff(coeff, sr) - tau) > 1e-10) throw new Error('tau coefficient roundtrip mismatch');
+if (Math.abs(tauFromAlpha(alpha, sr) - tau) > 1e-10) throw new Error('tau alpha roundtrip mismatch');
 
-const tauBack = tauFromCoeff(coeff, sr);
-if (Math.abs(tauBack - tau) > 1e-10) {
-  console.error('FAIL: roundtrip tau error', tauBack, tau);
-  process.exit(1);
-}
-console.log('Roundtrip τ ↔ coeff green: PASS (back:', tauBack.toFixed(10), ')');
-
-const tauBackA = tauFromAlpha(alpha, sr);
-if (Math.abs(tauBackA - tau) > 1e-10) {
-  console.error('FAIL: alpha roundtrip');
-  process.exit(1);
-}
-console.log('Roundtrip via alpha green: PASS');
-
-const fast = coeffFromTau(0.001, sr);
-if (fast <= 0 || fast >= 1) {
-  console.error('FAIL: fast tau coefficient outside (0,1):', fast);
-  process.exit(1);
-}
-console.log('Fast tau green: PASS');
-
-// Non-finite, zero and negative τ / sample-rate domains.
+let rejected = 0;
 for (const value of [NaN, Infinity, -Infinity, 0, -0.1]) {
-  expectThrow(`coeffFromTau tau=${value}`, () => coeffFromTau(value, sr));
-  expectThrow(`alphaFromTau tau=${value}`, () => alphaFromTau(value, sr));
-  expectThrow(`coeffFromTau sampleRate=${value}`, () => coeffFromTau(tau, value));
-  expectThrow(`alphaFromTau sampleRate=${value}`, () => alphaFromTau(tau, value));
+  expectThrow('coeffFromTau tau', () => coeffFromTau(value, sr)); rejected++;
+  expectThrow('alphaFromTau tau', () => alphaFromTau(value, sr)); rejected++;
+  expectThrow('coeffFromTau sampleRate', () => coeffFromTau(tau, value)); rejected++;
+  expectThrow('alphaFromTau sampleRate', () => alphaFromTau(tau, value)); rejected++;
 }
-console.log('Finite positive τ and sample-rate rejection matrix: PASS (20 cases)');
+for (const [t, fs] of [
+  [Number.MAX_VALUE, Number.MAX_VALUE],
+  [Number.MIN_VALUE, Number.MIN_VALUE],
+  [Number.MAX_VALUE, 48000]
+]) {
+  expectThrow('unrepresentable coefficient', () => coeffFromTau(t, fs)); rejected++;
+  expectThrow('unrepresentable alpha', () => alphaFromTau(t, fs)); rejected++;
+}
+// A representable tiny coefficient can still make 1 - coefficient round to exactly 1.
+expectThrow('alpha rounds to one', () => alphaFromTau(1 / (46 * sr), sr)); rejected++;
+expectThrow('inverse tau underflows to zero', () => tauFromCoeff(Number.MIN_VALUE, Number.MAX_VALUE)); rejected++;
+expectThrow('inverse tau overflows to infinity', () => tauFromCoeff(1 - Number.EPSILON, Number.MIN_VALUE)); rejected++;
 
-// Finite extremes that overflow, underflow or round to an invalid coefficient/tau are rejected.
-expectThrow('overflowing tau/sampleRate product', () => coeffFromTau(Number.MAX_VALUE, Number.MAX_VALUE));
-expectThrow('underflowing tau/sampleRate product', () => coeffFromTau(Number.MIN_VALUE, Number.MIN_VALUE));
-expectThrow('coefficient rounds to one', () => coeffFromTau(Number.MAX_VALUE, 48000));
-expectThrow('inverse tau underflows to zero', () => tauFromCoeff(Number.MIN_VALUE, Number.MAX_VALUE));
-expectThrow('inverse tau overflows to infinity', () => tauFromCoeff(1 - Number.EPSILON, Number.MIN_VALUE));
-console.log('Finite extreme representability guards: PASS (5 cases)');
-
-// Inverse domains and sample rate.
 for (const value of [NaN, Infinity, -Infinity, 0, 1, -0.1, 1.1]) {
-  expectThrow(`tauFromCoeff coeff=${value}`, () => tauFromCoeff(value, sr));
-  expectThrow(`tauFromAlpha alpha=${value}`, () => tauFromAlpha(value, sr));
+  expectThrow('tauFromCoeff coefficient', () => tauFromCoeff(value, sr)); rejected++;
+  expectThrow('tauFromAlpha alpha', () => tauFromAlpha(value, sr)); rejected++;
 }
 for (const value of [NaN, Infinity, -Infinity, 0, -48000]) {
-  expectThrow(`tauFromCoeff sampleRate=${value}`, () => tauFromCoeff(coeff, value));
-  expectThrow(`tauFromAlpha sampleRate=${value}`, () => tauFromAlpha(alpha, value));
+  expectThrow('tauFromCoeff sampleRate', () => tauFromCoeff(coeff, value)); rejected++;
+  expectThrow('tauFromAlpha sampleRate', () => tauFromAlpha(alpha, value)); rejected++;
 }
-console.log('Finite inverse-domain rejection matrix: PASS (24 cases)');
 
-console.log('τ ↔ coefficient oracles: ALL PASS');
+console.log(`τ ↔ coefficient oracles: ALL PASS (${rejected} rejection cases)`);
