@@ -5,7 +5,7 @@
  * α = 1 - exp(-1/(τ·fs))   (smoothing factor)
  * releaseCoeff = exp(-1/(τ·fs)) = 1 - α
  * Inverse: τ = -1 / (fs · ln(coeff))
- * HARD: reject non-finite or out-of-domain values.
+ * HARD: reject non-finite, out-of-domain and unrepresentable values.
  */
 
 function assertFinitePositive(value, name) {
@@ -17,7 +17,19 @@ function assertFinitePositive(value, name) {
 export function coeffFromTau(tauSeconds, sampleRate) {
   assertFinitePositive(tauSeconds, 'tauSeconds');
   assertFinitePositive(sampleRate, 'sampleRate');
-  return Math.exp(-1 / (tauSeconds * sampleRate));
+  const product = tauSeconds * sampleRate;
+  if (!Number.isFinite(product) || product <= 0) {
+    throw new RangeError('tauSeconds * sampleRate must be finite and > 0');
+  }
+  const exponent = -1 / product;
+  if (!Number.isFinite(exponent) || exponent >= 0) {
+    throw new RangeError('tau/sampleRate combination is outside the representable coefficient range');
+  }
+  const coeff = Math.exp(exponent);
+  if (!Number.isFinite(coeff) || coeff <= 0 || coeff >= 1) {
+    throw new RangeError('tau/sampleRate combination must produce a finite coefficient in (0,1)');
+  }
+  return coeff;
 }
 
 export function alphaFromTau(tauSeconds, sampleRate) {
@@ -29,7 +41,15 @@ export function tauFromCoeff(coeff, sampleRate) {
     throw new RangeError('coeff must be finite and in (0,1)');
   }
   assertFinitePositive(sampleRate, 'sampleRate');
-  return -1 / (sampleRate * Math.log(coeff));
+  const denominator = sampleRate * Math.log(coeff);
+  if (!Number.isFinite(denominator) || denominator === 0) {
+    throw new RangeError('coeff/sampleRate combination is outside the representable tau range');
+  }
+  const tauSeconds = -1 / denominator;
+  if (!Number.isFinite(tauSeconds) || tauSeconds <= 0) {
+    throw new RangeError('coeff/sampleRate combination must produce a finite positive tau');
+  }
+  return tauSeconds;
 }
 
 export function tauFromAlpha(alpha, sampleRate) {
