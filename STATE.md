@@ -1,14 +1,14 @@
 # STATE.md — Pristine Builder Progress
-# Last updated: 2026-12-27T23:35:00Z
+# Last updated: 2026-12-28T06:30:00Z
 # Agent: Grok-4.7 (xAI)
 # Hash lock: pending ledger update
 
 ## Current Status
-- Current step: 26 (Ballistics)
+- Current step: 27 (Lookahead)
 - Current block: 21-30 Dynamics
 - Phase: P1 Invariants
-- Last checkpoint: Ballistics oracles green (independent attack/release coeffs, attack ~3.5ms to 50% vs release ~104ms, invalids rejected)
-- Next action: Proceed to item 27 Lookahead (delay audio, compute gain undelayed, smooth with window)
+- Last checkpoint: Lookahead oracles green (exact L-sample delay, gain aligned to delayed audio, no overshoot on anticipated peak, invalid L rejected)
+- Next action: Proceed to item 28 Sidechain HPF (detector through 100-200 Hz HPF before gain computer)
 
 ## Open blockers
 - Drive sync not configured; local save + GitHub push.
@@ -20,12 +20,13 @@
 ## Resume point
 - Read this STATE.md
 - Read ledger.jsonl
-- Continue from step 26: Ballistics GREEN. Next: item 27.
+- Continue from step 27: Lookahead GREEN. Next: item 28.
 
 ## Evidence summary
 - Item 24: src/tau-coefficient.mjs + test — GREEN
 - Item 25: src/gain-computer.mjs + test — GREEN (pre-existing)
 - Item 26: src/ballistics.mjs + test-ballistics.mjs — all oracles PASS
-- Command: node src/test-ballistics.mjs → ALL PASS (times match τ expectations)
+- Item 27: src/lookahead.mjs + test-lookahead.mjs — all oracles PASS (latency exact, peak aligned & reduced)
+- Command: node src/test-lookahead.mjs → ALL PASS
 
-Protocol followed: Read documents, implemented ballistics with separate attack/release, verified green, saving progress. Loop continues.
+Protocol followed: Read documents, implemented lookahead with aligned audio/gain delay, verified green, saving progress. Loop continues.
