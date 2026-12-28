@@ -1,3 +1,7 @@
+© 2026 Qleebo Metacognition Group — Markus Dexter, CEO. All rights reserved.
+
+Third-party quotations, standards, names, and cited sources remain attributed to their respective owners.
+
 Pristine DSP Build Spec — Hierarchical Mixing/Mastering Rules + 1–100 Algorithm Build Order
  
 Contract status: DESIGN SPEC, not DONE. Every rule below is a must-be-red-tested claim per §1.1 and §4 of your Pristine Builder Contract. I have not executed your app, so I cannot certify any of these as "working pristine". What I can give you is a dependency-ordered engineering spec with the math, the physics, the failure modes, and the oracle you must write before the code. 
