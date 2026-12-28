@@ -132,3 +132,32 @@ The PR #23 branch is based before these six source/test files were introduced an
 ### Verification boundary
 
 This review fetched and compared exact GitHub file contents and blob identities, parsed the current and candidate JSONL line structures in the tool environment, checked branch ancestry, and queried Actions for the exact PR head. It did not clone the repository or execute the PR #23 test commands locally. No CI pass, full-suite pass, original KB-0008 artifact recovery, or merge readiness is claimed.
+
+
+## 9. Append-only latest-main and byte-size correction
+
+Canonical main advanced from the reviewed snapshot `fa13507b1c9465eb2f37920002cd920f59033205fb833130b0d53d5795d24f3c` to `101c62dfbe1c140569ef3312d2f77e6dc0ad538115f9339d31358a5983075f28`. The intervening commit adds only `reviews/BALLISTICS-PR38-PR40-INDEPENDENT-AUDIT-2026-12-28.md`; it does not modify `ledger.jsonl`, `STATE.md`, or any step 23–26 source/test file. Thus the review's substantive ledger findings remain current.
+
+**Measurement correction:** some sizes in sections 2 and 5 above were mistakenly labelled bytes when they were the character counts of decoded `fetch_file` text. The exact Git tree byte sizes are authoritative:
+
+| Path | Git tree bytes | Git blob object ID |
+|---|---:|---|
+| Current main `ledger.jsonl` | 494 | `a42a08466cfed72350830bd3b2ef740f91b5b7b70376d62fad36637ab8044934` |
+| PR #23 candidate `ledger.jsonl` | 7,369 | `dfd959f6b1f473dbc64217814596916e55d6322b2523b8d67128196b6fdd9daa` |
+| Historical parent `ledger.jsonl` | 5,443 | `a1e76abb30dfca3d2519dbd6329d42fc793f664dc6245b33c505177b0b45517a` |
+| Current main `STATE.md` | 1,195 | `39815eacea1c81a157d459c06ce692282ede29477f280a482c2c7aea84ebe487` |
+| PR #23 branch `STATE.md` | 1,039 | `dcb69b58d43fffd4e0d07cec4fd138a402413cf96e16bcffc67418ede67f272c` |
+| `src/peak-rms-combo.mjs` | 1,231 | `0fb95717830b7cdd3fcacfcd2eff77e570931c3d5f4832b59d09bd7da8a89ca9` |
+| `src/test-peak-rms-combo.mjs` | 2,019 | `076254baf06a67b6b8b5de30b8ef5a6a2c53e7fc59bd11fd5710c9df57c45863` |
+| `src/tau-coefficient.mjs` | 1,248 | `48604c92af215c15e700df25273871969d7a17cec88de09001270647132a916e` |
+| `src/test-tau-coefficient.mjs` | 2,221 | `87bb32c99148f12056c5e89f23e17a9f910facd6c803761734a7237ebaea98ff` |
+| `src/gain-computer.mjs` | 1,406 | `6c757a6ae7b49994f7596da84aa1ded60f9d3399d1d08083fe0a7cc89434d77c` |
+| `src/test-gain-computer.mjs` | 2,024 | `38bdd3b5975beb640ac8dfb92fa4054627b2982e5662d3536d583d52027bcad1` |
+| `src/ballistics.mjs` | 1,969 | `98c1de0602cc01dd2808c97b5247ab7695a84a21d2329d595f91e9632d3b4982` |
+| `src/test-ballistics.mjs` | 2,744 | `1a09f8120306748000d3ec1b54d1c60859304f05ee8f3b2f16f2625d7f7aa84c` |
+
+The GitHub decoded-text lengths were respectively 492 characters for current `ledger.jsonl`, 1,184 characters for current `STATE.md`, 1,229 for peak/RMS source, 2,015 for its test, 1,233 for tau source, 2,199 for tau test, 1,404 for gain source, 2,020 for gain test, 1,954 for ballistics source and 2,741 for its test. UTF-8 byte sizes differ where multibyte characters occur. No Git blob IDs changed.
+
+PR #49 targets current main `101c62df...`; its review branch remains based on `fa13507b...`. Compare is diverged by one commit on each side, but the only path in the review PR is this new report and GitHub reports the PR mergeable. It remains draft; no merge is requested.
+
+This correction supersedes the earlier character-count labels without rewriting the original evidence or changing any repository source/history.
