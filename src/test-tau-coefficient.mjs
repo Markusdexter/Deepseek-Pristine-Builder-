@@ -63,6 +63,14 @@ for (const value of [NaN, Infinity, -Infinity, 0, -0.1]) {
 }
 console.log('Finite positive τ and sample-rate rejection matrix: PASS (20 cases)');
 
+// Finite extremes that overflow, underflow or round to an invalid coefficient/tau are rejected.
+expectThrow('overflowing tau/sampleRate product', () => coeffFromTau(Number.MAX_VALUE, Number.MAX_VALUE));
+expectThrow('underflowing tau/sampleRate product', () => coeffFromTau(Number.MIN_VALUE, Number.MIN_VALUE));
+expectThrow('coefficient rounds to one', () => coeffFromTau(Number.MAX_VALUE, 48000));
+expectThrow('inverse tau underflows to zero', () => tauFromCoeff(Number.MIN_VALUE, Number.MAX_VALUE));
+expectThrow('inverse tau overflows to infinity', () => tauFromCoeff(1 - Number.EPSILON, Number.MIN_VALUE));
+console.log('Finite extreme representability guards: PASS (5 cases)');
+
 // Inverse domains and sample rate.
 for (const value of [NaN, Infinity, -Infinity, 0, 1, -0.1, 1.1]) {
   expectThrow(`tauFromCoeff coeff=${value}`, () => tauFromCoeff(value, sr));
