@@ -218,3 +218,24 @@ The authoritative Pages claim record is now issue **#46**:
 - Draft PR: #45.
 
 Issue #41 is left untouched because its current body belongs to the Ballistics task. The new issue #46 records the Pages claim as completed and points to the exact output. This report addendum is append-only; it does not rewrite the earlier research findings. The collision should be recorded as a governance defect for future coordination-system hardening.
+
+
+## 12. Append-only latest-main revalidation
+
+After the initial report, canonical main advanced by one commit:
+- Previous reviewed main: `fa13507b1c9465eb2f37920002cd920f59033205fb833130b0d53d5795d24f3c`.
+- Current main: `101c62dfbe1c140569ef3312d2f77e6dc0ad538115f9339d31358a5983075f28`.
+- The intervening commit adds only `reviews/BALLISTICS-PR38-PR40-INDEPENDENT-AUDIT-2026-12-28.md`; it does not add `docs/`, a root `index.html`, or a Pages workflow.
+
+A new Pages run confirms the same failure on the latest main:
+- Run: `52214435093`.
+- Build job: `161465622688`, conclusion `failure`.
+- Status-report job: `161465799457`, conclusion `success` (not a site-build pass).
+- Deploy job: `161465802020`, skipped.
+- Exact checked-out commit: `101c62dfbe1c140569ef3312d2f77e6dc0ad538115f9339d31358a5983075f28`.
+- Builder inputs remain `source: ./docs` and `destination: ./docs/_site`.
+- Exact error remains `No such file or directory @ dir_chdir0 - /github/workspace/docs`.
+
+Therefore the root-cause finding and HOLD recommendation remain current at the latest observed main head. PR #45's review branch is based on `fa13507b...`; comparison to current main is diverged (2 commits ahead / 1 behind) with only this report path in the review branch's diff. GitHub currently reports PR #45 mergeable. No branch update, merge, or Pages setting change was made.
+
+This is an append-only verification update; the original snapshot and evidence above are retained.
