@@ -203,3 +203,18 @@ The repository is a project site, not a user/organization root site. Use relativ
 - No claim is made that the website is currently deployed or that any proposed workflow has run.
 
 No source, test, workflow, Pages setting, asset, Control Center file, ledger, main branch, or historical branch was modified by this task.
+
+
+## 11. Append-only claim-record correction
+
+During concurrent repository activity, the title of issue #41 remained this task's Pages claim title, but its body was replaced by a separate Ballistics comparative-review claim. The issue was not overwritten again. This is a verified coordination-record collision and demonstrates why task-ID locks alone do not guarantee issue-record integrity.
+
+The authoritative Pages claim record is now issue **#46**:
+- Task ID: `PAGES-DEPLOYMENT-ROOT-CAUSE-20261228`.
+- Lock: `locks/PAGES-DEPLOYMENT-ROOT-CAUSE-20261228`, verified at the canonical base SHA.
+- Work branch: `workbench/pages-deployment-root-cause-20261228`.
+- Output commit before this addendum: `b2cca37919150329c4bf5df9aa38380cdbf16a3b374f6b4bcaf568f86cd851ea`.
+- Original output blob: `f0a8dbe2f983d684b0a3b1fbf1c9dab522c18c56ae4a8389878ece6a4a1b26ba`.
+- Draft PR: #45.
+
+Issue #41 is left untouched because its current body belongs to the Ballistics task. The new issue #46 records the Pages claim as completed and points to the exact output. This report addendum is append-only; it does not rewrite the earlier research findings. The collision should be recorded as a governance defect for future coordination-system hardening.
