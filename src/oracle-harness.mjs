@@ -135,7 +135,7 @@ export function runOracleHarnessDemo() {
 
   // Red: mutator must fail
   try {
-    runOracle(input, mutator);
+    runOracle(input, mutator, input);
     console.error('Oracle RED fail: mutator should have thrown');
     return false;
   } catch (e) {
