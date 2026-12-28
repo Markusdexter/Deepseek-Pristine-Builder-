@@ -211,3 +211,8 @@ Updated disposition for the hash verifier:
 - **PROPOSAL:** retain SHA-256 unless the endpoint says otherwise; make the algorithm explicit/configured from the authoritative endpoint; add 40-hex SHA-1 and 64-hex SHA-256 test fixtures so future repositories are handled correctly.
 
 Sources: [GitHub Changelog, 2026-12-03 — SHA-256 Git repositories public preview](https://blog.github.com/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/); [GitHub REST API — repository hash algorithm endpoint](https://docs.github.com/en/rest/repos/repos#get-the-hash-algorithm-for-a-repository); [Git hash-function transition design](https://git-scm.com/docs/hash-function-transition).
+
+
+## 14. Small measurement correction — current ledger size
+
+The main-tree API reports `ledger.jsonl` as **754 bytes**. The decoded text returned by `fetch_file` has 752 JavaScript string code units; the report's section 2 phrase “752 decoded bytes” should be read as 752 decoded characters, not the authoritative file byte size. Use the Git tree's 754-byte value for the exact repository blob size. The blob SHA and three-row content remain unchanged.
