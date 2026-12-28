@@ -5,7 +5,46 @@
  * Status: GREEN for identity; RED for mutation.
  */
 
+function assertFiniteScalar(value, label) {
+  if (!Number.isFinite(value)) {
+    throw new TypeError(`Oracle input ${label} must be a finite number; received ${value}`);
+  }
+}
+
+function assertTolerance(tol, label = 'tolerance') {
+  if (!Number.isFinite(tol) || tol < 0) {
+    throw new RangeError(`Oracle ${label} must be a finite non-negative number; received ${tol}`);
+  }
+}
+
+function assertFiniteNonEmptyBuffer(buffer, label) {
+  const isArray = Array.isArray(buffer);
+  const isTypedArray = ArrayBuffer.isView(buffer) && !(buffer instanceof DataView);
+  if (!isArray && !isTypedArray) {
+    throw new TypeError(`Oracle ${label} must be an Array or typed array`);
+  }
+  if (buffer.length === 0) {
+    throw new RangeError(`Oracle ${label} must not be empty`);
+  }
+  for (let i = 0; i < buffer.length; i++) {
+    if (!Number.isFinite(buffer[i])) {
+      throw new TypeError(`Oracle ${label} sample ${i} must be finite; received ${buffer[i]}`);
+    }
+  }
+}
+
+function assertComparableBuffers(actual, expected) {
+  assertFiniteNonEmptyBuffer(actual, 'actual buffer');
+  assertFiniteNonEmptyBuffer(expected, 'expected buffer');
+  if (actual.length !== expected.length) {
+    throw new RangeError(`Oracle buffers must have equal lengths; actual=${actual.length} expected=${expected.length}`);
+  }
+}
+
 export function assertClose(actual, expected, tol = 1e-6, msg = '') {
+  assertFiniteScalar(actual, 'actual');
+  assertFiniteScalar(expected, 'expected');
+  assertTolerance(tol);
   const diff = Math.abs(actual - expected);
   if (diff > tol) {
     throw new Error(`Oracle fail: ${msg} actual=${actual} expected=${expected} diff=${diff} tol=${tol}`);
@@ -40,16 +79,19 @@ export function computePeak(buf) {
 }
 
 export function spectralDelta(a, b, maxDb = -60) {
-  // RMS difference in dB as proxy for spectral delta (full FFT later)
+  // RMS difference in dB as proxy for spectral delta (full FFT later).
+  assertComparableBuffers(a, b);
+  assertFiniteScalar(maxDb, 'maximum dB threshold');
   let sumSq = 0;
-  const n = Math.min(a.length, b.length);
-  if (n === 0) return -Infinity;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < a.length; i++) {
     const d = a[i] - b[i];
     sumSq += d * d;
   }
-  const rms = Math.sqrt(sumSq / n);
+  const rms = Math.sqrt(sumSq / a.length);
   const db = 20 * Math.log10(Math.max(rms, 1e-12));
+  if (!Number.isFinite(db)) {
+    throw new RangeError('Oracle spectral delta is not finite');
+  }
   if (db > maxDb) {
     throw new Error(`Spectral delta fail: ${db.toFixed(1)} dB > ${maxDb} dB`);
   }
@@ -57,9 +99,10 @@ export function spectralDelta(a, b, maxDb = -60) {
 }
 
 export function errorMetric(actual, expected, tol = 1e-5) {
+  assertComparableBuffers(actual, expected);
+  assertTolerance(tol);
   let maxErr = 0;
-  const n = Math.min(actual.length, expected.length);
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < actual.length; i++) {
     const e = Math.abs(actual[i] - expected[i]);
     if (e > maxErr) maxErr = e;
   }
@@ -69,7 +112,7 @@ export function errorMetric(actual, expected, tol = 1e-5) {
 
 export function runOracle(input, chain, reference = null) {
   const output = chain(input.slice());
-  if (reference) {
+  if (reference !== null && reference !== undefined) {
     errorMetric(output, reference);
     spectralDelta(output, reference);
   }
