@@ -156,3 +156,8 @@ Additional review notes:
 **Integration: one new candidate from current main is required.**
 
 This review is a decision document, not an implementation or merge authorization.
+
+
+## 9. Append-only wording correction
+
+Section 1's PR #47 bullet contains a wording typo: “It removes neither nor adds the missing `computeDC` and `hasNaNOrInf` exports.” The intended and verified statement is: **PR #47 does not add or export `computeDC` or `hasNaNOrInf`; those exports are absent from its source snapshot.** The root-test imports and PR #13 source additions are recorded in sections 2 and 4. No source or test files were changed.
