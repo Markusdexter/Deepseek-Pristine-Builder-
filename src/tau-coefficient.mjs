@@ -33,7 +33,11 @@ export function coeffFromTau(tauSeconds, sampleRate) {
 }
 
 export function alphaFromTau(tauSeconds, sampleRate) {
-  return 1 - coeffFromTau(tauSeconds, sampleRate);
+  const alpha = 1 - coeffFromTau(tauSeconds, sampleRate);
+  if (!Number.isFinite(alpha) || alpha <= 0 || alpha >= 1) {
+    throw new RangeError('tau/sampleRate combination must produce a finite alpha in (0,1)');
+  }
+  return alpha;
 }
 
 export function tauFromCoeff(coeff, sampleRate) {
