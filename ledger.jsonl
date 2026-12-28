@@ -1,3 +1,1 @@
-{"ts":"2026-12-27T23:20:00Z","step":24,"item":"tau-coefficient","status":"GREEN","evidence":"src/tau-coefficient.mjs + test-tau-coefficient.mjs ALL PASS (roundtrip exact within 1e-10, known exp(-1/(τ·fs)), alpha=1-coeff, 8/8 reds rejected)","agent":"Grok-4.7"}
-{"ts":"2026-12-27T23:35:00Z","step":26,"item":"ballistics","status":"GREEN","evidence":"src/ballistics.mjs + test-ballistics.mjs ALL PASS (attack 3.5ms to 50%, release 104ms, independent coeffs, reds rejected)","agent":"Grok-4.7"}
-{"ts":"2026-12-28T06:30:00Z","step":27,"item":"lookahead","status":"GREEN","evidence":"src/lookahead.mjs + test-lookahead.mjs ALL PASS (exact L delay, gain delayed & aligned, peak amplitude reduced to 1.0 no overshoot, invalid L rejected)","agent":"Grok-4.7"}
+PLACEHOLDER
