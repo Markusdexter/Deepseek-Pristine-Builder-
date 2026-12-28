@@ -80,5 +80,10 @@ for (const threshold of [NaN, Infinity, -Infinity]) {
 expectThrow(() => errorMetric(null, [0]), 'errorMetric rejects non-buffer input', TypeError);
 expectThrow(() => spectralDelta(new DataView(new ArrayBuffer(8)), [0]), 'spectralDelta rejects DataView', TypeError);
 expectThrow(() => runOracle([1], input => input.slice(), []), 'runOracle rejects empty reference', RangeError);
+expectThrow(() => assertClose(Number.MAX_VALUE, -Number.MAX_VALUE), 'assertClose rejects finite operands whose difference overflows');
+expectThrow(() => errorMetric([Number.MAX_VALUE], [-Number.MAX_VALUE]), 'errorMetric rejects finite samples whose difference overflows');
+expectThrow(() => spectralDelta([Number.MAX_VALUE], [-Number.MAX_VALUE]), 'spectralDelta rejects finite samples whose difference overflows', RangeError);
+expectThrow(() => errorMetric([1], [1], '0.1'), 'errorMetric rejects non-numeric tolerance', RangeError);
+expectThrow(() => spectralDelta([1], [1], '-60'), 'spectralDelta rejects non-numeric threshold', TypeError);
 
 console.log('Oracle Harness finite-comparator regression tests: ALL PASS');
