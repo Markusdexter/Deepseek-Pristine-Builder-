@@ -1,3 +1,7 @@
+© 2026 Qleebo Metacognition Group — Markus Dexter, CEO. All rights reserved.
+
+Third-party quotations, standards, names, and cited sources remain attributed to their respective owners.
+
 # Deep Research Report: Mathematics and Implementation Order for 100 Audio Algorithms
 
 ## Executive Summary
