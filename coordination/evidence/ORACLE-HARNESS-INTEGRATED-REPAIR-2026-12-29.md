@@ -43,3 +43,12 @@ The local DC Blocker and Foundations scripts reproduce the current-main test ass
 - No edits to PR #13, PR #47, or PR #53.
 - No deletions, force-pushes, merges, or unrelated DSP changes.
 - Earlier review/coordination artifacts remain unchanged.
+
+
+## Append-only execution provenance clarification
+
+The three remote branch blobs were fetched after the commit and their Git blob SHAs exactly matched the three blob IDs created for this candidate. This verifies remote readback of the submitted source, regression test, and evidence files.
+
+The Node.js executions were performed in a local working directory containing a reconstruction of the submitted implementation and regression logic. The local environment could not resolve github.com, so it could not check out and execute the exact remote branch commit. The RBJ and SVF checks were also reconstructed from the current-main source/test content rather than run as byte-identical repository files.
+
+Accordingly, the local PASS results are implementation-level supporting evidence, **not an exact-commit execution claim**. Exact-head execution and independent review remain mandatory before merge. No GitHub Actions workflow exists on the base commit and no Actions run exists for this branch.
