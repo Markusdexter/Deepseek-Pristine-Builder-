@@ -378,3 +378,24 @@ No root licence, third-party notices, dependency lockfile, SPDX manifest, or SBO
 - Main remained canonical and unchanged by this report.
 - The only intended file output is this new report path on the dedicated work branch.
 - The atomic claim lock is retained as coordination evidence because the connected GitHub action surface used in this run does not expose a delete-ref operation. This is a completed report claim, not an active engineering lease after the completion comment is recorded.
+
+
+## 14. Append-only correction — lock-ref namespace verification (2026-12-29)
+
+**Correction to Sections 4.2 and 11:** the first lock lookup used the incomplete matching-ref prefix `locks/<TASK-ID>`. GitHub's matching-refs endpoint requires the branch namespace prefix `heads/locks/<TASK-ID>` for these refs. The initial empty arrays therefore did **not** establish that the refs were missing. The correct lookups were completed after the report was first committed.
+
+Correctly verified live refs:
+
+| Claim | Exact ref | Ref target SHA | Corrected interpretation |
+|---|---|---|---|
+| #17 PR13 review | `refs/heads/locks/PR13-ORACLE-HARNESS-REVIEW-20261227` | `e86931d1d86c23dd871953a93ab11dacbd1cf6bc7686ab5e6cd128f114e469a3` | Ref exists; lease is stale/expired, but lock is still held. Preserve review-file scope; do not treat as free. |
+| #9 Oracle contract | `refs/heads/locks/ORACLE-HARNESS-CONTRACT-20261226` | `ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0` | Ref exists; claim is stale/open and source paths remain locked pending explicit handoff. |
+| #18 / PR #47 finite comparators | `refs/heads/locks/ORACLE-HARNESS-FINITE-COMPARATORS-20261228` | `fa13507b1c9465eb2f37920002cd920f59033205fb833130b0d53d5795d24f3c` | Ref exists; source/test paths remain locked. No source edit or takeover is authorized. |
+| #26 completed investigation | `refs/heads/locks/ORACLE-HARNESS-ASSERT-CLOSE-INVESTIGATION-20261227` | `e86931d1d86c23dd871953a93ab11dacbd1cf6bc7686ab5e6cd128f114e469a3` | Ref exists and is retained as historical coordination evidence; claim is marked completed. |
+| #54 prior daily research | `refs/heads/locks/CONTROL-CENTER-DAILY-RESEARCH-20261228` | `5b8449e76b14de5d1d61de3bf7b5a8febc7276279db1a47f3769b52640c85b0a` | Ref exists and is retained as historical coordination evidence; claim is marked completed. |
+| #55 daily QA audit | `refs/heads/locks/DAILY-QA-EVIDENCE-AUDIT-20261228` | `e13327a4c5c5612901608ea251d4454d67323a592b0a8de6e101eeb35eef9fc2` | Ref exists; issue #55 is closed and the claim is completed/stale historical state. |
+| #56 this report | `refs/heads/locks/CONTROL-CENTER-DAILY-RESEARCH-20261229` | `7493739f669d768e7cbe01fd6853351e3c99305bf1f4b6d8babbbe169673a840` | Ref exists and points to the exact base SHA used for this report. |
+
+This correction supersedes only the earlier statements that these lock refs were absent. The lease/status distinctions, exact claim scopes, and no-takeover decisions remain unchanged. In particular, issue #17's expired lease does not authorize edits to its exclusive review file while its lock ref remains present; issue #9 and issue #18/PR #47 still block Oracle source/test writes.
+
+**Protocol implication:** lock inspection must query the full ref namespace (`refs/heads/locks/` or the matching-refs prefix `heads/locks/`). A query against `locks/` alone is not a valid existence test. The Control Center's reconciliation logic should use the exact ref namespace and show “lock exists / claim stale” separately from “lock missing”.
