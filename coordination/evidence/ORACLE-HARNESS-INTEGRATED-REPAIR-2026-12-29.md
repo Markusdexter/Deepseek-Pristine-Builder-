@@ -52,3 +52,10 @@ The three remote branch blobs were fetched after the commit and their Git blob S
 The Node.js executions were performed in a local working directory containing a reconstruction of the submitted implementation and regression logic. The local environment could not resolve github.com, so it could not check out and execute the exact remote branch commit. The RBJ and SVF checks were also reconstructed from the current-main source/test content rather than run as byte-identical repository files.
 
 Accordingly, the local PASS results are implementation-level supporting evidence, **not an exact-commit execution claim**. Exact-head execution and independent review remain mandatory before merge. No GitHub Actions workflow exists on the base commit and no Actions run exists for this branch.
+
+
+## Append-only follow-up audit — optional-reference output validation
+
+A further read-through found that `runOracle(input, chain)` could return a non-finite output when called without an optional reference. The comparator helpers rejected non-finite values, but the no-reference path did not inspect the chain or output. The candidate now validates the chain function and finite, non-empty input/output buffers even when no reference is supplied. Regression cases cover the no-reference valid path, NaN output, invalid chain, and empty input.
+
+This is an additional candidate change only. It has not been executed from an exact checkout of the remote head; the existing verification boundary remains in force.

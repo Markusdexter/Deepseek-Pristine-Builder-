@@ -46,6 +46,10 @@ assert(spectralDelta(new Float64Array([1, 2]), new Float64Array([1, 2]), -90) ==
   'spectralDelta accepts identical typed arrays');
 assert(nullTest(new Float64Array([1, 2]), input => input.slice()), 'nullTest identity remains valid');
 assert(runOracle([1, 2], input => input.slice(), [1, 2]).length === 2, 'runOracle validates reference buffers');
+assert(runOracle([1, 2], input => input.slice()).length === 2, 'runOracle validates output without a reference');
+expectThrow(() => runOracle([1], () => [NaN]), 'runOracle rejects non-finite output without a reference', TypeError);
+expectThrow(() => runOracle([1], null), 'runOracle rejects a non-function chain', TypeError);
+expectThrow(() => runOracle([], input => input), 'runOracle rejects empty input', RangeError);
 
 // NaN and infinities must never become false passes.
 for (const value of [NaN, Infinity, -Infinity]) {

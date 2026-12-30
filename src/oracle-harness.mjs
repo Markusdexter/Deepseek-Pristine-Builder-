@@ -149,7 +149,12 @@ export function errorMetric(actual, expected, tol = 1e-5) {
 }
 
 export function runOracle(input, chain, reference = null) {
+  if (typeof chain !== 'function') {
+    throw new TypeError('Oracle chain must be a function');
+  }
+  assertFiniteNonEmptyBuffer(input, 'oracle input');
   const output = chain(input.slice());
+  assertFiniteNonEmptyBuffer(output, 'oracle output');
   if (reference !== null && reference !== undefined) {
     errorMetric(output, reference);
     spectralDelta(output, reference);
