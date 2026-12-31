@@ -1,3 +1,19 @@
+## [1.7.0] — 2026-12-31
+
+### Added
+- **Live AudioWorklet Linear-Phase Kaiser FIR EQ (`linphaseeq`, #20) + PDC Integration**: 2-pass Type-I symmetric Kaiser-windowed FIR EQ (`src/dsp/linear-phase-eq-v17.js`) supporting 63/127/255 taps, exact constant group delay (`latencySamples = (taps-1)/2`) wired into Automatic PDC (< -90 dB parallel null test).
+- **Real-Time Ring-Buffered STFT Spectral Processor (`specproc`, #91/#93) in AudioWorklet**: Zero-allocation circular-buffer 75% Hann WOLA STFT kernel (`src/dsp/realtime-stft-v17.js`) supporting live Dynamic Resonance Suppression (#93) and Spectral Ducking (#91) with < -100 dB COLA reconstruction identity and exact `fftSize` PDC reporting.
+- **Interactive Multi-Band Dynamic EQ Overlay Upgrades**: Added decaying Peak-Hold spectrum trace, analytic Pre-EQ ghost spectrum overlay, configurable 0/3.0/4.5 dB/oct spectral tilt, and live per-band dynamic gain-reduction badges in `src/eq-overlay-helpers.js` & `src/eq-interactive.js`.
+- **Multi-Track Stem Batch ZIP Export & Loudness-Matched A/B Reference**: Added pure-JS IEEE 802.3 CRC-32 + store-mode PKZIP archive writer, per-stem BWF/iXML + `manifest.json` batch exporter, and ITU-R BS.1770-4 LUFS-matched A/B reference auditioning (`src/stem-batch-export.js`, `src/stem-ref-ui.js`).
+- **WebMIDI Hardware Controller CC Mapping & MIDI Learn**: Added `MidiCCMapper` (`src/midi-cc.js`) and `#midiPanel` (`src/midi-ui.js`) with one-click MIDI Learn, Omni/channel routing, linear/toggle scaling, localStorage persistence, and built-in virtual CC simulator.
+- **Master Snapshot Morphing & Genre Calibration Assistant**: Added continuous A↔B parameter morphing and bounded genre mix-bus calibration plans (`src/preset-morph.js`, `src/preset-morph-ui.js`).
+
+### Verified
+- **Unit Suite**: 266 PASS / 0 FAIL / 0 SKIP (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`)
+- **Headless Browser Suite**: 107/107 PASS, 0 console errors (`tools/browser-check.mjs`)
+
+---
+
 ## [1.6.0] — 2026-12-31
 
 ### Added
