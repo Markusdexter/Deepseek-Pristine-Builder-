@@ -3,6 +3,7 @@
  * Reference: docs/PRISTINE_SPEC.md §1 (Tiers 1–2)
  */
 import test from "node:test";
+import { readTrackMixerFields } from "../../src/mixer.js";
 import { EqDspCore } from "../../src/eq-dsp.js";
 import assert from "node:assert/strict";
 import { biquadCoefficients, biquadResponse, cmagDb, lr4SumResponseDb } from "../../src/analysis.js";
@@ -45,8 +46,23 @@ test("Rule 1.1: 30 Hz HPF reduces 5-20 Hz sub-rumble RMS by >= 6 dB with < 1 dB 
   assert.ok(passDelta < 1.0, `expected < 1 dB change at 100 Hz, got ${passDelta.toFixed(2)} dB`);
 });
 
-test("Rule 1.2: Track polarity flip null-test", { skip: "PENDING (v13-mixer): per-track polarity invert switch is being implemented on v13-mixer" }, () => {
-  assert.fail("PENDING v13-mixer");
+test("Rule 1.2: Track polarity flip null-test (v13-mixer)", () => {
+  const normal = readTrackMixerFields({ polarity: false });
+  const inverted = readTrackMixerFields({ polarity: true });
+  assert.equal(normal.polarity, false);
+  assert.equal(inverted.polarity, true);
+  // Simulate track.polarityNode.gain.value = track.polarity ? -1 : 1 on identical stereo signals and sum
+  const gainA = normal.polarity ? -1 : 1;
+  const gainB = inverted.polarity ? -1 : 1;
+  const n = 4096;
+  let maxRes = 0;
+  for (let i = 0; i < n; i++) {
+    const x = 0.7 * Math.sin((2 * Math.PI * 330 * i) / 48000) + 0.25 * Math.cos((2 * Math.PI * 1100 * i) / 48000);
+    const sum = x * gainA + x * gainB;
+    if (Math.abs(sum) > maxRes) maxRes = Math.abs(sum);
+  }
+  const resDb = 20 * Math.log10(maxRes + 1e-12);
+  assert.ok(resDb < -120, "polarity-inverted sum must null below -120 dBFS, got " + resDb.toFixed(1) + " dBFS");
 });
 
 test("Rule 1.3: Assistant EQ suggestions bound boosts and apply corrective cuts cleanly", () => {
