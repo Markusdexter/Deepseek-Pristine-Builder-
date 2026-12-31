@@ -3,6 +3,7 @@
  * Reference: docs/PRISTINE_SPEC.md §1 (Tiers 5–6)
  */
 import test from "node:test";
+import { MidSideKernel } from "../../src/dsp/processors.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -78,8 +79,28 @@ test("Rule 5.4: StereoImager M/S width clamps side gain <= 2.0 (+6 dB max)", () 
   assert.ok(M - 2.0 * S >= -0.5);
 });
 
-test("Rule 5.5: Master bass-mono below 100-120 Hz", { skip: "PENDING (v13-dsp): master imager bass-mono HPF on Side is being implemented on v13-dsp" }, () => {
-  assert.fail("PENDING v13-dsp");
+test("Rule 5.5: Master bass-mono below 100-120 Hz (v13-dsp)", () => {
+  const sr = 48000;
+  const n = Math.round(sr * 0.5);
+  const k = new MidSideKernel(sr);
+  k.setParams({ bypass: false, monoBelowHz: 120, widthLow: 1, widthMid: 1, widthHigh: 1 });
+  k.snapBypass();
+  // Pure Side (L = +x, R = -x) at 60 Hz (below 120 Hz) and 2 kHz (above 120 Hz)
+  const runFreq = (freq) => {
+    k.reset();
+    const L = new Float32Array(n), R = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const s = 0.5 * Math.sin((2 * Math.PI * freq * i) / sr);
+      L[i] = s; R[i] = -s;
+    }
+    for (let off = 0; off < n; off += 128) k.process([L.subarray(off, off + 128), R.subarray(off, off + 128)], Math.min(128, n - off));
+    let sideSq = 0;
+    for (let i = n / 2; i < n; i++) { const sd = 0.5 * (L[i] - R[i]); sideSq += sd * sd; }
+    return 10 * Math.log10(sideSq / (n / 2) + 1e-20);
+  };
+  const side60Db = runFreq(60);
+  const side2kDb = runFreq(2000);
+  assert.ok(side2kDb - side60Db >= 18, "expected >= 18 dB Side suppression at 60 Hz vs 2 kHz, got " + (side2kDb - side60Db).toFixed(2) + " dB");
 });
 
 test("Rule 6.1: Master chain places EQ before Multiband and Limiter as final dynamics stage before meter", () => {
