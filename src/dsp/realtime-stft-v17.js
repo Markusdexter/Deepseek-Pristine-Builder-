@@ -82,6 +82,9 @@ export class RealtimeSpectralProcessorKernel {
     // Pre-allocated circular input & WOLA output ring buffers
     this._inL = new Float64Array(RING_SIZE);
     this._inR = new Float64Array(RING_SIZE);
+    this._scInL = new Float64Array(RING_SIZE);
+    this._scInR = new Float64Array(RING_SIZE);
+    this._hasExtSc = false;
     this._olaL = new Float64Array(RING_SIZE);
     this._olaR = new Float64Array(RING_SIZE);
     this._pos = 0;
@@ -93,6 +96,8 @@ export class RealtimeSpectralProcessorKernel {
     this._imL = new Float64Array(MAX_FFT);
     this._reR = new Float64Array(MAX_FFT);
     this._imR = new Float64Array(MAX_FFT);
+    this._scRe = new Float64Array(MAX_FFT);
+    this._scIm = new Float64Array(MAX_FFT);
     this._magDb = new Float64Array((MAX_FFT >>> 1) + 1);
     this._prevGain = new Float64Array((MAX_FFT >>> 1) + 1).fill(1.0);
     this._lastGrDb = 0;
@@ -160,6 +165,9 @@ export class RealtimeSpectralProcessorKernel {
   reset() {
     this._inL.fill(0);
     this._inR.fill(0);
+    this._scInL.fill(0);
+    this._scInR.fill(0);
+    this._hasExtSc = false;
     this._olaL.fill(0);
     this._olaR.fill(0);
     this._prevGain.fill(1.0);
@@ -202,11 +210,25 @@ export class RealtimeSpectralProcessorKernel {
       const normScale = 2.0 / (N * 0.5); // Hann coherent gain = 0.5
       const magDb = this._magDb;
 
-      for (let k = 0; k < half; k++) {
-        const mL = Math.hypot(reL[k], imL[k]);
-        const mR = Math.hypot(reR[k], imR[k]);
-        const mag = 0.5 * (mL + mR) * normScale;
-        magDb[k] = 20 * Math.log10(Math.max(1e-9, mag));
+      if (this._hasExtSc && p.mode === "duck") {
+        const scRe = this._scRe, scIm = this._scIm, scInL = this._scInL, scInR = this._scInR;
+        for (let m = 0; m < N; m++) {
+          const idx = (startIdx + m) & RING_MASK;
+          scRe[m] = 0.5 * (scInL[idx] + scInR[idx]) * win[m];
+          scIm[m] = 0;
+        }
+        fftInPlace(scRe, scIm, N, false);
+        for (let k = 0; k < half; k++) {
+          const mag = Math.hypot(scRe[k], scIm[k]) * normScale;
+          magDb[k] = 20 * Math.log10(Math.max(1e-9, mag));
+        }
+      } else {
+        for (let k = 0; k < half; k++) {
+          const mL = Math.hypot(reL[k], imL[k]);
+          const mR = Math.hypot(reR[k], imR[k]);
+          const mag = 0.5 * (mL + mR) * normScale;
+          magDb[k] = 20 * Math.log10(Math.max(1e-9, mag));
+        }
       }
 
       const ratioSlope = 1.0 - 1.0 / Math.max(1.0, p.ratio);
@@ -273,18 +295,19 @@ export class RealtimeSpectralProcessorKernel {
     }
   }
 
-  process(channelsOrInL, nOrInR, outL, outR, nArg) {
-    let inL, inR, oL, oR, count;
+  process(channelsOrInL, nOrInR, outLOrSc, outR, nArg) {
+    let inL, inR, oL, oR, count, scL = null, scR = null;
     if (Array.isArray(channelsOrInL)) {
       inL = channelsOrInL[0];
       inR = channelsOrInL[1] || channelsOrInL[0];
       oL = inL;
       oR = inR;
       count = Number.isFinite(nOrInR) ? Math.min(nOrInR, inL.length) : inL.length;
+      if (Array.isArray(outLOrSc) && outLOrSc[0]) { scL = outLOrSc[0]; scR = outLOrSc[1] || outLOrSc[0]; }
     } else {
       inL = channelsOrInL;
       inR = nOrInR || channelsOrInL;
-      oL = outL || inL;
+      oL = outLOrSc || inL;
       oR = outR || inR;
       count = Number.isFinite(nArg) ? Math.min(nArg, inL.length) : inL.length;
     }
@@ -293,6 +316,9 @@ export class RealtimeSpectralProcessorKernel {
     const hop = this._hopSize;
     const ringInL = this._inL;
     const ringInR = this._inR;
+    const scInL = this._scInL;
+    const scInR = this._scInR;
+    this._hasExtSc = Boolean(scL);
     const olaL = this._olaL;
     const olaR = this._olaR;
     let pos = this._pos;
@@ -305,6 +331,10 @@ export class RealtimeSpectralProcessorKernel {
 
       ringInL[curIdx] = xL;
       ringInR[curIdx] = xR;
+      if (scL) {
+        scInL[curIdx] = Number.isFinite(scL[i]) ? scL[i] : 0;
+        scInR[curIdx] = Number.isFinite(scR[i]) ? scR[i] : 0;
+      }
       hopCount++;
 
       if (hopCount >= hop) {

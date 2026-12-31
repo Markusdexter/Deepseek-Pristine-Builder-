@@ -1041,6 +1041,7 @@ import "./v16-studio-ux.js"; // v1.6 M6: Master A/B, Markers & Zoom, Shortcuts O
 import "./stem-ref-ui.js"; // v1.7 M4: Multi-track stem batch ZIP export & loudness-matched A/B reference
 import "./midi-ui.js"; // v1.7 M5: WebMIDI hardware controller CC mapping & MIDI learn
 import "./preset-morph-ui.js"; // v1.7 M6: Master snapshot morphing & genre calibration assistant
+import "./sidechain-ui.js"; // v1.8 M1: Live external sidechain router for specproc & mbsidechain
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
