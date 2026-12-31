@@ -539,3 +539,153 @@ export class TrackRepairController {
     return true;
   }
 }
+
+/**
+ * 4-point Catmull-Rom / cubic Hermite resampling of a 1D signal at an exact
+ * sample-step rate `step` (output[i] = src[i * step]), producing `targetLength` samples.
+ */
+function resampleCubicHermiteStep(src, step, targetLength) {
+  const N = src.length;
+  const out = new Float32Array(targetLength);
+  if (N === 0 || targetLength === 0) return out;
+  if (Math.abs(step - 1) < 1e-9 && N >= targetLength) {
+    out.set(src.subarray(0, targetLength));
+    return out;
+  }
+  const maxIdx = N - 1;
+  for (let i = 0; i < targetLength; i++) {
+    const pos = i * step;
+    if (pos >= maxIdx) {
+      out[i] = 0;
+      continue;
+    }
+    const idx = Math.floor(pos);
+    const t = pos - idx;
+    const y0 = src[Math.max(0, idx - 1)];
+    const y1 = src[idx];
+    const y2 = src[Math.min(maxIdx, idx + 1)];
+    const y3 = src[Math.min(maxIdx, idx + 2)];
+    const a0 = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3;
+    const a1 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+    const a2 = -0.5 * y0 + 0.5 * y2;
+    const a3 = y1;
+    out[i] = ((a0 * t + a1) * t + a2) * t + a3;
+  }
+  return out;
+}
+
+/**
+ * #63 — Phase-Vocoder Pitch Shift preserving clip duration (Laroche & Dolson 1999).
+ * Stretches time by pitchFactor = 2^(semitones/12) via phase-locked phase vocoder,
+ * then resamples at exact step = pitchFactor back to original length.
+ *
+ * @param {Float32Array} signal
+ * @param {number} semitones (-24 .. +24)
+ * @param {{ fftSize?: number, phaseLock?: boolean }} [opts]
+ * @returns {Float32Array}
+ */
+export function phaseVocoderPitchShift(signal, semitones = 0, opts = {}) {
+  const st = Math.max(-24, Math.min(24, Number(semitones) || 0));
+  if (Math.abs(st) < 1e-6 || signal.length < 64) return new Float32Array(signal);
+  const fftSize = [512, 1024, 2048, 4096].includes(opts.fftSize) ? opts.fftSize : 2048;
+  const pitchFactor = Math.pow(2, st / 12);
+  // Pad input by fftSize so phase-vocoder output covers signal.length * pitchFactor
+  const padded = new Float32Array(signal.length + fftSize);
+  padded.set(signal);
+  const stretched = phaseVocoderTimeStretch(padded, pitchFactor, {
+    fftSize,
+    phaseLock: opts.phaseLock !== false,
+  });
+  return resampleCubicHermiteStep(stretched, pitchFactor, signal.length);
+}
+
+/**
+ * #63 — Combined stereo clip Time-Stretch & Pitch-Shift processor.
+ * Combines stretchRatio and pitchFactor into a single phase-vocoder pass
+ * (effective time stretch = stretchRatio * pitchFactor), followed by exact-step
+ * cubic Hermite resampling at step = pitchFactor to round(originalLength * stretchRatio).
+ */
+export function processClipTimePitch(channels, opts = {}) {
+  const stretchRatio = Math.max(0.25, Math.min(4.0, Number(opts.stretchRatio ?? 1.0)));
+  const pitchSemitones = Math.max(-12, Math.min(12, Number(opts.pitchSemitones ?? 0)));
+  const fftSize = [512, 1024, 2048, 4096].includes(opts.fftSize) ? opts.fftSize : 2048;
+  const phaseLock = opts.phaseLock !== false;
+
+  const pitchFactor = Math.pow(2, pitchSemitones / 12);
+  const combinedStretch = stretchRatio * pitchFactor;
+  const origLen = channels[0]?.length || 0;
+  const targetLen = Math.max(1, Math.round(origLen * stretchRatio));
+
+  const outChannels = [];
+  for (let c = 0; c < channels.length; c++) {
+    const ch = channels[c];
+    if (Math.abs(stretchRatio - 1) < 1e-6 && Math.abs(pitchSemitones) < 1e-6) {
+      outChannels.push(new Float32Array(ch));
+      continue;
+    }
+    const padded = new Float32Array(ch.length + fftSize);
+    padded.set(ch);
+    const stretched = Math.abs(combinedStretch - 1) < 1e-6
+      ? padded
+      : phaseVocoderTimeStretch(padded, combinedStretch, { fftSize, phaseLock });
+    outChannels.push(resampleCubicHermiteStep(stretched, pitchFactor, targetLen));
+  }
+
+  return {
+    channels: outChannels,
+    stretchRatio,
+    pitchSemitones,
+    originalLength: origLen,
+    newLength: outChannels[0]?.length || 0,
+  };
+}
+
+/**
+ * DOM-free controller for non-destructive Clip Time-Stretch & Pitch-Shift (#63).
+ */
+export class TimePitchController {
+  constructor(engine) {
+    this.engine = engine;
+    /** @type {Map<string, AudioBuffer>} */
+    this._originals = new Map();
+    this.lastResult = null;
+  }
+
+  hasOriginal(trackId) {
+    return this._originals.has(trackId);
+  }
+
+  apply(trackId, opts = {}) {
+    const tr = this.engine.tracks.find((t) => t.id === trackId);
+    if (!tr || !tr.buffer) return { ok: false, error: "Track not found or empty." };
+    if (!this._originals.has(tr.id)) this._originals.set(tr.id, tr.buffer);
+
+    const src = this._originals.get(tr.id);
+    const nCh = src.numberOfChannels;
+    const sr = src.sampleRate;
+    const chans = [];
+    for (let c = 0; c < nCh; c++) chans.push(src.getChannelData(c));
+
+    const res = processClipTimePitch(chans, opts);
+    const nextBuf = this.engine.ctx.createBuffer(nCh, res.newLength, sr);
+    for (let c = 0; c < nCh; c++) nextBuf.getChannelData(c).set(res.channels[c]);
+    tr.buffer = nextBuf;
+    if (typeof this.engine._notify === "function") this.engine._notify();
+
+    this.lastResult = { ok: true, trackId, ...res };
+    return this.lastResult;
+  }
+
+  revert(trackId) {
+    if (!this._originals.has(trackId)) return false;
+    const tr = this.engine.tracks.find((t) => t.id === trackId);
+    if (!tr) {
+      this._originals.delete(trackId);
+      return false;
+    }
+    tr.buffer = this._originals.get(trackId);
+    this._originals.delete(trackId);
+    if (typeof this.engine._notify === "function") this.engine._notify();
+    return true;
+  }
+}

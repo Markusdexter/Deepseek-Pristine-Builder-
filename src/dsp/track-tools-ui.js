@@ -5,7 +5,7 @@
  */
 
 import { engine, hooks } from "../ui.js";
-import { TrackRepairController } from "./repair-vocoder-v15.js";
+import { TrackRepairController, TimePitchController } from "./repair-vocoder-v15.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -27,6 +27,7 @@ const CSS = [
 ].join("\n");
 
 let repairCtrl = null;
+let timePitchCtrl = null;
 
 function injectStyles() {
   if ($("ttStyles")) return;
@@ -50,6 +51,9 @@ function syncSelectors() {
   }
   if ($("btnTrRepairRevert") && repairCtrl) {
     $("btnTrRepairRevert").disabled = !repairCtrl.hasOriginal($("trRepairTrack")?.value);
+  }
+  if ($("btnTrVocoderRevert") && timePitchCtrl) {
+    $("btnTrVocoderRevert").disabled = !timePitchCtrl.hasOriginal($("trVocoderTrack")?.value);
   }
 }
 
@@ -89,7 +93,22 @@ function buildPanel() {
     '<span class="tt-status" id="trRepairStatus">Ready — select track and repair stages.</span>' +
     "</div>" +
     "</div>" +
-    '<div class="tt-pane" id="ttPaneVocoder"></div>';
+    '<div class="tt-pane" id="ttPaneVocoder">' +
+    '<div class="tt-grid">' +
+    '<label class="tt-ctl"><span>Target Track</span><select id="trVocoderTrack"></select></label>' +
+    '<label class="tt-ctl"><span>Time Stretch <b id="trStretchVal">1.00x</b></span><input type="range" id="trStretch" min="0.5" max="2.0" step="0.05" value="1.0"></label>' +
+    '<label class="tt-ctl"><span>Pitch Shift <b id="trPitchVal">0.0 st</b></span><input type="range" id="trPitch" min="-12" max="12" step="0.5" value="0"></label>' +
+    '<label class="tt-ctl"><span>FFT Size</span><select id="trVocoderFft"><option value="1024">1024</option><option value="2048" selected>2048</option><option value="4096">4096</option></select></label>' +
+    '</div>' +
+    '<div class="tt-checks">' +
+    '<label class="inline-check"><input type="checkbox" id="trPhaseLock" checked> Laroche-Dolson Identity Phase Locking</label>' +
+    '</div>' +
+    '<div class="tt-actions">' +
+    '<button id="btnTrVocoderApply" class="primary">Apply Time/Pitch (#63)</button>' +
+    '<button id="btnTrVocoderRevert" disabled>Revert Track</button>' +
+    '<span class="tt-status" id="trVocoderStatus">Ready — choose stretch ratio and/or pitch shift.</span>' +
+    '</div>' +
+    '</div>';
 
   mainCol.appendChild(section);
   syncSelectors();
@@ -115,6 +134,42 @@ function buildPanel() {
   bind("trDeClickThresh", (v) => v.toFixed(1) + "x");
   bind("trDeNoiseCut", (v) => v.toFixed(1) + " dB");
   bind("trDeNoiseSens", (v) => v.toFixed(1) + "x");
+  bind("trStretch", (v) => v.toFixed(2) + "x");
+  bind("trPitch", (v) => (v > 0 ? "+" : "") + v.toFixed(1) + " st");
+
+  $("trVocoderTrack")?.addEventListener("change", () => {
+    if ($("btnTrVocoderRevert") && timePitchCtrl) {
+      $("btnTrVocoderRevert").disabled = !timePitchCtrl.hasOriginal($("trVocoderTrack").value);
+    }
+  });
+
+  $("btnTrVocoderApply")?.addEventListener("click", () => {
+    const trId = $("trVocoderTrack")?.value;
+    const opts = {
+      stretchRatio: Number($("trStretch")?.value ?? 1.0),
+      pitchSemitones: Number($("trPitch")?.value ?? 0),
+      fftSize: Number($("trVocoderFft")?.value ?? 2048),
+      phaseLock: Boolean($("trPhaseLock")?.checked),
+    };
+    const run = () => timePitchCtrl.apply(trId, opts);
+    const res = hooks.commitAction ? (hooks.commitAction("Apply #63 time-stretch/pitch", run), timePitchCtrl.lastResult) : run();
+    if (res && res.ok) {
+      if ($("trVocoderStatus")) {
+        $("trVocoderStatus").textContent = "Applied " + res.stretchRatio.toFixed(2) + "x, " + (res.pitchSemitones >= 0 ? "+" : "") + res.pitchSemitones.toFixed(1) + " st (" + res.originalLength + " -> " + res.newLength + " smp).";
+      }
+      if ($("btnTrVocoderRevert")) $("btnTrVocoderRevert").disabled = !timePitchCtrl.hasOriginal(trId);
+    } else if ($("trVocoderStatus")) {
+      $("trVocoderStatus").textContent = (res && res.error) || "Time/Pitch failed.";
+    }
+  });
+
+  $("btnTrVocoderRevert")?.addEventListener("click", () => {
+    const trId = $("trVocoderTrack")?.value;
+    if (timePitchCtrl.revert(trId)) {
+      if ($("trVocoderStatus")) $("trVocoderStatus").textContent = "Reverted track to original duration & pitch.";
+      if ($("btnTrVocoderRevert")) $("btnTrVocoderRevert").disabled = true;
+    }
+  });
 
   $("trRepairTrack")?.addEventListener("change", () => {
     if ($("btnTrRepairRevert") && repairCtrl) {
@@ -158,12 +213,13 @@ function buildPanel() {
 function boot() {
   injectStyles();
   repairCtrl = new TrackRepairController(engine);
+  timePitchCtrl = new TimePitchController(engine);
   buildPanel();
   engine.onChange(() => syncSelectors());
 
   const expose = () => {
     if (!window.AetherMix) return false;
-    window.AetherMix.trackTools = { repair: repairCtrl, syncSelectors };
+    window.AetherMix.trackTools = { repair: repairCtrl, timePitch: timePitchCtrl, syncSelectors };
     return true;
   };
   if (!expose()) {
