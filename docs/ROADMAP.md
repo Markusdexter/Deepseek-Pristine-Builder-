@@ -248,6 +248,28 @@ Status Legend:
 
 ---
 
+---
+
+## Part 4 — v1.6 Integration, Delivery Audit & Studio UX (Plus v1.7 Next Targets)
+
+| ID | Source Doc | Description | Status | Evidence |
+|---|---|---|---|---|
+| **V16-1** | Algo #57, v1.6 Plan | Wire LR4 all-pass phase compensation (#57) & parallel mix into live multiband path | **DONE** | `src/dsp/multiband-sidechain.js`, `src/dsp/dsp-ui.js`, `tests/v16-multiband-phasecomp.test.mjs` |
+| **V16-2** | Algo #91, v1.6 Plan | Live STFT spectral ducking (#91) controls with sidechain source selection & reduction curve | **DONE** | `src/dsp/spatial-spectral-v15.js`, `src/dsp/spectral-ducking-ui.js`, `tests/v16-spectral-ducking.test.mjs` |
+| **V16-3** | Algo #89, BP-2 | Automatic Plugin Delay Compensation (PDC) across tracks, buses & master + BP-2 sub-sample alignment & null test | **DONE** | `src/pdc.js`, `src/pdc-ui.js`, `src/audio-engine.js`, `src/groups.js`, `tests/v16-pdc.test.mjs` |
+| **V16-4** | BP-1, `universal_ai_daw_blueprint.md` | Track Repair (BP-1): De-Clip (C1 Hermite), De-Click (MAD), STFT Wiener De-Noise & non-destructive UI | **DONE** | `src/dsp/repair-vocoder-v15.js`, `src/dsp/track-tools-ui.js`, `tests/v16-track-repair.test.mjs` |
+| **V16-5** | Algo #63, Laroche-Dolson 1999 | Phase-Vocoder Clip Time-Stretch & Pitch-Shift (#63) with exact-step cubic Hermite resampling & UI | **DONE** | `src/dsp/repair-vocoder-v15.js`, `src/dsp/track-tools-ui.js`, `tests/v16-time-pitch.test.mjs` |
+| **V16-6** | `text 8.txt` (`audio-forge`/`Phantom`) | Delivery Spec Compliance PASS/FAIL Audit (Spotify, Apple Music, YouTube, Broadcast EBU R128, Club, Vinyl) | **DONE** | `src/analysis/delivery-audit.js`, `src/v16-studio-ux.js`, `tests/v16-studio-ux.test.mjs` |
+| **V16-7** | `universal_ai_daw_blueprint.md §3` | Signal Priority Hierarchy Audit (BP-4): 8-stage causal order validation & reorder suggestion | **DONE** | `src/analysis/delivery-audit.js`, `src/v16-studio-ux.js`, `tests/v16-studio-ux.test.mjs` |
+| **V16-8** | v1.6 UX Polish | Master A/B Snapshot Compare + parameter diff, Keyboard-Shortcut Overlay (`?`/`Esc`), Timeline Markers (`M`) & Zoom (`1x–16x`) | **DONE** | `src/v16-studio-ux-core.js`, `src/v16-studio-ux.js`, `tests/v16-studio-ux.test.mjs` |
+| **V17-1** | Algo #20, #89 | Live AudioWorklet Linear-Phase Kaiser FIR EQ insert integrated directly with Automatic PDC | **PENDING** | Planned for v1.7 |
+| **V17-2** | `text 7.txt` (`oXygen`) | Interactive multi-band Dynamic EQ canvas overlay with per-band solo & live spectrum underlay | **PENDING** | Planned for v1.7 |
+| **V17-3** | Algo #91, #93 | Real-time ring-buffered STFT Spectral Ducking & Dynamic Resonance Suppression in AudioWorklet | **PENDING** | Planned for v1.7 |
+| **V17-4** | `text 8.txt` (`audio-forge`) | Multi-track stem batch export & loudness-matched A/B reference auditioning | **PENDING** | Planned for v1.7 |
+| **V17-5** | DAW Ergonomics | WebMIDI hardware controller CC mapping for mixer faders, pan, transport & master rack | **PENDING** | Planned for v1.7 |
+
+---
+
 ## Summary Counts
 
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
@@ -255,7 +277,8 @@ Status Legend:
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
-| **Total Roadmap Items** | **138** | **0** | **0** | **5** | **143** |
+| Part 4 — v1.6 Integration, Delivery Audit & Studio UX | 8 | 0 | 5 | 0 | 13 |
+| **Total Roadmap Items** | **146** | **0** | **5** | **5** | **156** |
 
 ## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
@@ -267,12 +290,10 @@ Status Legend:
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
 
-## v1.6 Integration Follow-ups
+## Next 5 Targets (v1.7 Queue)
 
-All applicable entries in the original 143-item roadmap are implemented and tested. Some processors remain standalone modules; these integration follow-ups are additional work and are not counted as separate original roadmap items.
-
-1. Expose LR4 all-pass phase compensation (#57) in the live multiband parallel/bypass path.
-2. Add a live or clip-level UI and offline-chain control for STFT spectral ducking (#91).
-3. Add automatic delay compensation across live and offline tracks using the #89 latency API and BP-2 alignment.
-4. Add clip/track UI for BP-1 de-click and de-clip repair.
-5. Add a clip time-stretch UI for the phase vocoder (#63).
+1. **V17-1** — Live AudioWorklet Linear-Phase Kaiser FIR EQ insert (#20) integrated directly with Automatic PDC (#89).
+2. **V17-2** — Interactive multi-band Dynamic EQ canvas overlay with per-band solo & live spectrum underlay.
+3. **V17-3** — Real-time ring-buffered STFT Spectral Ducking & Dynamic Resonance Suppression (#91/#93) in AudioWorklet.
+4. **V17-4** — Multi-track stem batch export & loudness-matched A/B reference auditioning.
+5. **V17-5** — WebMIDI hardware controller CC mapping for mixer faders, pan, transport & master rack.

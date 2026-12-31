@@ -1,3 +1,22 @@
+# AetherMix Pro — v1.6 Build Progress (2026-12-31)
+
+- **Baseline**: `b5d1a97` (v1.5.0: 228 unit tests, 95/95 browser checks, 0 console errors)
+- **Final v1.6 Status**: **248/248 unit tests PASS**, **101/101 browser checks PASS**, **0 console errors**
+- **Net New Code (v1.6)**: **+3,125 insertions** across 23 files
+- **Line Totals**: Core **18,913** lines | Full app **31,606** lines | All code + tests + tools **38,233** lines
+
+| Milestone | Commit | Summary | Unit Tests Added |
+|---|---|---|---|
+| **v1.6-M1** | `e4ef5a6` | LR4 all-pass phase compensation (#57) & parallel `mix` wired into live multiband path | +3 (`tests/v16-multiband-phasecomp.test.mjs`) |
+| **v1.6-M2** | `ef32605` | Live STFT spectral ducking (#91) controls, sidechain source selection & reduction curve | +3 (`tests/v16-spectral-ducking.test.mjs`) |
+| **v1.6-M3** | `73f0db9` | Automatic PDC (#89) across tracks, buses & master + BP-2 sub-sample alignment & null test | +3 (`tests/v16-pdc.test.mjs`) |
+| **v1.6-M4** | `b21236d` | STFT Wiener de-noise & live Track Repair UI (BP-1: de-clip, de-click, de-noise) | +4 (`tests/v16-track-repair.test.mjs`) |
+| **v1.6-M5** | `74de0b3` | Phase-vocoder clip time-stretch & pitch-shift (#63) with exact-step cubic Hermite resampling & UI | +3 (`tests/v16-time-pitch.test.mjs`) |
+| **v1.6-M6** | `072c9c3` | Delivery Spec PASS/FAIL audit, BP-4 Signal Priority Hierarchy audit, Master A/B, Shortcuts overlay, Timeline Markers & Zoom | +4 (`tests/v16-studio-ux.test.mjs`) |
+| **v1.6-Verify** | `5da6685` | Browser-check coverage for all 6 v1.6 milestones & audit click-handler fix (101/101 PASS, 0 console errors) | +6 browser checks |
+
+---
+
 # Progress — AetherMix Pro
 
 ## v1.3 — Automation lanes (branch v13-automation)
