@@ -1,3 +1,4 @@
+import { MultibandSidechainKernel, SIDECHAIN_SOURCES } from "../../src/dsp/multiband-sidechain.js";
 import { FdnReverbKernel } from "../../src/dsp/fdn-reverb.js";
 /**
  * Pristine Spec Oracles — Tier 5 (Spatial) & Tier 6 (Mastering Bus)
@@ -164,8 +165,61 @@ test("Rule 6.2: LR4 multiband crossover sums flat within +-0.1 dB across 20 Hz-2
   assert.ok(maxAbs <= 0.1, `LR4 sum max deviation ${maxAbs.toFixed(4)} dB > 0.1 dB`);
 });
 
-test("Rule 6.3: Multiband compressor selectable sidechain source (WIDE/BAND/EXT)", { skip: "PENDING (v13-dsp): selectable WIDE/BAND/EXT multiband sidechain is being implemented on v13-dsp" }, () => {
-  assert.fail("PENDING v13-dsp");
+test("Rule 6.3: Multiband compressor selectable sidechain source (WIDE/BAND/EXT)", () => {
+  const sr = 48000;
+  const n = Math.round(sr * 0.4); // 400 ms
+
+  // Main signal: quiet 80 Hz bass (-24 dBFS) + loud 6 kHz hi-hat (-3 dBFS)
+  // External key: loud 100 Hz kick (-3 dBFS)
+  const makeSignals = () => {
+    const L = new Float32Array(n), R = new Float32Array(n);
+    const extL = new Float32Array(n), extR = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const bass = 0.06 * Math.sin((2 * Math.PI * 80 * i) / sr);
+      const hat = 0.70 * Math.sin((2 * Math.PI * 6000 * i) / sr);
+      L[i] = bass + hat;
+      R[i] = bass + hat;
+      const kick = 0.70 * Math.sin((2 * Math.PI * 100 * i) / sr);
+      extL[i] = kick;
+      extR[i] = kick;
+    }
+    return { L, R, extL, extR };
+  };
+
+  const runMode = (source) => {
+    const mb = new MultibandSidechainKernel(sr);
+    mb.setParams({
+      bypass: false,
+      lowCrossoverHz: 200,
+      highCrossoverHz: 2500,
+      bands: [
+        { thresholdDb: -18, ratio: 8, kneeDb: 2, attackMs: 5, releaseMs: 80, makeupDb: 0, sidechainSource: source },
+        { thresholdDb: 0, ratio: 1, kneeDb: 0, attackMs: 5, releaseMs: 80, makeupDb: 0, sidechainSource: SIDECHAIN_SOURCES.BAND },
+        { thresholdDb: 0, ratio: 1, kneeDb: 0, attackMs: 5, releaseMs: 80, makeupDb: 0, sidechainSource: SIDECHAIN_SOURCES.BAND },
+      ],
+    });
+    const { L, R, extL, extR } = makeSignals();
+    for (let off = 0; off < n; off += 128) {
+      const len = Math.min(128, n - off);
+      mb.process(
+        [L.subarray(off, off + len), R.subarray(off, off + len)],
+        len,
+        source === SIDECHAIN_SOURCES.EXT ? [extL.subarray(off, off + len), extR.subarray(off, off + len)] : null
+      );
+    }
+    return mb.getBandGainReductionDb()[0]; // negative dB of GR on Low band
+  };
+
+  const grBand = runMode(SIDECHAIN_SOURCES.BAND);
+  const grWide = runMode(SIDECHAIN_SOURCES.WIDE);
+  const grExt = runMode(SIDECHAIN_SOURCES.EXT);
+
+  // BAND: low band is at -24 dBFS (< -18 dB threshold) -> ~0 dB GR
+  assert.ok(grBand > -1.0, `BAND mode should not compress quiet bass, got ${grBand.toFixed(2)} dB`);
+  // WIDE: full mix includes -3 dBFS 6 kHz hat -> compresses low band heavily
+  assert.ok(grWide < -6.0, `WIDE mode should duck low band from full-mix energy, got ${grWide.toFixed(2)} dB`);
+  // EXT: external -3 dBFS kick ducks low band heavily
+  assert.ok(grExt < -6.0, `EXT mode should duck low band from external key, got ${grExt.toFixed(2)} dB`);
 });
 
 test("Rule 6.4: 4x True Peak meter reads -0.1 dBFS 997 Hz sine within [-0.15, 0.0] dBTP and catches intersample peaks", () => {

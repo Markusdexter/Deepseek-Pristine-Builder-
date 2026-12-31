@@ -74,7 +74,7 @@ Status Legend:
 |---|---|---|---|
 | **6.1** | Master chain order: EQ → Multiband/DSP → Saturation → Limiter → Meter | **DONE** | `src/audio-engine.js`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
 | **6.2** | LR4 multiband crossover flat sum within ±0.1 dB (20 Hz–20 kHz) | **DONE** | `src/effects.js`, `src/dsp/kernels.js`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
-| **6.3** | Multiband compressor selectable sidechain source (`WIDE` / `BAND` / `EXT`) | **PENDING** | Skipped oracle in `tests/pristine/tier5-6-spatial-mastering.test.mjs:123` — **Stage B #4** |
+| **6.3** | Multiband compressor selectable sidechain source (`WIDE` / `BAND` / `EXT`) | **DONE** | `src/dsp/multiband-sidechain.js`, `tests/multiband-sidechain.test.mjs`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
 | **6.4** | 4× True Peak meter (−0.1 dBFS 997 Hz sine & intersample peak detection) | **DONE** | `src/metering.js` (`computeTruePeak4x`), `tests/lufs-truepeak.test.mjs`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
 
 ### Tier 7 — Delivery, Golden Curves & Numerical Hygiene
@@ -194,7 +194,7 @@ Status Legend:
 |---:|---|---|---|
 | 71 | Mastering chain order (gain → EQ → multiband → saturation → limiter → meter) | **DONE** | `src/audio-engine.js`, `src/dsp/dsp-host.js` |
 | 72 | Multiband LR4 crossover + per-band threshold/ratio | **DONE** | `src/effects.js` (`MultibandCompressor`) |
-| 73 | Multiband selectable sidechain source (`WIDE` / `BAND` / `EXT`) | **PENDING** | Stage B #4 (Rule 6.3) |
+| 73 | Multiband selectable sidechain source (`WIDE` / `BAND` / `EXT`) | **DONE** | `src/dsp/multiband-sidechain.js` (`MultibandSidechainKernel`, `SIDECHAIN_SOURCES`), `tests/multiband-sidechain.test.mjs` |
 | 74 | Limiter ceiling −1.0 dBTP + platform targets (−14 LUFS Spotify, etc.) | **DONE** | `src/worklets/limiter-processor.js`, `src/analysis/smart-assistant.js` |
 | 75 | Triangular PDF (TPDF) dither at export | **DONE** | `src/exporter.js`, `src/export-worker.js` |
 | 76 | Noise-shaped dither (15–20 kHz, ≥ 44.1 kHz only) | **DONE** | `src/exporter.js`, `tests/pristine/tier7-delivery-golden.test.mjs` |
@@ -223,7 +223,7 @@ Status Legend:
 | 91 | Spectral ducking (STFT per-bin sidechain dynamic EQ) | **PENDING** | Builds on STFT/ISTFT (#62) |
 | 92 | Transient shaper (fast vs slow envelope, separate attack/sustain) | **DONE** | `src/dsp/processors.js` (`TransientShaperKernel`), `tests/dsp-kernels.test.mjs` |
 | 93 | Upward expansion (soft-knee noise gate below threshold) | **PENDING** | Add upward expander kernel/mode |
-| 94 | Multiband upward compression | **PENDING** | Per-band upward mode in multiband processor |
+| 94 | Multiband upward compression | **DONE** | `src/dsp/multiband-sidechain.js` (`mode: "upward"`), `tests/multiband-sidechain.test.mjs` |
 | 95 | Pink-noise mixing reference (Paul Kellet generator + LUFS/peak gate) | **PENDING** | Add Kellet pink-noise generator + calibration utility (#40/#95) |
 | 96 | Tilt EQ (1 kHz pivot shelf pair, one-knob tonal balance) | **PENDING** | Add Tilt EQ kernel + master/UI control |
 | 97 | Dynamic resonance suppression (STFT narrow-peak auto-notch) | **PENDING** | Builds on Rule 1.4 + STFT (#62) |
@@ -252,10 +252,10 @@ Status Legend:
 
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
-| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 34 | 0 | 1 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 72 | 3 | 22 | 3 | 100 |
+| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
+| Part 2 — 1–100 Algorithms in Build Order | 74 | 3 | 20 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 1 | 0 | 5 | 2 | 8 |
-| **Total Roadmap Items** | **107** | **3** | **28** | **5** | **143** |
+| **Total Roadmap Items** | **110** | **3** | **25** | **5** | **143** |
 
 ---
 

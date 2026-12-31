@@ -173,3 +173,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.4 Milestone 3 — Rule 5.3 / Algo #47, #48 & #98 FDN Algorithmic Reverb (2026-12-31)
 - Added `src/dsp/fdn-reverb.js` and `tests/fdn-reverb.test.mjs`; un-skipped Rule 5.3 oracle in `tests/pristine/tier5-6-spatial-mastering.test.mjs`.
 - Unit tests: **182 PASS / 0 FAIL / 1 SKIP**.
+
+### v1.4 Milestone 4 — Rule 6.3 / Algo #73 & #94 Multiband Selectable Sidechain (2026-12-31)
+- Added `src/dsp/multiband-sidechain.js` and `tests/multiband-sidechain.test.mjs`; un-skipped final Pristine oracle (Rule 6.3).
+- Unit tests: **186 PASS / 0 FAIL / 0 SKIP** (all 4 previously skipped Pristine oracles now GREEN!).
