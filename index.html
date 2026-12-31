@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AetherMix Pro — Web Audio Mixing & Mastering Suite</title>
   <link rel="stylesheet" href="./src/styles.css" />
+  <!-- v1.3 PLATFORM: platform styles, PWA manifest and theme -->
+  <link rel="stylesheet" href="./src/platform.css" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#0c1018" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230c1018%22/><path d=%22M4 16h4l3-9 4 18 4-14 3 8 3-3h3%22 stroke=%22%2300d2ff%22 stroke-width=%222.5%22 fill=%22none%22/></svg>" />
 </head>
 <body>
@@ -359,6 +364,8 @@
     </aside>
   </main>
 
+  <!-- v1.3 PLATFORM: loaded before ui.js so hidden-tab rAF throttling and IR hooks are installed first -->
+  <script type="module" src="./src/platform.js"></script>
   <script type="module" src="./src/ui.js"></script>
 </body>
 </html>

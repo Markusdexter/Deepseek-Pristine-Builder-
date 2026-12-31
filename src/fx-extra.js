@@ -282,9 +282,19 @@ export class ConvolutionReverb {
     this._irSignature = "";
     this._rebuildIrIfNeeded();
     this._apply();
+    notifyReverbCreated(this); // v1.3 PLATFORM: lets the IR library attach custom/procedural IRs
+    if (opts && opts.ir && reverbStateRestorer) reverbStateRestorer(this, opts); // v1.3 PLATFORM (offline inserts)
   }
 
   _rebuildIrIfNeeded() {
+    if (customIrProvider) { // v1.3 PLATFORM
+      const custom = customIrProvider(this);
+      if (custom) {
+        this._irSignature = "custom";
+        this.convolver.buffer = custom;
+        return;
+      }
+    }
     const sig = `${this.size.toFixed(2)}:${this.decay.toFixed(2)}:${Math.round(this.damping)}`;
     if (sig === this._irSignature) return;
     this._irSignature = sig;
@@ -325,7 +335,7 @@ export class ConvolutionReverb {
   }
 
   getState() {
-    return {
+    const state = {
       bypass: this.bypass,
       size: this.size,
       decay: this.decay,
@@ -333,11 +343,38 @@ export class ConvolutionReverb {
       damping: this.damping,
       mix: this.mix
     };
+    if (reverbStateDecorator) reverbStateDecorator(this, state); // v1.3 PLATFORM
+    return state;
   }
 
   setState(state) {
     if (state) this.setParams(state);
+    if (state && reverbStateRestorer) reverbStateRestorer(this, state); // v1.3 PLATFORM
   }
+}
+
+// v1.3 PLATFORM: optional hooks installed by src/ir-manager.js (custom / procedural impulse responses).
+let customIrProvider = null;
+let reverbStateDecorator = null;
+let reverbStateRestorer = null;
+const reverbCreatedListeners = new Set();
+export function setReverbIrHooks(hooks = {}) {
+  customIrProvider = hooks.provider || null;
+  reverbStateDecorator = hooks.decorate || null;
+  reverbStateRestorer = hooks.restore || null;
+}
+export function onReverbCreated(fn) {
+  reverbCreatedListeners.add(fn);
+  return () => reverbCreatedListeners.delete(fn);
+}
+function notifyReverbCreated(reverb) {
+  for (const fn of reverbCreatedListeners) {
+    try { fn(reverb); } catch (err) { console.warn("AetherMix: reverb hook failed", err); }
+  }
+}
+export function rebuildReverbIr(reverb) {
+  reverb._irSignature = "";
+  reverb._rebuildIrIfNeeded();
 }
 
 /**
