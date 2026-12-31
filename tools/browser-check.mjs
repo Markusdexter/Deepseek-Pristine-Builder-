@@ -944,6 +944,115 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     writeFileSync(shot.replace(/\.png$/, "-automation.png"), Buffer.from(s2.data, "base64"));
   }
 
+
+  // ---- v1.6 Integration & Studio UX Checks ----
+  const v16M1 = JSON.parse(await evaluate("(() => {" +
+    "const mixEl = document.querySelector('[data-dsp-scope=master][data-dsp-type=mbsidechain][data-dsp-key=mix]');" +
+    "const pcEl = document.querySelector('[data-dsp-scope=master][data-dsp-type=mbsidechain][data-dsp-key=phaseComp]');" +
+    "if (mixEl) { mixEl.value = '0.5'; mixEl.dispatchEvent(new Event('input', { bubbles: true })); }" +
+    "if (pcEl) { pcEl.checked = true; pcEl.dispatchEvent(new Event('change', { bubbles: true })); }" +
+    "const st = window.AetherMix.masterDsp && window.AetherMix.masterDsp.stages.mbsidechain;" +
+    "return JSON.stringify({ hasMix: !!mixEl, hasPhaseComp: !!pcEl, mixVal: st && st.params.mix, pcVal: st && st.params.phaseComp });" +
+    "})()"));
+  check("v1.6 M1: LR4 all-pass phaseComp (#57) & parallel mix controls live in multiband rack",
+    v16M1.hasMix && v16M1.hasPhaseComp && Math.abs(v16M1.mixVal - 0.5) < 0.01 && v16M1.pcVal === true,
+    JSON.stringify(v16M1));
+
+  const v16M2 = JSON.parse(await evaluate("(() => {" +
+    "const e = window.AetherMix.engine; e.generateDemoSession();" +
+    "const panel = !!document.getElementById('spectralDuckingPanel');" +
+    "const sd = window.AetherMix.spectralDucking;" +
+    "document.getElementById('sdTargetTrack').value = e.tracks[1].id;" +
+    "document.getElementById('sdSidechainTrack').value = e.tracks[0].id;" +
+    "document.getElementById('btnSdApply').click();" +
+    "const applied = sd && sd.hasOriginal(e.tracks[1].id);" +
+    "const status = document.getElementById('sdStatus').textContent;" +
+    "document.getElementById('btnSdRevert').click();" +
+    "const reverted = sd && !sd.hasOriginal(e.tracks[1].id);" +
+    "return JSON.stringify({ panel, applied, reverted, status });" +
+    "})()"));
+  check("v1.6 M2: STFT spectral ducking (#91) UI applies with sidechain source & reverts cleanly",
+    v16M2.panel && v16M2.applied && v16M2.reverted, JSON.stringify(v16M2));
+
+  const v16M3 = JSON.parse(await evaluate("(() => {" +
+    "const e = window.AetherMix.engine; e.generateDemoSession();" +
+    "const panel = !!document.getElementById('pdcPanel');" +
+    "const slot = e.tracks[0].addInsert('clipper'); slot.processor.setParams({ oversample: 4 });" +
+    "const plan = e.getPdcPlan();" +
+    "const tr0 = plan.tracks.get(e.tracks[0].id);" +
+    "const tr1 = plan.tracks.get(e.tracks[1].id);" +
+    "const tr0Lat = tr0 ? tr0.insertLatencySamples : 0;" +
+    "const tr1Comp = tr1 ? tr1.compensationSamples : 0;" +
+    "document.getElementById('pdcTgtTrack').value = e.tracks[1].id;" +
+    "document.getElementById('pdcRefTrack').value = e.tracks[0].id;" +
+    "document.getElementById('btnPdcAlign').click();" +
+    "const alignStatus = document.getElementById('pdcAlignStatus').textContent;" +
+    "document.getElementById('btnPdcAlignRevert').click();" +
+    "return JSON.stringify({ panel, tr0Lat, tr1Comp, alignStatus });" +
+    "})()"));
+  check("v1.6 M3: Automatic PDC (#89) computes bus compensation & BP-2 phase align works",
+    v16M3.panel && v16M3.tr0Lat > 0 && v16M3.tr1Comp === v16M3.tr0Lat && v16M3.alignStatus.includes('Shifted'),
+    JSON.stringify(v16M3));
+
+  const v16M4 = JSON.parse(await evaluate("(() => {" +
+    "const e = window.AetherMix.engine; const tt = window.AetherMix.trackTools;" +
+    "const panel = !!document.getElementById('trackToolsPanel');" +
+    "document.getElementById('trRepairTrack').value = e.tracks[0].id;" +
+    "document.getElementById('btnTrRepairApply').click();" +
+    "const applied = tt && tt.repair.hasOriginal(e.tracks[0].id);" +
+    "const status = document.getElementById('trRepairStatus').textContent;" +
+    "document.getElementById('btnTrRepairRevert').click();" +
+    "const reverted = tt && !tt.repair.hasOriginal(e.tracks[0].id);" +
+    "return JSON.stringify({ panel, applied, reverted, status });" +
+    "})()"));
+  check("v1.6 M4: Track Repair (BP-1) applies de-clip/de-click/de-noise & reverts cleanly",
+    v16M4.panel && v16M4.applied && v16M4.reverted && v16M4.status.includes('Repaired'),
+    JSON.stringify(v16M4));
+
+  const v16M5 = JSON.parse(await evaluate("(() => {" +
+    "const e = window.AetherMix.engine; const tt = window.AetherMix.trackTools;" +
+    "document.querySelector('[data-tt-tab=vocoder]').click();" +
+    "document.getElementById('trVocoderTrack').value = e.tracks[0].id;" +
+    "const origLen = e.tracks[0].buffer.length;" +
+    "document.getElementById('trStretch').value = '1.25';" +
+    "document.getElementById('trPitch').value = '2';" +
+    "document.getElementById('btnTrVocoderApply').click();" +
+    "const newLen = e.tracks[0].buffer.length;" +
+    "const applied = tt && tt.timePitch.hasOriginal(e.tracks[0].id);" +
+    "document.getElementById('btnTrVocoderRevert').click();" +
+    "const revertedLen = e.tracks[0].buffer.length;" +
+    "return JSON.stringify({ origLen, newLen, applied, revertedLen });" +
+    "})()"));
+  check("v1.6 M5: Phase-Vocoder Time-Stretch & Pitch (#63) stretches clip & reverts length",
+    v16M5.applied && v16M5.newLen > v16M5.origLen * 1.2 && v16M5.revertedLen === v16M5.origLen,
+    JSON.stringify(v16M5));
+
+  const v16M6 = JSON.parse(await evaluate("(() => {" +
+    "const ux = window.AetherMix.studioUx;" +
+    "document.getElementById('btnV16SaveA').click();" +
+    "document.getElementById('btnV16SaveB').click();" +
+    "document.getElementById('btnV16ToggleAB').click();" +
+    "const activeSlot = ux && ux.ab.activeSlot;" +
+    "document.getElementById('btnV16ZoomIn').click();" +
+    "const zoomAfterIn = ux && ux.timeline.zoom;" +
+    "document.getElementById('btnV16ZoomFit').click();" +
+    "const zoomAfterFit = ux && ux.timeline.zoom;" +
+    "document.getElementById('btnV16AddMarker').click();" +
+    "const markerCount = ux ? ux.timeline.getMarkers().length : 0;" +
+    "document.getElementById('btnV16Shortcuts').click();" +
+    "const modalOpen = document.getElementById('v16ShortcutsModal').classList.contains('open');" +
+    "document.getElementById('btnV16CloseSc').click();" +
+    "const modalClosed = !document.getElementById('v16ShortcutsModal').classList.contains('open');" +
+    "document.getElementById('btnDaRunAudit').click();" +
+    "const auditRows = document.querySelectorAll('#daResultsWrap tbody tr').length;" +
+    "const hierText = document.getElementById('daHierarchyWrap').textContent;" +
+    "return JSON.stringify({ activeSlot, zoomAfterIn, zoomAfterFit, markerCount, modalOpen, modalClosed, auditRows, hierOk: hierText.includes('BP-4') });" +
+    "})()"));
+  check("v1.6 M6: Master A/B, Timeline Markers & Zoom, Shortcuts Overlay & Delivery/BP-4 Audit",
+    v16M6.activeSlot === "A" && v16M6.zoomAfterIn === 2 && v16M6.zoomAfterFit === 1 &&
+    v16M6.markerCount >= 1 && v16M6.modalOpen && v16M6.modalClosed && v16M6.auditRows >= 4 && v16M6.hierOk,
+    JSON.stringify(v16M6));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

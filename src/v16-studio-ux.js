@@ -7,7 +7,6 @@
  */
 
 import { engine } from "./ui.js";
-import { dspHost } from "./dsp/dsp-host.js";
 import { DELIVERY_PROFILES, auditDeliveryCompliance, auditSignalHierarchy } from "./analysis/delivery-audit.js";
 import { MasterABManager, TimelineMarkerZoomManager } from "./v16-studio-ux-core.js";
 
@@ -55,7 +54,8 @@ function injectStyles() {
 
 function captureMasterState() {
   const m = engine.master || {};
-  const dspSnap = typeof dspHost.getMasterSnapshot === "function" ? dspHost.getMasterSnapshot() : {};
+  const rack = window.AetherMix && window.AetherMix.masterDsp;
+  const dspSnap = rack && typeof rack.getState === "function" ? rack.getState() : {};
   return {
     masterGain: m.gain ?? 1,
     eqLow: m.eq?.low ?? 0,
@@ -73,8 +73,9 @@ function applyMasterState(snap) {
   if (typeof engine.setMasterGain === "function" && Number.isFinite(snap.masterGain)) {
     engine.setMasterGain(snap.masterGain);
   }
-  if (snap.dsp && typeof dspHost.loadMasterSnapshot === "function") {
-    dspHost.loadMasterSnapshot(snap.dsp);
+  const rack = window.AetherMix && window.AetherMix.masterDsp;
+  if (snap.dsp && rack && typeof rack.applyState === "function") {
+    rack.applyState(snap.dsp);
   }
   if (typeof engine._notify === "function") engine._notify();
 }
@@ -253,7 +254,7 @@ function buildDeliveryAuditPanel() {
 
 export function runDeliveryAndHierarchyAudit(overrideMetrics) {
   const profileId = $("daProfileSelect")?.value || "spotify";
-  const metrics = overrideMetrics || {
+  const metrics = (overrideMetrics && Number.isFinite(overrideMetrics.integratedLufs)) ? overrideMetrics : {
     integratedLufs: Number.parseFloat($("lufsIntegrated")?.textContent) || -14.0,
     truePeakDbtp: Number.parseFloat($("truePeakVal")?.textContent) || -1.2,
     lraLu: Number.parseFloat($("lraVal")?.textContent) || 7.0,
@@ -279,9 +280,10 @@ export function runDeliveryAndHierarchyAudit(overrideMetrics) {
 
   // BP-4 Hierarchy audit on active master DSP chain
   const masterTypes = [];
-  if (dspHost.masterInserts) {
-    for (const [k, ins] of dspHost.masterInserts.entries()) {
-      if (ins && !ins.bypass) masterTypes.push(k);
+  const rack = window.AetherMix && window.AetherMix.masterDsp;
+  if (rack && rack.stages) {
+    for (const [k, st] of Object.entries(rack.stages)) {
+      if (st && !st.bypass) masterTypes.push(k);
     }
   }
   if (!masterTypes.length) masterTypes.push("eq", "comp", "limiter");
