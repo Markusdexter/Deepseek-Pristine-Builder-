@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.3.0 — Integrated Release (2026-12-31)
+
+### Integrated Stages
+- **Automation lanes** + **Interactive & Dynamic EQ** (with AudioParam bridge so automation drives dynamic EQ live and offline, plus control-rate release fix in `EqDspCore`).
+- **Pristine Spec Conformance**: 13 PASS, 18 FIXED, 4 PENDING (Rules 1.4, 4.3, 5.3, 6.3), 1 N/A.
+- **Analysis Lab**: Web Worker STFT spectrogram, whole-file report, tempo/onsets, masking matrix, smart & mastering assistant, multi-reference sets.
+- **Mastering DSP**: 7 AudioWorklet processors (clipper with post-decimation ceiling clamp, de-esser, transient shaper, exciter, tape/tube, 3-band mid/side with mono-maker, glue/upward compressor with SC HPF and parallel mix) on both master rack and track inserts.
+- **Mixer Workflow**: track reorder/rename/color, trim/polarity/width, subgroups, VCA faders, console view.
+- **Platform**: Web Worker WAV export, windowed-sinc resampler, WebM/Ogg Opus muxers, procedural + custom reverb IR library, CPU perf monitor, PWA manifest/service worker/icons.
+
+### Verification
+- 166 pass / 0 fail / 4 skip unit + Pristine tests (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`).
+- 77/77 headless Chrome browser checks (`tools/browser-check.mjs`), 0 console errors.
+
 ## v1.3.0 — Automation lanes
 
 ### Added

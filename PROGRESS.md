@@ -150,3 +150,14 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 - Dynamic mode applies to bell and shelf bands only.
 - Solo auditions a band-pass around the band frequency; shelves and cuts use a wider band-pass.
 - Spectrum shown behind the master curve is the post-master monitor spectrum.
+
+## v1.3 Integrated Release (All 6 Feature Streams Merged on master)
+
+- **Integrated branches**: `v13-automation` (base), `v13-eq`, `v13-pristine`, `v13-analysis`, `v13-dsp`, `v13-mixer`, `v13-platform`.
+- **Integration fixes**:
+  - Bridged automation lanes to the upgraded dynamic EQ AudioWorklet via `a-rate` AudioParams (`g0..g11`, `f0..f11`) and `eq.getAutomationParam()`, ensuring `eqRuntime.prepareContext(offline)` runs before `applyOfflineAutomation`. Added unit test in `tests/eq-v13.test.mjs`.
+  - Fixed control-rate attack/release time-constant scaling (`sr / CTRL_INTERVAL`) in `EqDspCore._updateDynamics()`.
+  - Fixed post-decimation Gibbs overshoot in `ClipperKernel` so the 4× oversampled master clipper strictly obeys `ceilingDb`.
+- **Pristine Conformance**: 13 PASS, 18 FIXED (6 newly un-skipped during integration: Rules 1.2, 2.4, 3.2, 3.4, 3.5, 5.5), 4 PENDING (Rules 1.4, 4.3, 5.3, 6.3), 1 N/A.
+- **Verification**: 166 pass / 0 fail / 4 skip (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`); 77/77 headless Chrome browser checks, 0 console errors.
+- **Codebase size**: 18,304 lines (`src/*.js`, `src/worklets/*.js`, `src/*.css`, `index.html`); 24,723 lines including `src/dsp/*`, `src/analysis/*`, and `sw.js`.

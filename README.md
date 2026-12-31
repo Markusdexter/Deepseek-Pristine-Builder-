@@ -18,11 +18,7 @@ Click **Demo Session** to load three synthesized stems, or drop WAV, MP3, FLAC o
 ## Test
 
 ```bash
-node --test                                   # DOM-free DSP unit tests (57 tests)
-for f in src/*.js src/worklets/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
 
-node --test                                   # DOM-free DSP unit tests (69 tests)
-for f in src/*.js src/analysis/*.js src/worklets/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
 
 # Scripted headless-Chrome smoke test (needs google-chrome and a server on :8765)
 python3 -m http.server 8765 &
@@ -128,12 +124,11 @@ src/
   panels.js                        Wires history, presets, sessions/autosave, assistant and reference panels
   analysis/                        v1.3 Analysis Lab: DSP core, rhythm, whole-file analysis, spectrogram, masking, smart assistant, references, worker
   styles.css                       Dark theme
-tests/                             Node unit tests (node --test)
-tools/browser-check.mjs            Headless Chrome smoke test (37 checks)
+tests/                             Node unit & Pristine tests (170 total: 166 pass, 4 skip)
+tools/browser-check.mjs            Headless Chrome smoke test (77 checks)
 docs/screenshot.png                Latest screenshot of the running app
 docs/screenshot-automation.png     v1.3 automation lanes panel
 
-tools/browser-check.mjs            Headless Chrome smoke test (42 checks)
 docs/screenshot.png                Latest screenshot of the running app
 docs/screenshot-analysis.png       Analysis Lab (spectrogram) screenshot
 ```
