@@ -30,6 +30,7 @@ import {
 } from "./exporter.js";
 // v1.3 MIXER: subgroup buses, VCA groups and per-track mixer workflow extension
 import { installMixerEngine, ensureTrackMixerNodes, setOfflineInsertFactory, buildOfflineTrackMixer } from "./groups.js";
+import { computeSessionPdcPlan, applyLivePdc } from "./pdc.js"; // v1.6 M3: Automatic PDC (#89 + BP-2)
 
 export { encodeWavArrayBuffer, encodeWavBlob };
 
@@ -194,7 +195,15 @@ export class Track {
     this.muteGain = ctx.createGain();
     this.gainNode.connect(this.muteGain);
     this.muteGain.connect(this.analyser);
-    this.analyser.connect(this.output);
+    // v1.6 M3: Automatic PDC DelayNode per track (0 s when aligned or PDC off)
+    this._pdcDelay = typeof ctx.createDelay === "function" ? ctx.createDelay(1.0) : null;
+    if (this._pdcDelay) {
+      this._pdcDelay.delayTime.value = 0;
+      this.analyser.connect(this._pdcDelay);
+      this._pdcDelay.connect(this.output);
+    } else {
+      this.analyser.connect(this.output);
+    }
     this.muteGain.connect(this.sendReverbGain);
     this.muteGain.connect(this.sendDelayGain);
 
@@ -461,6 +470,7 @@ export class AudioEngine {
     this.pauseOffset = 0;
     this.masterVolumeDb = 0;
     this._trackSeq = 1;
+    this.pdcEnabled = true; // v1.6 M3: Automatic Plugin Delay Compensation (#89)
 
     // Master & aux bus instances (initialized in init())
     this.masterBus = null;
@@ -606,7 +616,18 @@ export class AudioEngine {
     this._onChangeListeners.add(fn);
   }
 
+  getPdcPlan() {
+    return computeSessionPdcPlan(this);
+  }
+
+  setPdcEnabled(enabled) {
+    this.pdcEnabled = Boolean(enabled);
+    applyLivePdc(this);
+    this._notify();
+  }
+
   _notify() {
+    applyLivePdc(this);
     for (const fn of this._onChangeListeners) fn();
   }
 
@@ -921,7 +942,17 @@ export class AudioEngine {
     prev.connect(panner);
     panner.connect(gain);
     gain.connect(muteGain);
-    muteGain.connect(bus);
+    // v1.6 M3: Offline PDC compensation delay per track
+    const pdcPlan = this.pdcEnabled !== false ? computeSessionPdcPlan(this) : null;
+    const pdcSec = pdcPlan && pdcPlan.tracks.has(tr.id) ? pdcPlan.tracks.get(tr.id).compensationSec : 0;
+    if (pdcSec > 0 && typeof offline.createDelay === "function") {
+      const pdcNode = offline.createDelay(Math.max(1.0, pdcSec + 0.05));
+      pdcNode.delayTime.value = pdcSec;
+      muteGain.connect(pdcNode);
+      pdcNode.connect(bus);
+    } else {
+      muteGain.connect(bus);
+    }
 
     let sendRev = null;
     let sendDly = null;

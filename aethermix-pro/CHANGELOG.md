@@ -1,3 +1,20 @@
+## [1.6.0] — 2026-12-31
+
+### Added
+- **LR4 All-Pass Phase Compensation (#57) in Live Multiband Path**: Added `phaseComp` (cascaded 2nd-order Butterworth all-pass filters at low/high crossovers, $Q = 1/\sqrt{2}$) and parallel `mix` (0–100%) to `MultibandSidechainKernel`, `MultibandSidechainProcessor`, master rack defaults, and live UI controls, maintaining ±0.15 dB flat parallel magnitude summing.
+- **Live STFT Spectral Ducking (#91) Controls**: Added `spectralDuckingStereo`, DOM-free `SpectralDuckingController`, and `#spectralDuckingPanel` with target track, sidechain source (`track`, `__mix__`, `__self__`), threshold, ratio, max cut, frequency band, FFT size, smoothing, mix, live reduction curve canvas, and non-destructive revert.
+- **Automatic Plugin Delay Compensation (PDC, #89) & BP-2 Phase Alignment**: Added `src/pdc.js` and `#pdcPanel` computing synchronous latency across tracks, group buses, and master; live Web Audio `DelayNode` compensation (`track._pdcDelay`) and offline render compensation; BP-2 cross-correlation + 4-point Lagrange fractional-delay phase alignment (< 0.1 sample accuracy) with non-destructive revert.
+- **Track Repair (BP-1) — De-Clip, De-Click & STFT De-Noise**: Added Ephraim-Malah / Boll oversubtracted Wiener STFT `deNoise`, `repairTrackChannels`, `TrackRepairController`, and dark-theme `#trackToolsPanel` (Repair tab) with non-destructive revert.
+- **Phase-Vocoder Clip Time-Stretch & Pitch-Shift (#63)**: Added `phaseVocoderPitchShift`, `processClipTimePitch` (single-pass phase-locked phase vocoder + exact-step 4-point cubic Hermite resampling), `TimePitchController`, and Time/Pitch tab in `#trackToolsPanel`.
+- **Delivery Spec Compliance PASS/FAIL Audit & BP-4 Signal Priority Hierarchy Audit**: Added `src/analysis/delivery-audit.js` with 6 target profiles (Spotify, Apple Music, YouTube, Broadcast EBU R128, Club, Vinyl) and 8-stage causal chain audit (`#deliveryAuditPanel`).
+- **Studio UX Polish**: Added Master A/B Snapshot Compare with live parameter diff, Timeline Markers (`M` key) & Zoom (`1x–16x`, `+`/`-`/`0`), and Keyboard-Shortcut Overlay (`?` / `Esc`) in `src/v16-studio-ux.js`.
+
+### Verified
+- **Unit Suite**: 248 PASS / 0 FAIL / 0 SKIP (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`)
+- **Headless Browser Suite**: 101/101 PASS, 0 console errors (`tools/browser-check.mjs`)
+
+---
+
 # Changelog
 
 ## [1.5.0] - 2026-12-31 (Live Kernel Wiring + Pending Roadmap Algorithms)

@@ -344,3 +344,348 @@ export function phaseVocoderTimeStretch(signal, stretchFactor = 1.0, opts = {}) 
   }
   return result;
 }
+
+/**
+ * BP-1 — STFT Spectral De-Noise (Boll 1979; Ephraim & Malah 1984).
+ *
+ * Estimates the stationary noise power spectrum from the quietest frames (lowest-energy 15%
+ * of STFT frames, excluding edge padding), then applies oversubtracted Wiener/spectral-floor
+ * attenuation with temporal gain smoothing across 75% Hann COLA frames to avoid musical noise.
+ *
+ * @param {Float32Array} signal
+ * @param {number} [sampleRate=48000]
+ * @param {{ fftSize?: number, hopSize?: number, reductionDb?: number, sensitivity?: number, smoothing?: number }} [opts]
+ * @returns {{ output: Float32Array, estimatedReductionDb: number, noiseFloorDb: number }}
+ */
+export function deNoise(signal, sampleRate = 48000, opts = {}) {
+  const reductionDb = Math.max(0, Math.min(36, Number(opts.reductionDb ?? 12)));
+  if (reductionDb <= 0 || signal.length < 256) {
+    return { output: new Float32Array(signal), estimatedReductionDb: 0, noiseFloorDb: -120 };
+  }
+
+  const fftSize = [512, 1024, 2048, 4096].includes(opts.fftSize) ? opts.fftSize : 1024;
+  const hopSize = opts.hopSize ?? (fftSize >>> 2);
+  const sensitivity = Math.max(0.5, Math.min(4.0, Number(opts.sensitivity ?? 1.5)));
+  const smoothing = Math.max(0, Math.min(0.92, Number(opts.smoothing ?? 0.6)));
+  const floorGain = Math.pow(10, -reductionDb / 20);
+
+  const stft = stftForward(signal, { fftSize, hopSize });
+  const frames = stft.frames;
+  const nFrames = frames.length;
+  const nBins = (fftSize >>> 1) + 1;
+
+  // Compute frame total power (skip first/last padded edge frames when enough frames exist)
+  const margin = nFrames > 12 ? 2 : 0;
+  const frameEnergies = [];
+  for (let f = margin; f < nFrames - margin; f++) {
+    const fr = frames[f];
+    let e = 0;
+    for (let k = 1; k < nBins; k++) e += fr.re[k] * fr.re[k] + fr.im[k] * fr.im[k];
+    frameEnergies.push({ f, e });
+  }
+  frameEnergies.sort((a, b) => a.e - b.e);
+  const quietCount = Math.max(1, Math.floor(frameEnergies.length * 0.15));
+
+  // Average power spectrum across quietest frames = stationary noise profile
+  const noisePsd = new Float64Array(nBins);
+  for (let q = 0; q < quietCount; q++) {
+    const fr = frames[frameEnergies[q].f];
+    for (let k = 0; k < nBins; k++) {
+      noisePsd[k] += fr.re[k] * fr.re[k] + fr.im[k] * fr.im[k];
+    }
+  }
+  let noiseSum = 0;
+  for (let k = 0; k < nBins; k++) {
+    noisePsd[k] = (noisePsd[k] / quietCount) * sensitivity;
+    noiseSum += noisePsd[k];
+  }
+  const noiseFloorDb = 10 * Math.log10(Math.max(1e-18, noiseSum / (nBins * fftSize * fftSize)));
+
+  // Apply smoothed Ephraim-Malah / Wiener gain mask with spectral floor
+  const prevGain = new Float64Array(nBins).fill(1.0);
+  let quietPowerIn = 0;
+  let quietPowerOut = 0;
+  const quietSet = new Set(frameEnergies.slice(0, quietCount).map((x) => x.f));
+
+  for (let f = 0; f < nFrames; f++) {
+    const fr = frames[f];
+    const isQuiet = quietSet.has(f);
+    for (let k = 0; k < nBins; k++) {
+      const pwr = fr.re[k] * fr.re[k] + fr.im[k] * fr.im[k];
+      const nPwr = noisePsd[k];
+      // Oversubtracted Wiener amplitude gain: H(k) = max(floor, (P - alpha*N) / P)
+      const cleanEst = Math.max(0, pwr - 2.0 * nPwr);
+      const rawGain = pwr > 1e-24 ? (cleanEst / pwr) : floorGain;
+      const clampedGain = Math.max(floorGain, Math.min(1.0, rawGain));
+      const g = smoothing * prevGain[k] + (1 - smoothing) * clampedGain;
+      prevGain[k] = g;
+
+      if (isQuiet) {
+        quietPowerIn += pwr;
+        quietPowerOut += pwr * g * g;
+      }
+
+      fr.re[k] *= g;
+      fr.im[k] *= g;
+      if (k > 0 && k < nBins - 1) {
+        const mirror = fftSize - k;
+        fr.re[mirror] *= g;
+        fr.im[mirror] *= g;
+      }
+    }
+  }
+
+  const output = stftInverse(stft);
+  const estimatedReductionDb = quietPowerIn > 1e-24
+    ? 10 * Math.log10(quietPowerIn / Math.max(1e-24, quietPowerOut))
+    : 0;
+
+  return { output, estimatedReductionDb, noiseFloorDb };
+}
+
+/**
+ * BP-1 — Stereo Track Repair Chain (De-Clip -> De-Click -> STFT De-Noise)
+ * following the Signal Priority Hierarchy (universal_ai_daw_blueprint.md §3).
+ */
+export function repairTrackChannels(channels, sampleRate = 48000, opts = {}) {
+  const doClip = opts.deClip !== false;
+  const doClick = opts.deClick !== false;
+  const doNoise = opts.deNoise === true;
+
+  let clipsDetected = 0;
+  let clicksDetected = 0;
+  let noiseRedSum = 0;
+  const outChannels = [];
+
+  for (let c = 0; c < channels.length; c++) {
+    let cur = new Float32Array(channels[c]);
+    if (doClip) {
+      const r = deClip(cur, { threshold: opts.deClipThreshold ?? 0.985 });
+      cur = r.output;
+      clipsDetected += r.clipsDetected;
+    }
+    if (doClick) {
+      const r = deClick(cur, sampleRate, { threshold: opts.deClickThreshold ?? 6.0 });
+      cur = r.output;
+      clicksDetected += r.clicksDetected;
+    }
+    if (doNoise && (opts.deNoiseReductionDb ?? 12) > 0) {
+      const r = deNoise(cur, sampleRate, {
+        reductionDb: opts.deNoiseReductionDb ?? 12,
+        sensitivity: opts.deNoiseSensitivity ?? 1.5,
+        fftSize: opts.fftSize ?? 1024,
+      });
+      cur = r.output;
+      noiseRedSum += r.estimatedReductionDb;
+    }
+    outChannels.push(cur);
+  }
+
+  return {
+    channels: outChannels,
+    clipsDetected,
+    clicksDetected,
+    noiseReductionDb: channels.length > 0 ? noiseRedSum / channels.length : 0,
+  };
+}
+
+/**
+ * DOM-free controller for non-destructive Track Repair (BP-1: De-Clip, De-Click, De-Noise).
+ */
+export class TrackRepairController {
+  constructor(engine) {
+    this.engine = engine;
+    /** @type {Map<string, AudioBuffer>} */
+    this._originals = new Map();
+    this.lastResult = null;
+  }
+
+  hasOriginal(trackId) {
+    return this._originals.has(trackId);
+  }
+
+  apply(trackId, opts = {}) {
+    const tr = this.engine.tracks.find((t) => t.id === trackId);
+    if (!tr || !tr.buffer) return { ok: false, error: "Track not found or empty." };
+    if (!this._originals.has(tr.id)) this._originals.set(tr.id, tr.buffer);
+
+    const src = this._originals.get(tr.id);
+    const nCh = src.numberOfChannels;
+    const len = src.length;
+    const sr = src.sampleRate;
+    const chans = [];
+    for (let c = 0; c < nCh; c++) chans.push(src.getChannelData(c));
+
+    const res = repairTrackChannels(chans, sr, opts);
+    const nextBuf = this.engine.ctx.createBuffer(nCh, len, sr);
+    for (let c = 0; c < nCh; c++) nextBuf.getChannelData(c).set(res.channels[c]);
+    tr.buffer = nextBuf;
+    if (typeof this.engine._notify === "function") this.engine._notify();
+
+    this.lastResult = { ok: true, trackId, ...res };
+    return this.lastResult;
+  }
+
+  revert(trackId) {
+    if (!this._originals.has(trackId)) return false;
+    const tr = this.engine.tracks.find((t) => t.id === trackId);
+    if (!tr) {
+      this._originals.delete(trackId);
+      return false;
+    }
+    tr.buffer = this._originals.get(trackId);
+    this._originals.delete(trackId);
+    if (typeof this.engine._notify === "function") this.engine._notify();
+    return true;
+  }
+}
+
+/**
+ * 4-point Catmull-Rom / cubic Hermite resampling of a 1D signal at an exact
+ * sample-step rate `step` (output[i] = src[i * step]), producing `targetLength` samples.
+ */
+function resampleCubicHermiteStep(src, step, targetLength) {
+  const N = src.length;
+  const out = new Float32Array(targetLength);
+  if (N === 0 || targetLength === 0) return out;
+  if (Math.abs(step - 1) < 1e-9 && N >= targetLength) {
+    out.set(src.subarray(0, targetLength));
+    return out;
+  }
+  const maxIdx = N - 1;
+  for (let i = 0; i < targetLength; i++) {
+    const pos = i * step;
+    if (pos >= maxIdx) {
+      out[i] = 0;
+      continue;
+    }
+    const idx = Math.floor(pos);
+    const t = pos - idx;
+    const y0 = src[Math.max(0, idx - 1)];
+    const y1 = src[idx];
+    const y2 = src[Math.min(maxIdx, idx + 1)];
+    const y3 = src[Math.min(maxIdx, idx + 2)];
+    const a0 = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3;
+    const a1 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+    const a2 = -0.5 * y0 + 0.5 * y2;
+    const a3 = y1;
+    out[i] = ((a0 * t + a1) * t + a2) * t + a3;
+  }
+  return out;
+}
+
+/**
+ * #63 — Phase-Vocoder Pitch Shift preserving clip duration (Laroche & Dolson 1999).
+ * Stretches time by pitchFactor = 2^(semitones/12) via phase-locked phase vocoder,
+ * then resamples at exact step = pitchFactor back to original length.
+ *
+ * @param {Float32Array} signal
+ * @param {number} semitones (-24 .. +24)
+ * @param {{ fftSize?: number, phaseLock?: boolean }} [opts]
+ * @returns {Float32Array}
+ */
+export function phaseVocoderPitchShift(signal, semitones = 0, opts = {}) {
+  const st = Math.max(-24, Math.min(24, Number(semitones) || 0));
+  if (Math.abs(st) < 1e-6 || signal.length < 64) return new Float32Array(signal);
+  const fftSize = [512, 1024, 2048, 4096].includes(opts.fftSize) ? opts.fftSize : 2048;
+  const pitchFactor = Math.pow(2, st / 12);
+  // Pad input by fftSize so phase-vocoder output covers signal.length * pitchFactor
+  const padded = new Float32Array(signal.length + fftSize);
+  padded.set(signal);
+  const stretched = phaseVocoderTimeStretch(padded, pitchFactor, {
+    fftSize,
+    phaseLock: opts.phaseLock !== false,
+  });
+  return resampleCubicHermiteStep(stretched, pitchFactor, signal.length);
+}
+
+/**
+ * #63 — Combined stereo clip Time-Stretch & Pitch-Shift processor.
+ * Combines stretchRatio and pitchFactor into a single phase-vocoder pass
+ * (effective time stretch = stretchRatio * pitchFactor), followed by exact-step
+ * cubic Hermite resampling at step = pitchFactor to round(originalLength * stretchRatio).
+ */
+export function processClipTimePitch(channels, opts = {}) {
+  const stretchRatio = Math.max(0.25, Math.min(4.0, Number(opts.stretchRatio ?? 1.0)));
+  const pitchSemitones = Math.max(-12, Math.min(12, Number(opts.pitchSemitones ?? 0)));
+  const fftSize = [512, 1024, 2048, 4096].includes(opts.fftSize) ? opts.fftSize : 2048;
+  const phaseLock = opts.phaseLock !== false;
+
+  const pitchFactor = Math.pow(2, pitchSemitones / 12);
+  const combinedStretch = stretchRatio * pitchFactor;
+  const origLen = channels[0]?.length || 0;
+  const targetLen = Math.max(1, Math.round(origLen * stretchRatio));
+
+  const outChannels = [];
+  for (let c = 0; c < channels.length; c++) {
+    const ch = channels[c];
+    if (Math.abs(stretchRatio - 1) < 1e-6 && Math.abs(pitchSemitones) < 1e-6) {
+      outChannels.push(new Float32Array(ch));
+      continue;
+    }
+    const padded = new Float32Array(ch.length + fftSize);
+    padded.set(ch);
+    const stretched = Math.abs(combinedStretch - 1) < 1e-6
+      ? padded
+      : phaseVocoderTimeStretch(padded, combinedStretch, { fftSize, phaseLock });
+    outChannels.push(resampleCubicHermiteStep(stretched, pitchFactor, targetLen));
+  }
+
+  return {
+    channels: outChannels,
+    stretchRatio,
+    pitchSemitones,
+    originalLength: origLen,
+    newLength: outChannels[0]?.length || 0,
+  };
+}
+
+/**
+ * DOM-free controller for non-destructive Clip Time-Stretch & Pitch-Shift (#63).
+ */
+export class TimePitchController {
+  constructor(engine) {
+    this.engine = engine;
+    /** @type {Map<string, AudioBuffer>} */
+    this._originals = new Map();
+    this.lastResult = null;
+  }
+
+  hasOriginal(trackId) {
+    return this._originals.has(trackId);
+  }
+
+  apply(trackId, opts = {}) {
+    const tr = this.engine.tracks.find((t) => t.id === trackId);
+    if (!tr || !tr.buffer) return { ok: false, error: "Track not found or empty." };
+    if (!this._originals.has(tr.id)) this._originals.set(tr.id, tr.buffer);
+
+    const src = this._originals.get(tr.id);
+    const nCh = src.numberOfChannels;
+    const sr = src.sampleRate;
+    const chans = [];
+    for (let c = 0; c < nCh; c++) chans.push(src.getChannelData(c));
+
+    const res = processClipTimePitch(chans, opts);
+    const nextBuf = this.engine.ctx.createBuffer(nCh, res.newLength, sr);
+    for (let c = 0; c < nCh; c++) nextBuf.getChannelData(c).set(res.channels[c]);
+    tr.buffer = nextBuf;
+    if (typeof this.engine._notify === "function") this.engine._notify();
+
+    this.lastResult = { ok: true, trackId, ...res };
+    return this.lastResult;
+  }
+
+  revert(trackId) {
+    if (!this._originals.has(trackId)) return false;
+    const tr = this.engine.tracks.find((t) => t.id === trackId);
+    if (!tr) {
+      this._originals.delete(trackId);
+      return false;
+    }
+    tr.buffer = this._originals.get(trackId);
+    this._originals.delete(trackId);
+    if (typeof this.engine._notify === "function") this.engine._notify();
+    return true;
+  }
+}

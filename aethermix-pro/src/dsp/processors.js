@@ -974,7 +974,8 @@ export const MBSIDECHAIN_DEFAULTS = Object.freeze({
   bypass: false, lowCrossoverHz: 150, highCrossoverHz: 3000,
   sidechainSource: SIDECHAIN_SOURCES.BAND, mode: "downward",
   lowThreshDb: -16, midThreshDb: -18, highThreshDb: -20,
-  ratio: 2.5, kneeDb: 6, attackMs: 10, releaseMs: 100, scHpfHz: 0, makeupDb: 0
+  ratio: 2.5, kneeDb: 6, attackMs: 10, releaseMs: 100, scHpfHz: 0, makeupDb: 0,
+  mix: 1.0, phaseComp: true
 });
 
 export class MultibandSidechainProcessor extends KernelBase {
@@ -995,6 +996,8 @@ export class MultibandSidechainProcessor extends KernelBase {
       bypass: false,
       lowCrossoverHz: p.lowCrossoverHz,
       highCrossoverHz: p.highCrossoverHz,
+      mix: p.mix,
+      phaseComp: p.phaseComp,
       bands: [
         { ...base, thresholdDb: p.lowThreshDb },
         { ...base, thresholdDb: p.midThreshDb },
@@ -1017,6 +1020,8 @@ export class MultibandSidechainProcessor extends KernelBase {
     p.releaseMs = clamp(num(patch.releaseMs, p.releaseMs), 10, 1000);
     p.scHpfHz = clamp(num(patch.scHpfHz, p.scHpfHz), 0, 400);
     p.makeupDb = clamp(num(patch.makeupDb, p.makeupDb), -12, 12);
+    p.mix = clamp(num(patch.mix, p.mix), 0, 1);
+    if (typeof patch.phaseComp === "boolean") p.phaseComp = patch.phaseComp;
     if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
     this._sync();
   }

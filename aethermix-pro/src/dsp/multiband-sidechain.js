@@ -43,6 +43,8 @@ export const MULTIBAND_DEFAULTS = Object.freeze({
   bypass: false,
   lowCrossoverHz: 150,
   highCrossoverHz: 3000,
+  mix: 1.0,
+  phaseComp: true,
   bands: [
     { ...DEFAULT_BAND_CONFIG, thresholdDb: -16, ratio: 2.5, attackMs: 15, releaseMs: 120 },
     { ...DEFAULT_BAND_CONFIG, thresholdDb: -18, ratio: 2.0, attackMs: 10, releaseMs: 90 },
@@ -95,6 +97,8 @@ export class MultibandSidechainKernel {
     this.bypass = false;
     this.lowCrossoverHz = MULTIBAND_DEFAULTS.lowCrossoverHz;
     this.highCrossoverHz = MULTIBAND_DEFAULTS.highCrossoverHz;
+    this.mix = MULTIBAND_DEFAULTS.mix;
+    this.phaseComp = MULTIBAND_DEFAULTS.phaseComp;
 
     // Stereo LR4 crossover pairs (Low / (Mid+High), then Mid / High)
     this.xoLowL = new LR4Crossover(sampleRate, this.lowCrossoverHz);
@@ -105,6 +109,12 @@ export class MultibandSidechainKernel {
     // Phase-matching allpass on Low band at highCrossoverHz so Low + Mid + High sum flat (Algo #57)
     this.apLowL = new Biquad(sampleRate);
     this.apLowR = new Biquad(sampleRate);
+    // Cascaded 2nd-order Butterworth allpass on dry parallel path (lowCrossoverHz + highCrossoverHz)
+    // matches total 3-band LR4 phase so parallel blending sums flat within +-0.1 dB (Algo #57)
+    this.dryApLowL = new Biquad(sampleRate);
+    this.dryApLowR = new Biquad(sampleRate);
+    this.dryApHighL = new Biquad(sampleRate);
+    this.dryApHighR = new Biquad(sampleRate);
     this._updateAllpass();
 
     this.bands = MULTIBAND_DEFAULTS.bands.map((b) => ({ ...b }));
@@ -118,9 +128,14 @@ export class MultibandSidechainKernel {
 
   _updateAllpass() {
     // Cascade-equivalent 2nd-order allpass matching LR4 high-crossover phase response
-    const f = clamp(this.highCrossoverHz, 200, this.sampleRate * 0.45);
-    this.apLowL.set("allpass", f, Math.SQRT1_2);
-    this.apLowR.set("allpass", f, Math.SQRT1_2);
+    const fLow = clamp(this.lowCrossoverHz, 40, this.sampleRate * 0.45);
+    const fHigh = clamp(this.highCrossoverHz, 200, this.sampleRate * 0.45);
+    this.apLowL.set("allpass", fHigh, Math.SQRT1_2);
+    this.apLowR.set("allpass", fHigh, Math.SQRT1_2);
+    this.dryApLowL.set("allpass", fLow, Math.SQRT1_2);
+    this.dryApLowR.set("allpass", fLow, Math.SQRT1_2);
+    this.dryApHighL.set("allpass", fHigh, Math.SQRT1_2);
+    this.dryApHighR.set("allpass", fHigh, Math.SQRT1_2);
   }
 
   _updateCoeffs() {
@@ -140,6 +155,8 @@ export class MultibandSidechainKernel {
   /** @param {object} patch */
   setParams(patch = {}) {
     if (typeof patch.bypass === "boolean") this.bypass = patch.bypass;
+    if (typeof patch.mix === "number" && Number.isFinite(patch.mix)) this.mix = clamp(patch.mix, 0, 1);
+    if (typeof patch.phaseComp === "boolean") this.phaseComp = patch.phaseComp;
     let xoChanged = false;
     if (typeof patch.lowCrossoverHz === "number") {
       this.lowCrossoverHz = clamp(patch.lowCrossoverHz, 40, 1200);
@@ -169,6 +186,8 @@ export class MultibandSidechainKernel {
     this.xoLowL.reset(); this.xoLowR.reset();
     this.xoHighL.reset(); this.xoHighR.reset();
     this.apLowL.reset(); this.apLowR.reset();
+    this.dryApLowL.reset(); this.dryApLowR.reset();
+    this.dryApHighL.reset(); this.dryApHighR.reset();
     for (let b = 0; b < 3; b++) {
       this.env[b] = 0;
       this.lastGainDb[b] = 0;
@@ -270,8 +289,18 @@ export class MultibandSidechainKernel {
         sumR += bandR[b] * linGain;
       }
 
-      L[i] = sumL;
-      if (channels[1]) R[i] = sumR;
+      // Keep dry allpass filters warm for glitch-free parallel blending (Algo #57)
+      const dryAlignedL = this.dryApHighL.process(this.dryApLowL.process(xL));
+      const dryAlignedR = this.dryApHighR.process(this.dryApLowR.process(xR));
+      if (this.mix < 1) {
+        const wet = this.mix;
+        const dry = 1 - wet;
+        L[i] = dry * (this.phaseComp ? dryAlignedL : xL) + wet * sumL;
+        if (channels[1]) R[i] = dry * (this.phaseComp ? dryAlignedR : xR) + wet * sumR;
+      } else {
+        L[i] = sumL;
+        if (channels[1]) R[i] = sumR;
+      }
     }
   }
 }

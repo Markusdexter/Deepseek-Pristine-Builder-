@@ -122,7 +122,9 @@ const CONTROLS = {
     { key: "lowThreshDb", label: "Low Thresh", kind: "range", min: -48, max: 0, step: 0.5, fmt: db },
     { key: "midThreshDb", label: "Mid Thresh", kind: "range", min: -48, max: 0, step: 0.5, fmt: db },
     { key: "highThreshDb", label: "High Thresh", kind: "range", min: -48, max: 0, step: 0.5, fmt: db },
-    { key: "ratio", label: "Ratio", kind: "range", min: 1, max: 12, step: 0.5, fmt: (v) => v.toFixed(1) + ":1" }
+    { key: "ratio", label: "Ratio", kind: "range", min: 1, max: 12, step: 0.5, fmt: (v) => v.toFixed(1) + ":1" },
+    { key: "mix", label: "Parallel Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct },
+    { key: "phaseComp", label: "LR4 Phase Comp", kind: "check" }
   ],
   tptsvf: [
     { key: "mode", label: "Mode", kind: "select", options: [["lp", "TPT LP"], ["hp", "TPT HP"], ["bp", "TPT BP"], ["notch", "TPT Notch"], ["linphase_lp", "LinPhase LP"], ["linphase_hp", "LinPhase HP"]] },

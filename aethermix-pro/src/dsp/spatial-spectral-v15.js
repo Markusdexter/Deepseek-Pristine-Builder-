@@ -262,3 +262,215 @@ export function spectralDucking(targetSignal, sidechainSignal, sampleRate = 4800
 
   return stftInverse(stftT);
 }
+
+/**
+ * Stereo STFT Spectral Ducking with per-bin reduction telemetry, temporal smoothing & wet/dry mix (Algo #91).
+ *
+ * Uses a linked mono sidechain detector across channels so stereo imaging of the target track
+ * is preserved without L/R gain shifting.
+ *
+ * @param {Float32Array[]} targetChannels [L, R]
+ * @param {Float32Array[]} sidechainChannels [scL, scR]
+ * @param {number} [sampleRate=48000]
+ * @param {{ fftSize?: number, hopSize?: number, thresholdDb?: number, ratio?: number, maxCutDb?: number, minFreq?: number, maxFreq?: number, smoothing?: number, mix?: number }} [options]
+ * @returns {{ channels: Float32Array[], avgReductionDb: Float32Array, peakReductionDb: number, binHz: number, fftSize: number }}
+ */
+export function spectralDuckingStereo(targetChannels, sidechainChannels, sampleRate = 48000, options = {}) {
+  const nCh = targetChannels.length;
+  const n = targetChannels[0].length;
+  const fftSize = [512, 1024, 2048, 4096].includes(options.fftSize) ? options.fftSize : 2048;
+  const hopSize = options.hopSize ?? (fftSize >>> 2);
+  const thresholdDb = clamp(Number(options.thresholdDb ?? -30), -60, 0);
+  const ratio = clamp(Number(options.ratio ?? 4.0), 1.1, 20);
+  const maxCutDb = clamp(Number(options.maxCutDb ?? 18), 0, 36);
+  const minFreq = clamp(Number(options.minFreq ?? 80), 20, sampleRate * 0.44);
+  const maxFreq = clamp(Number(options.maxFreq ?? 16000), minFreq + 20, sampleRate * 0.45);
+  const smoothing = clamp(Number(options.smoothing ?? 0.5), 0, 0.95);
+  const mix = clamp(Number(options.mix ?? 1.0), 0, 1);
+
+  const nBins = (fftSize >>> 1) + 1;
+  const binHz = sampleRate / fftSize;
+  const avgReductionDb = new Float32Array(nBins);
+
+  if (mix <= 0 || maxCutDb <= 0) {
+    return {
+      channels: targetChannels.map((ch) => new Float32Array(ch)),
+      avgReductionDb,
+      peakReductionDb: 0,
+      binHz,
+      fftSize,
+    };
+  }
+
+  // Linked mono sidechain sum (matches target length)
+  const scMono = new Float32Array(n);
+  const scL = sidechainChannels[0];
+  const scR = sidechainChannels[1] || sidechainChannels[0];
+  const scLen = Math.min(n, scL.length);
+  for (let i = 0; i < scLen; i++) scMono[i] = 0.5 * (scL[i] + scR[i]);
+
+  const stftS = stftForward(scMono, { fftSize, hopSize });
+  const stftTargets = targetChannels.map((ch) => stftForward(ch, { fftSize, hopSize }));
+
+  const minBin = Math.max(1, Math.floor(minFreq / binHz));
+  const maxBin = Math.min(nBins - 2, Math.ceil(maxFreq / binHz));
+  const binScale = 2 / (fftSize * 0.5);
+  const prevGain = new Float64Array(nBins).fill(1.0);
+  const sumCutDb = new Float64Array(nBins);
+  let peakReductionDb = 0;
+
+  const nFrames = Math.min(stftS.frames.length, stftTargets[0].frames.length);
+  const atkAlpha = smoothing * 0.5;
+  const relAlpha = Math.min(0.96, 0.35 + smoothing * 0.6);
+
+  for (let f = 0; f < nFrames; f++) {
+    const sFrame = stftS.frames[f];
+    for (let k = minBin; k <= maxBin; k++) {
+      const sMag = Math.hypot(sFrame.re[k], sFrame.im[k]) * binScale;
+      const sDb = sMag > 1e-12 ? 20 * Math.log10(sMag) : -120;
+      let targetGain = 1.0;
+      if (sDb > thresholdDb) {
+        const over = sDb - thresholdDb;
+        const cutDb = Math.min(maxCutDb, over * (1 - 1 / ratio));
+        targetGain = dbToGain(-cutDb);
+      }
+      const alpha = targetGain < prevGain[k] ? atkAlpha : relAlpha;
+      const g = alpha * prevGain[k] + (1 - alpha) * targetGain;
+      prevGain[k] = g;
+
+      const appliedCutDb = g < 1 ? -20 * Math.log10(Math.max(1e-6, g)) : 0;
+      sumCutDb[k] += appliedCutDb;
+      if (appliedCutDb > peakReductionDb) peakReductionDb = appliedCutDb;
+
+      for (let c = 0; c < nCh; c++) {
+        const tFrame = stftTargets[c].frames[f];
+        tFrame.re[k] *= g;
+        tFrame.im[k] *= g;
+        if (k > 0 && k < nBins - 1) {
+          const mirror = fftSize - k;
+          tFrame.re[mirror] *= g;
+          tFrame.im[mirror] *= g;
+        }
+      }
+    }
+  }
+
+  if (nFrames > 0) {
+    for (let k = 0; k < nBins; k++) avgReductionDb[k] = sumCutDb[k] / nFrames;
+  }
+
+  const wetChannels = stftTargets.map((st) => stftInverse(st));
+  const outChannels = [];
+  for (let c = 0; c < nCh; c++) {
+    const dry = targetChannels[c];
+    const wet = wetChannels[c];
+    const out = new Float32Array(n);
+    if (mix >= 1) {
+      out.set(wet.subarray(0, n));
+    } else {
+      const d = 1 - mix;
+      for (let i = 0; i < n; i++) out[i] = d * dry[i] + mix * wet[i];
+    }
+    outChannels.push(out);
+  }
+
+  return { channels: outChannels, avgReductionDb, peakReductionDb, binHz, fftSize };
+}
+
+/**
+ * DOM-free controller for non-destructive track-to-track STFT Spectral Ducking (#91).
+ * Preserves original track buffers so users can re-process from source or revert cleanly.
+ */
+export class SpectralDuckingController {
+  /** @param {object} engine AudioEngine instance */
+  constructor(engine) {
+    this.engine = engine;
+    /** @type {Map<string, AudioBuffer>} */
+    this._originals = new Map();
+    this.lastResult = null;
+  }
+
+  hasOriginal(trackId) {
+    return this._originals.has(trackId);
+  }
+
+  /**
+   * Apply STFT spectral ducking to targetTrackId driven by sidechainSourceId
+   * (another track id, "__self__", or "__mix__").
+   */
+  apply(targetTrackId, sidechainSourceId, options = {}) {
+    const target = this.engine.tracks.find((t) => t.id === targetTrackId);
+    if (!target || !target.buffer) return { ok: false, error: "Target track not found or empty." };
+
+    // Always process from original clean source buffer so repeated tweaks don't compound
+    if (!this._originals.has(target.id)) {
+      this._originals.set(target.id, target.buffer);
+    }
+    const srcBuf = this._originals.get(target.id);
+    const sr = srcBuf.sampleRate;
+    const len = srcBuf.length;
+    const nCh = srcBuf.numberOfChannels;
+    const targetChannels = [];
+    for (let c = 0; c < nCh; c++) targetChannels.push(srcBuf.getChannelData(c));
+
+    let scChannels;
+    if (sidechainSourceId === "__self__" || sidechainSourceId === targetTrackId) {
+      scChannels = targetChannels;
+    } else if (sidechainSourceId === "__mix__") {
+      const mixL = new Float32Array(len);
+      const mixR = new Float32Array(len);
+      let contributors = 0;
+      for (const tr of this.engine.tracks) {
+        if (tr.id === targetTrackId || !tr.buffer) continue;
+        const b = tr.buffer;
+        const cL = b.getChannelData(0);
+        const cR = b.numberOfChannels > 1 ? b.getChannelData(1) : cL;
+        const m = Math.min(len, b.length);
+        for (let i = 0; i < m; i++) { mixL[i] += cL[i]; mixR[i] += cR[i]; }
+        contributors++;
+      }
+      if (contributors > 1) {
+        const inv = 1 / contributors;
+        for (let i = 0; i < len; i++) { mixL[i] *= inv; mixR[i] *= inv; }
+      }
+      scChannels = contributors > 0 ? [mixL, mixR] : targetChannels;
+    } else {
+      const scTrack = this.engine.tracks.find((t) => t.id === sidechainSourceId);
+      if (!scTrack || !scTrack.buffer) return { ok: false, error: "Sidechain track not found or empty." };
+      const b = scTrack.buffer;
+      const cL = b.getChannelData(0);
+      const cR = b.numberOfChannels > 1 ? b.getChannelData(1) : cL;
+      scChannels = [cL, cR];
+    }
+
+    const res = spectralDuckingStereo(targetChannels, scChannels, sr, options);
+    const nextBuf = this.engine.ctx.createBuffer(nCh, len, sr);
+    for (let c = 0; c < nCh; c++) nextBuf.getChannelData(c).set(res.channels[c]);
+    target.buffer = nextBuf;
+    if (typeof this.engine._notify === "function") this.engine._notify();
+
+    this.lastResult = {
+      ok: true,
+      targetTrackId,
+      sidechainSourceId,
+      peakReductionDb: res.peakReductionDb,
+      avgReductionDb: res.avgReductionDb,
+      binHz: res.binHz,
+      fftSize: res.fftSize,
+    };
+    return this.lastResult;
+  }
+
+  revert(targetTrackId) {
+    if (!this._originals.has(targetTrackId)) return false;
+    const target = this.engine.tracks.find((t) => t.id === targetTrackId);
+    if (!target) {
+      this._originals.delete(targetTrackId);
+      return false;
+    }
+    target.buffer = this._originals.get(targetTrackId);
+    this._originals.delete(targetTrackId);
+    if (typeof this.engine._notify === "function") this.engine._notify();
+    return true;
+  }
+}
