@@ -400,7 +400,9 @@ export class DspInsert {
     this.output = ctx.createGain();
     this.kind = "fallback";
     this.meter = { grDb: 0 };
-    this.latencySamples = 0;
+    const initScratch = createKernel(this.type, this.ctx.sampleRate || 48000);
+    initScratch.setParams({ ...this.params, bypass: this.bypass });
+    this.latencySamples = this.bypass ? 0 : (initScratch.latencySamples || 0);
     this.node = null;
     this.fallback = null;
     this._disposed = false;
@@ -496,12 +498,20 @@ export class DspInsert {
     if (typeof patch.bypass === "boolean") this.bypass = patch.bypass;
     next.bypass = this.bypass;
     this.params = next;
+    this.latencySamples = this.bypass ? 0 : (scratch.latencySamples || 0);
     this._push();
   }
 
   setBypass(bypass) {
     this.bypass = Boolean(bypass);
     this.params.bypass = this.bypass;
+    if (this.bypass) {
+      this.latencySamples = 0;
+    } else {
+      const scratch = createKernel(this.type, this.ctx.sampleRate || 48000);
+      scratch.setParams({ ...this.params, bypass: false });
+      this.latencySamples = scratch.latencySamples || 0;
+    }
     this._applyBypassRouting();
   }
 

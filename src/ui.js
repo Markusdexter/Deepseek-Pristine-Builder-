@@ -1035,6 +1035,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 
 import "./dsp/dsp-ui.js"; // v1.3 DSP: mastering DSP panel + insert editors
 import "./dsp/spectral-ducking-ui.js"; // v1.6 M2: STFT spectral ducking (#91) live controls
+import "./pdc-ui.js"; // v1.6 M3: Automatic PDC (#89) & BP-2 phase alignment UI
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {

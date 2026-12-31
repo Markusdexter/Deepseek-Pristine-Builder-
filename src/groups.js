@@ -12,6 +12,7 @@
  */
 
 import { ParametricEQ, StereoImager, dbToGain, gainToDb } from "./effects.js";
+import { computeSessionPdcPlan } from "./pdc.js"; // v1.6 M3: Automatic PDC (#89)
 import { Track } from "./audio-engine.js"; // circular, but only used at call time
 import {
   MIXER_PALETTE,
@@ -960,7 +961,16 @@ export function buildOfflineTrackMixer(engine, offline, tr, dest, offRev, offDly
   const vca = offline.createGain();
   vca.gain.value = dbToGain(vcaOffsetDb(tr.vcaIds, engine.vcas));
   fader.connect(vca);
-  vca.connect(dest);
+  const pdcPlan = engine.pdcEnabled !== false ? computeSessionPdcPlan(engine) : null;
+  const pdcSec = pdcPlan && pdcPlan.tracks.has(tr.id) ? pdcPlan.tracks.get(tr.id).compensationSec : 0;
+  if (pdcSec > 0 && typeof offline.createDelay === "function") {
+    const pdcNode = offline.createDelay(Math.max(1.0, pdcSec + 0.05));
+    pdcNode.delayTime.value = pdcSec;
+    vca.connect(pdcNode);
+    pdcNode.connect(dest);
+  } else {
+    vca.connect(dest);
+  }
 
   if (opts.includeSends !== false) {
     if (offRev && tr.sendReverbLevel > 0) {
