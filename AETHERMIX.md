@@ -7,6 +7,8 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
+The current tree is the integrated **v1.3** release.
+
 ## Run
 
 ES modules and AudioWorklets must be served over HTTP. Opening `index.html`
@@ -25,10 +27,10 @@ From the repository root:
 
 ```bash
 cd aethermix-pro
-node --test tests/*.test.mjs
+node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The DOM-free DSP unit tests currently report 57/57 passing.
+The unit and Pristine tests currently report **166 pass, 0 fail, 4 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -36,22 +38,36 @@ Headless-Chrome checks (needs Google Chrome and a local server):
 cd aethermix-pro
 python3 -m http.server 8765
 # in another shell:
-node tools/browser-check.mjs
+node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` defaults to `http://localhost:8765/` when no URL is
-given. See `aethermix-pro/README.md` for the full argument list.
+`tools/browser-check.mjs` currently reports **77/77** checks. It defaults to
+`http://localhost:8765/` when no URL is given. See `aethermix-pro/README.md`
+for the full argument list.
 
-## Build documents and staged integration
+## v1.3 features
+
+- Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
+  track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
+- Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor,
+  stereo imager, true-peak limiter, and mastering DSP (clipper, de-esser,
+  transient shaper, exciter, tape/tube, mid/side, glue compressor)
+- Automation lanes with Off/Read/Write/Touch/Latch and sample-accurate playback
+- BS.1770 / true-peak / LRA metering, loudness graph, and vectorscope
+- Analysis Lab: spectrogram, whole-file report, tempo/onsets, masking,
+  smart assistant, and multi-reference matching
+- Offline WAV, Opus, and stems export, including a Web Worker path and resampler
+- Presets, undo/redo, IndexedDB sessions, PWA manifest/service worker, and CPU monitor
+
+Pristine conformance documents:
+
+- [`aethermix-pro/docs/PRISTINE_SPEC.md`](aethermix-pro/docs/PRISTINE_SPEC.md)
+- [`aethermix-pro/docs/PRISTINE_AUDIT.md`](aethermix-pro/docs/PRISTINE_AUDIT.md)
+
+## Build documents
 
 The AetherMix Pro build follows this repository's documents, including
 [`LOCKED IN LAW RULES.md`](LOCKED%20IN%20LAW%20RULES.md),
 [`golden-curves.json`](golden-curves.json),
 [`100_x5f_Algorithms_x5f_Maths_x5f_and_x5f_Implementation_x5f_Order.md`](100_x5f_Algorithms_x5f_Maths_x5f_and_x5f_Implementation_x5f_Order.md),
 and the related root docs.
-
-Integration is staged. This branch lands the existing suite (mixer, master
-chain, BS.1770 / true-peak metering, reference matching, offline WAV export,
-presets, undo/redo, assistant, and automation lanes). Later stages — interactive
-and dynamic EQ, mixer subgroups/VCA, mastering DSP, analysis, PWA, and Pristine
-spec conformance — will be pushed to the same `aethermix-pro` branch.
