@@ -65,6 +65,7 @@ class DynamicEqProcessor extends AudioWorkletProcessor {
   }
 
   process(inputs, outputs, parameters) {
+    if (!this.alive) return false;
     const output = outputs[0];
     if (!output || output.length === 0) return true;
     const input = inputs[0] || [];
