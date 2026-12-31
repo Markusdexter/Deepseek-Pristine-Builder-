@@ -181,3 +181,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.4 Milestone 5 — Closed-Loop Mastering Assistant (CL-1/CL-2/CL-3) (2026-12-31)
 - Added `src/analysis/closed-loop-master.js`, `src/analysis/closed-loop-ui.js`, and `tests/closed-loop-master.test.mjs`; mounted **Closed-Loop Master** tab inside Analysis Lab.
 - Unit tests: **192 PASS / 0 FAIL / 0 SKIP**.
+
+### v1.4 Milestone 6 — Core Algorithms Pack (#17, #18, #20, #23, #40, #95, #96) (2026-12-31)
+- Added `src/dsp/algorithms-v14.js` and `tests/algorithms-v14.test.mjs`.
+- Unit tests: **198 PASS / 0 FAIL / 0 SKIP**.

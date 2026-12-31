@@ -114,17 +114,17 @@ Status Legend:
 | 14 | RBJ Peaking EQ | **DONE** | `src/eq-dsp.js`, `src/dsp/kernels.js` |
 | 15 | RBJ Allpass filter | **DONE** | `src/dsp/kernels.js` (`Biquad.allpass`), `src/eq-dsp.js` |
 | 16 | Clamp `fc <= 0.49 * sr` | **DONE** | `src/analysis.js`, `src/eq-dsp.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
-| 17 | Q → octave bandwidth conversion `2·asinh(1/(2Q))/ln(2)` | **PENDING** | Add helper + UI/API reporting |
-| 18 | State-Variable Filter (TPT/ZDF SVF) for modulation-safe filtering | **PENDING** | Needed for zipper-free modulated filters & FDN damping |
+| 17 | Q → octave bandwidth conversion `2·asinh(1/(2Q))/ln(2)` | **DONE** | `src/dsp/algorithms-v14.js` (`qToBandwidthOctaves`, `bandwidthOctavesToQ`), `tests/algorithms-v14.test.mjs` |
+| 18 | State-Variable Filter (TPT/ZDF SVF) for modulation-safe filtering | **DONE** | `src/dsp/algorithms-v14.js` (`TptSvf`), `tests/algorithms-v14.test.mjs` |
 | 19 | LR4 crossover (2 cascaded Butterworth, flat sum) | **DONE** | `src/dsp/kernels.js` (`LR4Crossover`), `tests/lr4-crossover.test.mjs` |
-| 20 | Linear-phase FIR filter (windowed-sinc / Kaiser) for mastering/EQ | **PENDING** | Needed for linear-phase mastering EQ & crossover option |
+| 20 | Linear-phase FIR filter (windowed-sinc / Kaiser) for mastering/EQ | **DONE** | `src/dsp/algorithms-v14.js` (`designLinearPhaseFir`, `LinearPhaseFir`), `tests/algorithms-v14.test.mjs` |
 
 ### 21–30 · Dynamics
 | # | Algorithm | Status | Evidence / Notes |
 |---:|---|---|---|
 | 21 | Peak detector | **DONE** | `src/dsp/kernels.js` (`EnvelopeFollower`) |
 | 22 | RMS detector | **DONE** | `src/dsp/kernels.js` (`EnvelopeFollower`) |
-| 23 | Peak + RMS hybrid combo detector | **PENDING** | Explicit combo detector for transparent mastering dynamics |
+| 23 | Peak + RMS hybrid combo detector | **DONE** | `src/dsp/algorithms-v14.js` (`PeakRmsComboDetector`), `tests/algorithms-v14.test.mjs` |
 | 24 | τ ↔ coefficient `exp(-1/(τ·sr))` | **DONE** | `src/pristine-dsp.js` (`tauToCoeff`), `src/dsp/kernels.js` |
 | 25 | Gain computer with hard & soft knee | **DONE** | `src/dsp/processors.js` (`GlueCompressorKernel`), `src/dynamic-eq.js` |
 | 26 | Asymmetric attack/release ballistics | **DONE** | `src/dsp/kernels.js`, `src/dsp/processors.js` |
@@ -145,7 +145,7 @@ Status Legend:
 | 37 | Anti-alias pre-filter + anti-image post-filter around nonlinearity | **DONE** | `src/dsp/kernels.js` (`Oversampler`), `src/pristine-dsp.js` |
 | 38 | Drive compensation (unity small-signal gain `1/g`) | **DONE** | `src/dsp/processors.js` (`TapeKernel`, `ClipperKernel`), `src/pristine-dsp.js` |
 | 39 | Even/odd harmonic balance (asymmetric tube vs symmetric tape) | **DONE** | `src/dsp/kernels.js` (`tubeCurve`, `tapeCurve`), `src/effects.js` |
-| 40 | Optional −90 dBFS pink thermal noise floor after saturation | **PENDING** | Add seeded Paul Kellet pink-noise option |
+| 40 | Optional −90 dBFS pink thermal noise floor after saturation | **DONE** | `src/dsp/algorithms-v14.js` (`addThermalNoiseFloor`), `tests/algorithms-v14.test.mjs` |
 
 ### 41–50 · Time-Based (Delay, Chorus, Reverb)
 | # | Algorithm | Status | Evidence / Notes |
@@ -224,8 +224,8 @@ Status Legend:
 | 92 | Transient shaper (fast vs slow envelope, separate attack/sustain) | **DONE** | `src/dsp/processors.js` (`TransientShaperKernel`), `tests/dsp-kernels.test.mjs` |
 | 93 | Upward expansion (soft-knee noise gate below threshold) | **PENDING** | Add upward expander kernel/mode |
 | 94 | Multiband upward compression | **DONE** | `src/dsp/multiband-sidechain.js` (`mode: "upward"`), `tests/multiband-sidechain.test.mjs` |
-| 95 | Pink-noise mixing reference (Paul Kellet generator + LUFS/peak gate) | **PENDING** | Add Kellet pink-noise generator + calibration utility (#40/#95) |
-| 96 | Tilt EQ (1 kHz pivot shelf pair, one-knob tonal balance) | **PENDING** | Add Tilt EQ kernel + master/UI control |
+| 95 | Pink-noise mixing reference (Paul Kellet generator + LUFS/peak gate) | **DONE** | `src/dsp/algorithms-v14.js` (`PinkNoiseGenerator`, `checkPinkNoiseCalibrationGate`), `tests/algorithms-v14.test.mjs` |
+| 96 | Tilt EQ (1 kHz pivot shelf pair, one-knob tonal balance) | **DONE** | `src/dsp/algorithms-v14.js` (`TiltEqKernel`), `tests/algorithms-v14.test.mjs` |
 | 97 | Dynamic resonance suppression (STFT narrow-peak auto-notch) | **PENDING** | Builds on Rule 1.4 + STFT (#62) |
 | 98 | Synthesized IRs from offline FDN → convolution | **DONE** | `src/dsp/fdn-reverb.js` (`synthesizeFdnImpulseResponse`), `tests/fdn-reverb.test.mjs` |
 | 99 | Neural amp / compressor model insert | **N/A** | Spec explicitly requires deterministic chain first; neural inference models exceed zero-dependency pure-JS scope |
@@ -253,9 +253,9 @@ Status Legend:
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 74 | 3 | 20 | 3 | 100 |
+| Part 2 — 1–100 Algorithms in Build Order | 81 | 3 | 13 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 4 | 0 | 2 | 2 | 8 |
-| **Total Roadmap Items** | **113** | **3** | **22** | **5** | **143** |
+| **Total Roadmap Items** | **120** | **3** | **15** | **5** | **143** |
 
 ---
 
