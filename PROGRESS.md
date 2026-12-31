@@ -161,3 +161,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 - **Pristine Conformance**: 13 PASS, 18 FIXED (6 newly un-skipped during integration: Rules 1.2, 2.4, 3.2, 3.4, 3.5, 5.5), 4 PENDING (Rules 1.4, 4.3, 5.3, 6.3), 1 N/A.
 - **Verification**: 166 pass / 0 fail / 4 skip (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`); 77/77 headless Chrome browser checks, 0 console errors.
 - **Codebase size**: 18,304 lines (`src/*.js`, `src/worklets/*.js`, `src/*.css`, `index.html`); 24,723 lines including `src/dsp/*`, `src/analysis/*`, and `sw.js`.
+
+### v1.4 Milestone 1 — Rule 1.4 Long-Term Room Resonance Detector (2026-12-31)
+- Added `src/analysis/resonance-detector.js` and `tests/resonance-detector.test.mjs`; un-skipped Rule 1.4 oracle in `tests/pristine/tier1-2-corrective-tonal.test.mjs`.
+- Unit tests: **171 PASS / 0 FAIL / 3 SKIP**.

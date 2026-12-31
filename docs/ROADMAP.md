@@ -34,7 +34,7 @@ Status Legend:
 | **1.1** | HPF sources without sub (20–30 Hz kick/bass, 60–100 Hz vocals); ≥ 6 dB 5–20 Hz cut | **DONE** | `src/effects.js`, `src/eq-dsp.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
 | **1.2** | Fix polarity and phase before EQ (per-track polarity invert) | **DONE** | `src/groups.js`, `src/mixer.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
 | **1.3** | Narrow cuts before broad boosts (`Q_cut > Q_boost`, bounded boosts) | **DONE** | `src/assistant.js`, `src/analysis/smart-assistant.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
-| **1.4** | Long-term 10–30 s room resonance detector (frequency + Q vs synthetic sine) | **PENDING** | Skipped oracle in `tests/pristine/tier1-2-corrective-tonal.test.mjs:83` — **Stage B #1** |
+| **1.4** | Long-term 10–30 s room resonance detector (frequency + Q vs synthetic sine) | **DONE** | `src/analysis/resonance-detector.js`, `tests/resonance-detector.test.mjs`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
 
 ### Tier 2 — Tonal (EQ)
 | ID | Rule | Status | Evidence / Notes |
@@ -252,10 +252,10 @@ Status Legend:
 
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
-| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 31 | 0 | 4 | 0 | 35 |
+| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 32 | 0 | 3 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 67 | 5 | 25 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 1 | 0 | 5 | 2 | 8 |
-| **Total Roadmap Items** | **99** | **5** | **34** | **5** | **143** |
+| **Total Roadmap Items** | **100** | **5** | **33** | **5** | **143** |
 
 ---
 

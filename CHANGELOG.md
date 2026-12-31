@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.0] - 2026-12-31 (Doc-Driven Roadmap Build Loop)
+### Added
+- **Master Roadmap (`docs/ROADMAP.md`)**: Ordered 143-item tracking matrix across `LOCKED IN LAW RULES.md`, 1–100 Algorithms, Golden Curves, and closed-loop mastering assistant specs.
+- **Pristine Rule 1.4 — Long-Term Room Resonance Detector (`src/analysis/resonance-detector.js`)**: Welch 10–30 s averaged PSD, ±1/3-octave local median baseline, parabolic sub-bin peak frequency & −3 dB Q estimation, temporal persistence gating, and Rule 1.3 narrow-cut EQ proposals. Un-skipped Rule 1.4 oracle + 4 new unit tests (`tests/resonance-detector.test.mjs`).
+
 ## v1.3.0 — Integrated Release (2026-12-31)
 
 ### Integrated Stages
