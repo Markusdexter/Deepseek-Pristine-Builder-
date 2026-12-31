@@ -185,3 +185,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.4 Milestone 6 — Core Algorithms Pack (#17, #18, #20, #23, #40, #95, #96) (2026-12-31)
 - Added `src/dsp/algorithms-v14.js` and `tests/algorithms-v14.test.mjs`.
 - Unit tests: **198 PASS / 0 FAIL / 0 SKIP**.
+
+### v1.4 Milestone 7 — STFT/ISTFT, Dynamic Resonance, Upward Expander & BWF/iXML (#62, #79, #93, #97) (2026-12-31)
+- Added `src/dsp/spectral-delivery-v14.js` and `tests/spectral-delivery-v14.test.mjs`.
+- Unit tests: **202 PASS / 0 FAIL / 0 SKIP**.

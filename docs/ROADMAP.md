@@ -179,7 +179,7 @@ Status Legend:
 | # | Algorithm | Status | Evidence / Notes |
 |---:|---|---|---|
 | 61 | FFT with Hann window, 50% overlap (display) | **DONE** | `src/analysis/dsp-core.js`, `src/analysis/spectrogram.js` |
-| 62 | STFT + overlap-add ISTFT (2048–4096 frame, Hann, <-120 dB COLA error) | **PENDING** | Needed for spectral repair, dynamic resonance suppression (#97) & spectral ducking (#91) |
+| 62 | STFT + overlap-add ISTFT (2048–4096 frame, Hann, <-120 dB COLA error) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`stftForward`, `stftInverse`), `tests/spectral-delivery-v14.test.mjs` |
 | 63 | Phase vocoder / Griffin-Lim time-stretch | **PENDING** | Optional experimental phase-vocoder utility |
 | 64 | 4× oversampled true-peak meter (Kaiser β 8) | **DONE** | `src/metering.js` (`computeTruePeak4x`), `tests/lufs-truepeak.test.mjs` |
 | 65 | BS.1770-4 integrated LUFS (400 ms, 75% overlap, −70/−10 LU gates) | **DONE** | `src/metering.js` (`computeLufs`), `tests/lufs-truepeak.test.mjs` |
@@ -200,7 +200,7 @@ Status Legend:
 | 76 | Noise-shaped dither (15–20 kHz, ≥ 44.1 kHz only) | **DONE** | `src/exporter.js`, `tests/pristine/tier7-delivery-golden.test.mjs` |
 | 77 | 24-bit / 32-bit float / dithered 16-bit WAV export | **DONE** | `src/exporter.js`, `tests/wav.test.mjs` |
 | 78 | High-quality Kaiser polyphase FIR resampling (≥ 64 taps/phase) | **DONE** | `src/resample.js`, `tests/platform-export.test.mjs` |
-| 79 | BWF / iXML metadata chunk with LUFS & True Peak in exported WAV | **PENDING** | Add `bext` (BWF) + `iXML` chunk writer in `src/exporter.js` |
+| 79 | BWF / iXML metadata chunk with LUFS & True Peak in exported WAV | **DONE** | `src/dsp/spectral-delivery-v14.js` (`appendBwfAndIxmlChunks`, `readWavLoudnessMetadata`), `tests/spectral-delivery-v14.test.mjs` |
 | 80 | Level-invariant A/B loudness matching (LUFS-matched comparison) | **DONE** | `src/reference.js`, `src/analysis/reference-plus.js`, `tests/analysis-assistant-reference.test.mjs` |
 
 ### 81–90 · Performance and Architecture
@@ -222,11 +222,11 @@ Status Legend:
 |---:|---|---|---|
 | 91 | Spectral ducking (STFT per-bin sidechain dynamic EQ) | **PENDING** | Builds on STFT/ISTFT (#62) |
 | 92 | Transient shaper (fast vs slow envelope, separate attack/sustain) | **DONE** | `src/dsp/processors.js` (`TransientShaperKernel`), `tests/dsp-kernels.test.mjs` |
-| 93 | Upward expansion (soft-knee noise gate below threshold) | **PENDING** | Add upward expander kernel/mode |
+| 93 | Upward expansion (soft-knee noise gate below threshold) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`UpwardExpanderKernel`), `tests/spectral-delivery-v14.test.mjs` |
 | 94 | Multiband upward compression | **DONE** | `src/dsp/multiband-sidechain.js` (`mode: "upward"`), `tests/multiband-sidechain.test.mjs` |
 | 95 | Pink-noise mixing reference (Paul Kellet generator + LUFS/peak gate) | **DONE** | `src/dsp/algorithms-v14.js` (`PinkNoiseGenerator`, `checkPinkNoiseCalibrationGate`), `tests/algorithms-v14.test.mjs` |
 | 96 | Tilt EQ (1 kHz pivot shelf pair, one-knob tonal balance) | **DONE** | `src/dsp/algorithms-v14.js` (`TiltEqKernel`), `tests/algorithms-v14.test.mjs` |
-| 97 | Dynamic resonance suppression (STFT narrow-peak auto-notch) | **PENDING** | Builds on Rule 1.4 + STFT (#62) |
+| 97 | Dynamic resonance suppression (STFT narrow-peak auto-notch) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`suppressDynamicResonances`), `tests/spectral-delivery-v14.test.mjs` |
 | 98 | Synthesized IRs from offline FDN → convolution | **DONE** | `src/dsp/fdn-reverb.js` (`synthesizeFdnImpulseResponse`), `tests/fdn-reverb.test.mjs` |
 | 99 | Neural amp / compressor model insert | **N/A** | Spec explicitly requires deterministic chain first; neural inference models exceed zero-dependency pure-JS scope |
 | 100 | Null-test everything (sample-identical bypass + zero-CPU off) | **PARTIAL** | Bypass null-tests exist for v1.3 DSP kernels (`tests/dsp-kernels.test.mjs`); expand to all new v1.4 kernels |
@@ -253,9 +253,9 @@ Status Legend:
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 81 | 3 | 13 | 3 | 100 |
+| Part 2 — 1–100 Algorithms in Build Order | 85 | 3 | 9 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 4 | 0 | 2 | 2 | 8 |
-| **Total Roadmap Items** | **120** | **3** | **15** | **5** | **143** |
+| **Total Roadmap Items** | **124** | **3** | **11** | **5** | **143** |
 
 ---
 
