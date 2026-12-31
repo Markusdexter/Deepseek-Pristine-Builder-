@@ -619,6 +619,24 @@ try {
   const arc = JSON.parse(autoRecord);
   check("latch mode records pan moves while playing", arc.pts >= 3 && arc.first < -0.8 && arc.last > 0.8 && arc.visible, autoRecord);
 
+  // v1.4 Closed-Loop Mastering Assistant tab check
+  const clCheck = await evaluate("(async () => {" +
+    "const tab = document.querySelector('[data-an-tab=closedloop]');" +
+    "if (!tab) return JSON.stringify({ ok: false, reason: 'no tab' });" +
+    "tab.click();" +
+    "const runBtn = document.getElementById('btnClRun');" +
+    "const applyBtn = document.getElementById('btnClApply');" +
+    "if (!runBtn || !applyBtn) return JSON.stringify({ ok: false, reason: 'missing controls' });" +
+    "runBtn.click();" +
+    "for (let i = 0; i < 60 && applyBtn.disabled; i++) await new Promise(r => setTimeout(r, 100));" +
+    "const cards = document.querySelectorAll('#clMetricsGrid .cl-metric-card').length;" +
+    "const status = (document.getElementById('clStatusText') || {}).textContent || '';" +
+    "if (!applyBtn.disabled) applyBtn.click();" +
+    "return JSON.stringify({ ok: !applyBtn.disabled && cards >= 5, cards, status });" +
+    "})()");
+  const clRes = JSON.parse(clCheck);
+  check("v1.4 Closed-Loop Master tab renders, runs offline passes & applies chain", clRes.ok, clCheck);
+
   if (shot) {
     await evaluate("(() => { const p = window.AetherMixAutomation; const e = window.AetherMix.engine; e.generateDemoSession(); p.store.fromJSON(null);" +
       "const cols = [[0, 0], [2, -9], [4, -3], [6, -18], [8, 0]];" +

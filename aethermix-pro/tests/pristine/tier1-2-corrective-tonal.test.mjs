@@ -1,3 +1,4 @@
+import { detectLongTermResonances } from "../../src/analysis/resonance-detector.js";
 /**
  * Pristine Spec Oracles — Tier 1 (Corrective) & Tier 2 (Tonal/EQ)
  * Reference: docs/PRISTINE_SPEC.md §1 (Tiers 1–2)
@@ -80,8 +81,28 @@ test("Rule 1.3: Assistant EQ suggestions bound boosts and apply corrective cuts 
   assert.ok(Object.keys(GENRE_TARGETS).length >= 8);
 });
 
-test("Rule 1.4: Long-term 10-30 s room resonance detector", { skip: "PENDING (v13-analysis): dedicated long-term resonance peak/Q detector is being implemented on v13-analysis" }, () => {
-  assert.fail("PENDING v13-analysis");
+test("Rule 1.4: Long-term 10-30 s room resonance detector finds room mode frequency and Q", () => {
+  const sr = 48000;
+  const durSec = 12; // within 10-30 s long-term averaging window
+  const n = sr * durSec;
+  const buf = new Float32Array(n);
+  // Deterministic LCG broadband noise + persistent 180 Hz room mode sine
+  let seed = 0x1337c0de;
+  const rand = () => { seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; return (seed / 0xffffffff) * 2 - 1; };
+  const targetHz = 180;
+  for (let i = 0; i < n; i++) {
+    const noise = 0.08 * rand();
+    const mode = 0.12 * Math.sin((2 * Math.PI * targetHz * i) / sr);
+    buf[i] = noise + mode;
+  }
+  const res = detectLongTermResonances(buf, { sampleRate: sr, fftSize: 8192, minProminenceDb: 6 });
+  assert.ok(res.durationSec >= 10 && res.durationSec <= 30, `expected 10-30 s window, got ${res.durationSec} s`);
+  assert.ok(res.resonances.length >= 1, "expected at least one detected room resonance");
+  const top = res.resonances[0];
+  assert.ok(Math.abs(top.freqHz - targetHz) <= 2.0, `expected mode near ${targetHz} Hz, got ${top.freqHz.toFixed(2)} Hz`);
+  assert.ok(Number.isFinite(top.q) && top.q >= 8, `expected high-Q resonance (>= 8), got Q=${top.q.toFixed(2)}`);
+  assert.ok(top.prominenceDb >= 10, `expected prominence >= 10 dB, got ${top.prominenceDb.toFixed(2)} dB`);
+  assert.ok(top.persistence >= 0.8, `expected high temporal persistence, got ${top.persistence.toFixed(2)}`);
 });
 
 test("Rule 2.1: Corrective EQ before compressor changes GR vs post-comp EQ", () => {

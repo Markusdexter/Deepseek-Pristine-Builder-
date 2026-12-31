@@ -161,3 +161,31 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 - **Pristine Conformance**: 13 PASS, 18 FIXED (6 newly un-skipped during integration: Rules 1.2, 2.4, 3.2, 3.4, 3.5, 5.5), 4 PENDING (Rules 1.4, 4.3, 5.3, 6.3), 1 N/A.
 - **Verification**: 166 pass / 0 fail / 4 skip (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`); 77/77 headless Chrome browser checks, 0 console errors.
 - **Codebase size**: 18,304 lines (`src/*.js`, `src/worklets/*.js`, `src/*.css`, `index.html`); 24,723 lines including `src/dsp/*`, `src/analysis/*`, and `sw.js`.
+
+### v1.4 Milestone 1 — Rule 1.4 Long-Term Room Resonance Detector (2026-12-31)
+- Added `src/analysis/resonance-detector.js` and `tests/resonance-detector.test.mjs`; un-skipped Rule 1.4 oracle in `tests/pristine/tier1-2-corrective-tonal.test.mjs`.
+- Unit tests: **171 PASS / 0 FAIL / 3 SKIP**.
+
+### v1.4 Milestone 2 — Rule 4.3 / Algo #6 & #35 ADAA2 Saturator & Crossover Sweep (2026-12-31)
+- Added `tanhF1`, `tanhF2`, `adaa2Tanh`, `Adaa2Saturator`, and `measureSaturationCrossoverSweep` in `src/pristine-dsp.js` + `tests/adaa2-saturation.test.mjs`; un-skipped Rule 4.3 oracle.
+- Unit tests: **177 PASS / 0 FAIL / 2 SKIP**.
+
+### v1.4 Milestone 3 — Rule 5.3 / Algo #47, #48 & #98 FDN Algorithmic Reverb (2026-12-31)
+- Added `src/dsp/fdn-reverb.js` and `tests/fdn-reverb.test.mjs`; un-skipped Rule 5.3 oracle in `tests/pristine/tier5-6-spatial-mastering.test.mjs`.
+- Unit tests: **182 PASS / 0 FAIL / 1 SKIP**.
+
+### v1.4 Milestone 4 — Rule 6.3 / Algo #73 & #94 Multiband Selectable Sidechain (2026-12-31)
+- Added `src/dsp/multiband-sidechain.js` and `tests/multiband-sidechain.test.mjs`; un-skipped final Pristine oracle (Rule 6.3).
+- Unit tests: **186 PASS / 0 FAIL / 0 SKIP** (all 4 previously skipped Pristine oracles now GREEN!).
+
+### v1.4 Milestone 5 — Closed-Loop Mastering Assistant (CL-1/CL-2/CL-3) (2026-12-31)
+- Added `src/analysis/closed-loop-master.js`, `src/analysis/closed-loop-ui.js`, and `tests/closed-loop-master.test.mjs`; mounted **Closed-Loop Master** tab inside Analysis Lab.
+- Unit tests: **192 PASS / 0 FAIL / 0 SKIP**.
+
+### v1.4 Milestone 6 — Core Algorithms Pack (#17, #18, #20, #23, #40, #95, #96) (2026-12-31)
+- Added `src/dsp/algorithms-v14.js` and `tests/algorithms-v14.test.mjs`.
+- Unit tests: **198 PASS / 0 FAIL / 0 SKIP**.
+
+### v1.4 Milestone 7 — STFT/ISTFT, Dynamic Resonance, Upward Expander & BWF/iXML (#62, #79, #93, #97) (2026-12-31)
+- Added `src/dsp/spectral-delivery-v14.js` and `tests/spectral-delivery-v14.test.mjs`.
+- Unit tests: **202 PASS / 0 FAIL / 0 SKIP**.

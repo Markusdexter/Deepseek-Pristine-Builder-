@@ -45,3 +45,76 @@
 .an-ref-chip { font-size: 11px; border: 1px solid var(--border, #222b3d); border-radius: 10px; padding: 2px 8px; display: flex; gap: 6px; align-items: center; }
 .an-ref-chip button { padding: 0 4px; font-size: 11px; }
 .an-badge { font-size: 11px; color: #8a97b1; font-family: ui-monospace, monospace; }
+
+/* v1.4 Closed-Loop Mastering Assistant (dark studio theme) */
+.cl-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.cl-metric-card {
+  background: rgba(14, 19, 30, 0.85);
+  border: 1px solid rgba(110, 150, 210, 0.2);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.cl-metric-label {
+  font-size: 11px;
+  color: #8ea3c4;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.cl-metric-vals {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.cl-before { color: #7e8da6; }
+.cl-arrow { color: #4f6a94; }
+.cl-after { color: #67e8f9; font-weight: 600; }
+.cl-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.cl-badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.4); }
+.cl-badge-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); }
+.cl-cassette-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cl-step-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(12, 16, 26, 0.8);
+  border: 1px solid rgba(110, 150, 210, 0.16);
+  font-size: 12px;
+}
+.cl-step-num { color: #64748b; font-family: monospace; min-width: 24px; }
+.cl-spec-pill {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  min-width: 68px;
+  text-align: center;
+}
+.cl-spec-eq { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+.cl-spec-dynamics { background: rgba(249, 115, 22, 0.18); color: #fb923c; }
+.cl-spec-stereo { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+.cl-spec-loudness { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+.cl-step-reason { flex: 1; color: #dbe7f7; }
+.cl-step-err { color: #94a3b8; font-family: monospace; font-size: 11px; }

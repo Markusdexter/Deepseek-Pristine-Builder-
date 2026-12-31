@@ -1,0 +1,270 @@
+# AetherMix Pro — Master Doc-Driven Build Roadmap
+
+**Generated**: 2026-12-31  
+**Baseline Commit**: `ac3ea37` (v1.3 integrated master: 166 pass / 0 fail / 4 skip unit tests; 77/77 browser checks, 0 console errors; 18,304 core app lines / 24,599 total `src/`+`index.html` lines)  
+**Guiding Sources** (`/workspace/aethermix-refs/repo` @ `7493739`):
+- `LOCKED IN LAW RULES.md` (Tiers 0–7 + 1–100 Algorithms in Build Order)
+- `100_x5f_Algorithms_x5f_Maths_x5f_and_x5f_Implementation_x5f_Order.md`
+- `golden-curves.json`
+- `text 7.txt` & `text 8.txt` (`headroom` closed-loop mastering assistant, `oXygen` level-invariant reference assistant, `master_me`, `audio-forge`)
+- `universal_ai_daw_deepmind_audio_research_blueprint.md`
+- `ELITE_v2.md`, `State.md.md`, `FLOW_BROWSER_BUILD_128_TASK_ENVELOPE_V16.md`, `Lifehacks Deep Laws Rules.md`
+
+Status Legend:
+- **DONE** — Implemented and verified by automated unit/browser tests (file + test cited)
+- **PARTIAL** — Core exists or partially wired; missing required oracle, mode, or full integration
+- **PENDING** — Not yet implemented; queued in build order
+- **N/A** — Not applicable to a pure-JS browser Web Audio suite (reason cited)
+
+---
+
+## Part 1 — LOCKED IN LAW RULES (Tiers 0–7 + Numerical Hygiene)
+
+### Tier 0 — Signal Integrity
+| ID | Rule | Status | Evidence / Notes |
+|---|---|---|---|
+| **0.1** | Internal format 32-bit float; nominal −18 dBFS; bus peak ≤ −6 dBFS; +12 dBFS recovery | **DONE** | `src/exporter.js`, `tests/pristine/tier0-signal-integrity.test.mjs` |
+| **0.2** | DC blocker before nonlinear stages; pole radius `R` (never `DCBlocker(sr)`) | **DONE** | `src/pristine-dsp.js` (`DCBlocker`), `src/effects.js` (`Saturator`), `tests/pristine/tier0-signal-integrity.test.mjs` |
+| **0.3** | No clipping before intentional clipper; 4× oversampled clipping reduces aliasing | **DONE** | `src/pristine-dsp.js` (`oversample4xSaturate`), `src/dsp/kernels.js` (`Oversampler`), `tests/pristine/tier0-signal-integrity.test.mjs` |
+| **0.4** | Mono-sum check on every bus (energy loss `20 log10 cos(φ/2)`, phase warning) | **DONE** | `src/pristine-dsp.js` (`monoSumCheck`), `src/analysis.js`, `tests/pristine/tier0-signal-integrity.test.mjs` |
+
+### Tier 1 — Corrective
+| ID | Rule | Status | Evidence / Notes |
+|---|---|---|---|
+| **1.1** | HPF sources without sub (20–30 Hz kick/bass, 60–100 Hz vocals); ≥ 6 dB 5–20 Hz cut | **DONE** | `src/effects.js`, `src/eq-dsp.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+| **1.2** | Fix polarity and phase before EQ (per-track polarity invert) | **DONE** | `src/groups.js`, `src/mixer.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+| **1.3** | Narrow cuts before broad boosts (`Q_cut > Q_boost`, bounded boosts) | **DONE** | `src/assistant.js`, `src/analysis/smart-assistant.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+| **1.4** | Long-term 10–30 s room resonance detector (frequency + Q vs synthetic sine) | **DONE** | `src/analysis/resonance-detector.js`, `tests/resonance-detector.test.mjs`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+
+### Tier 2 — Tonal (EQ)
+| ID | Rule | Status | Evidence / Notes |
+|---|---|---|---|
+| **2.1** | Corrective EQ before compressor; tone-shaping EQ after only if intentional | **DONE** | `src/audio-engine.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+| **2.2** | RBJ biquads for musical EQ; LR4 for crossovers (±0.1 dB flat sum) | **DONE** | `src/eq-dsp.js`, `src/dsp/kernels.js` (`LR4Crossover`), `tests/lr4-crossover.test.mjs`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+| **2.3** | Clamp `fc <= 0.49 * sr` before `w0` calculation | **DONE** | `src/analysis.js`, `src/eq-dsp.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+| **2.4** | Dynamic EQ for intermittent conflicts; static EQ for continuous | **DONE** | `src/dynamic-eq.js`, `src/worklets/dynamic-eq-processor.js`, `tests/eq-v13.test.mjs`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+
+### Tier 3 — Dynamic (Compression / Limiting)
+| ID | Rule | Status | Evidence / Notes |
+|---|---|---|---|
+| **3.1** | Attack/release are true τ (63% / 37% points) | **DONE** | `src/pristine-dsp.js` (`tauToCoeff`), `src/dsp/kernels.js`, `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
+| **3.2** | Sidechain HPF at 100–200 Hz on kick→bass / glue compressor | **DONE** | `src/dsp/processors.js` (`GlueCompressorKernel`), `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
+| **3.3** | Lookahead limiter aiming correction (no overshoot after lookahead window) | **DONE** | `src/worklets/limiter-processor.js`, `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
+| **3.4** | Parallel compression vs upward compression (peak preservation + RMS lift) | **DONE** | `src/dsp/processors.js` (`GlueCompressorKernel`), `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
+| **3.5** | Soft knee continuity before hard knee for musical material | **DONE** | `src/dsp/processors.js` (`GlueCompressorKernel`), `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
+
+### Tier 4 — Harmonic (Saturation / Nonlinearity)
+| ID | Rule | Status | Evidence / Notes |
+|---|---|---|---|
+| **4.1** | ADAA1 antiderivative anti-aliasing above 2× drive (≥ 12 dB alias reduction) | **DONE** | `src/pristine-dsp.js` (`adaa1Tanh`), `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
+| **4.2** | 4× / 8× oversampled saturation with polyphase FIR (≥ 6 dB / +3 dB improvement) | **DONE** | `src/pristine-dsp.js` (`oversample4xSaturate`), `src/dsp/kernels.js` (`Oversampler`), `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
+| **4.3** | ADAA1 vs ADAA2 vs trivial saturator amplitude crossover sweep (−60 to 0 dBFS) | **DONE** | `src/pristine-dsp.js` (`tanhF2`, `adaa2Tanh`, `Adaa2Saturator`, `measureSaturationCrossoverSweep`), `tests/adaa2-saturation.test.mjs`, `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
+
+### Tier 5 — Spatial (Delay / Reverb / Width)
+| ID | Rule | Status | Evidence / Notes |
+|---|---|---|---|
+| **5.1** | Early reflections (< 80 ms) before late reverb (> 100 ms); diffusion controlled by `g` | **DONE** | `src/fx-extra.js`, `src/ir-library.js`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+| **5.2** | Pre-delay ≥ 20 ms on reverb sends to preserve dry transient | **DONE** | `src/fx-extra.js` (`ConvolutionReverb`), `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+| **5.3** | FDN algorithmic reverb with smooth decay modulation (no zipper noise) | **DONE** | `src/dsp/fdn-reverb.js`, `tests/fdn-reverb.test.mjs`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+| **5.4** | StereoImager M/S width clamps side gain ≤ 2.0 (+6 dB max) | **DONE** | `src/effects.js` (`StereoImager`), `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+| **5.5** | Master bass-mono below 100–120 Hz (≥ 18 dB Side suppression at 60 Hz) | **DONE** | `src/dsp/processors.js` (`MidSideKernel`), `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+
+### Tier 6 — Mastering Chain & Metering
+| ID | Rule | Status | Evidence / Notes |
+|---|---|---|---|
+| **6.1** | Master chain order: EQ → Multiband/DSP → Saturation → Limiter → Meter | **DONE** | `src/audio-engine.js`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+| **6.2** | LR4 multiband crossover flat sum within ±0.1 dB (20 Hz–20 kHz) | **DONE** | `src/effects.js`, `src/dsp/kernels.js`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+| **6.3** | Multiband compressor selectable sidechain source (`WIDE` / `BAND` / `EXT`) | **DONE** | `src/dsp/multiband-sidechain.js`, `tests/multiband-sidechain.test.mjs`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+| **6.4** | 4× True Peak meter (−0.1 dBFS 997 Hz sine & intersample peak detection) | **DONE** | `src/metering.js` (`computeTruePeak4x`), `tests/lufs-truepeak.test.mjs`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+
+### Tier 7 — Delivery, Golden Curves & Numerical Hygiene
+| ID | Rule | Status | Evidence / Notes |
+|---|---|---|---|
+| **7.1** | TPDF dither last; noise shaping legal only at `sr >= 44100` | **DONE** | `src/exporter.js`, `tests/pristine/tier7-delivery-golden.test.mjs` |
+| **7.2** | True-peak ceiling −1.0 dBTP; never exceed | **DONE** | `src/exporter.js`, `src/worklets/limiter-processor.js`, `tests/pristine/tier7-delivery-golden.test.mjs` |
+| **7.3** | Integrated loudness target −14 LUFS (±1 LUFS) with BS.1770 gating | **DONE** | `src/metering.js`, `src/exporter.js`, `tests/pristine/tier7-delivery-golden.test.mjs` |
+| **7.4** | Dither after all processing, immediately before quantization | **DONE** | `src/exporter.js`, `tests/pristine/tier7-delivery-golden.test.mjs` |
+| **GC** | 24-band Bark psychoacoustic golden curves (`Modern_Electronic`, `Audiophile_Acoustic`) | **DONE** | `src/golden-curves.js`, `tests/pristine/tier7-delivery-golden.test.mjs` |
+| **N.1** | Kahan compensated summation for long accumulations | **DONE** | `src/pristine-dsp.js` (`kahanSum`), `tests/pristine/tier7-delivery-golden.test.mjs` |
+
+---
+
+## Part 2 — 1–100 Algorithms in Build Order (`LOCKED IN LAW RULES.md` Part B)
+
+### 1–10 · Signal Foundations
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 1 | 32-bit float buffer with NaN/Inf guard (±4.0 internal clamp) | **DONE** | `src/dsp/kernels.js` (`sanitize`), `src/pristine-dsp.js` |
+| 2 | Explicit sample-rate `sr` parameter (never global) | **DONE** | `src/pristine-dsp.js`, `src/dsp/kernels.js`, `src/eq-dsp.js` |
+| 3 | Biquad Transposed Direct Form II (TDF-II) state (`z1, z2`) | **DONE** | `src/dsp/kernels.js` (`Biquad`), `src/eq-dsp.js` |
+| 4 | Denormal guard (`1e-20` / flush threshold) | **DONE** | `src/dsp/kernels.js` (`flushDenormal`) |
+| 5 | Soft clipper primitives `tanh(x)` & `x/(1+|x|)` | **DONE** | `src/dsp/kernels.js` (`tubeCurve`, `tapeCurve`, `algebraicCurve`) |
+| 6 | Antiderivative functions/tables for ADAA (`F1`, `F2`) | **DONE** | `src/pristine-dsp.js` (`tanhF1`, `tanhF2`), `tests/adaa2-saturation.test.mjs` |
+| 7 | Power-of-two ring buffer / delay line with bitmask index | **DONE** | `src/dsp/kernels.js` (`IntegerDelay`, `FractionalDelay`) |
+| 8 | One-pole smoother `a = 1 - exp(-1/(τ·sr))` | **DONE** | `src/dsp/kernels.js` (`OnePoleSmoother`), `src/pristine-dsp.js` |
+| 9 | dB ↔ linear helpers (`10^(dB/20)`, `20·log10(lin)`) | **DONE** | `src/dsp/kernels.js` (`dbToGain`, `gainToDb`), `src/mixer.js` |
+| 10 | Oracle harness (node:test chain + spectral delta + null-test) | **DONE** | `tests/helpers.mjs`, `tests/pristine/*.test.mjs` |
+
+### 11–20 · Filters and EQ
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 11 | RBJ biquad core (`a0=1` normalized) | **DONE** | `src/eq-dsp.js`, `src/dsp/kernels.js` |
+| 12 | RBJ LPF | **DONE** | `src/eq-dsp.js`, `src/dsp/kernels.js` |
+| 13 | RBJ HPF | **DONE** | `src/eq-dsp.js`, `src/dsp/kernels.js` |
+| 14 | RBJ Peaking EQ | **DONE** | `src/eq-dsp.js`, `src/dsp/kernels.js` |
+| 15 | RBJ Allpass filter | **DONE** | `src/dsp/kernels.js` (`Biquad.allpass`), `src/eq-dsp.js` |
+| 16 | Clamp `fc <= 0.49 * sr` | **DONE** | `src/analysis.js`, `src/eq-dsp.js`, `tests/pristine/tier1-2-corrective-tonal.test.mjs` |
+| 17 | Q → octave bandwidth conversion `2·asinh(1/(2Q))/ln(2)` | **DONE** | `src/dsp/algorithms-v14.js` (`qToBandwidthOctaves`, `bandwidthOctavesToQ`), `tests/algorithms-v14.test.mjs` |
+| 18 | State-Variable Filter (TPT/ZDF SVF) for modulation-safe filtering | **DONE** | `src/dsp/algorithms-v14.js` (`TptSvf`), `tests/algorithms-v14.test.mjs` |
+| 19 | LR4 crossover (2 cascaded Butterworth, flat sum) | **DONE** | `src/dsp/kernels.js` (`LR4Crossover`), `tests/lr4-crossover.test.mjs` |
+| 20 | Linear-phase FIR filter (windowed-sinc / Kaiser) for mastering/EQ | **DONE** | `src/dsp/algorithms-v14.js` (`designLinearPhaseFir`, `LinearPhaseFir`), `tests/algorithms-v14.test.mjs` |
+
+### 21–30 · Dynamics
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 21 | Peak detector | **DONE** | `src/dsp/kernels.js` (`EnvelopeFollower`) |
+| 22 | RMS detector | **DONE** | `src/dsp/kernels.js` (`EnvelopeFollower`) |
+| 23 | Peak + RMS hybrid combo detector | **DONE** | `src/dsp/algorithms-v14.js` (`PeakRmsComboDetector`), `tests/algorithms-v14.test.mjs` |
+| 24 | τ ↔ coefficient `exp(-1/(τ·sr))` | **DONE** | `src/pristine-dsp.js` (`tauToCoeff`), `src/dsp/kernels.js` |
+| 25 | Gain computer with hard & soft knee | **DONE** | `src/dsp/processors.js` (`GlueCompressorKernel`), `src/dynamic-eq.js` |
+| 26 | Asymmetric attack/release ballistics | **DONE** | `src/dsp/kernels.js`, `src/dsp/processors.js` |
+| 27 | Lookahead limiter with aiming correction | **DONE** | `src/worklets/limiter-processor.js` |
+| 28 | Sidechain HPF (100–200 Hz) | **DONE** | `src/dsp/processors.js` (`GlueCompressorKernel`) |
+| 29 | Parallel compression (dry + compressed mix) | **DONE** | `src/dsp/processors.js` (`GlueCompressorKernel`) |
+| 30 | Upward compression (below-threshold quiet lift) | **DONE** | `src/dsp/processors.js` (`GlueCompressorKernel`) |
+
+### 31–40 · Saturation and Nonlinearity
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 31 | Hard clip (only at 4×+ oversampling or final ceiling) | **DONE** | `src/dsp/processors.js` (`ClipperKernel`) |
+| 32 | Soft clip `tanh(g·x)/tanh(g)` & algebraic | **DONE** | `src/dsp/kernels.js`, `src/dsp/processors.js` |
+| 33 | Wavefolder (`sin(π·x)` / triangle fold with ADAA) | **PENDING** | Add wavefolder primitive + ADAA anti-aliasing |
+| 34 | ADAA1 first-order antiderivative anti-aliasing | **DONE** | `src/pristine-dsp.js` (`adaa1Tanh`) |
+| 35 | ADAA2 second-order antiderivative anti-aliasing + crossover | **DONE** | `src/pristine-dsp.js` (`adaa2Tanh`, `Adaa2Saturator`, `measureSaturationCrossoverSweep`), `tests/adaa2-saturation.test.mjs` |
+| 36 | 4× / 8× polyphase FIR oversampling (Kaiser β 8) | **DONE** | `src/dsp/kernels.js` (`Oversampler`), `src/pristine-dsp.js` |
+| 37 | Anti-alias pre-filter + anti-image post-filter around nonlinearity | **DONE** | `src/dsp/kernels.js` (`Oversampler`), `src/pristine-dsp.js` |
+| 38 | Drive compensation (unity small-signal gain `1/g`) | **DONE** | `src/dsp/processors.js` (`TapeKernel`, `ClipperKernel`), `src/pristine-dsp.js` |
+| 39 | Even/odd harmonic balance (asymmetric tube vs symmetric tape) | **DONE** | `src/dsp/kernels.js` (`tubeCurve`, `tapeCurve`), `src/effects.js` |
+| 40 | Optional −90 dBFS pink thermal noise floor after saturation | **DONE** | `src/dsp/algorithms-v14.js` (`addThermalNoiseFloor`), `tests/algorithms-v14.test.mjs` |
+
+### 41–50 · Time-Based (Delay, Chorus, Reverb)
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 41 | Fractional delay line (linear & cubic Hermite interpolation) | **DONE** | `src/dsp/kernels.js` (`FractionalDelay`) |
+| 42 | Feedback delay with one-pole loop LPF | **DONE** | `src/fx-extra.js` (`StereoDelay`) |
+| 43 | Chorus / Flanger modulated delay | **PENDING** | Modulated fractional delay insert (chorus/flanger) |
+| 44 | Schroeder reverb (4 parallel combs + 2 series allpasses) | **PARTIAL** | Procedural IR generator uses comb/allpass; no real-time Schroeder node |
+| 45 | Moorer reverb (early reflections + damped combs) | **PARTIAL** | Procedural IR in `src/ir-library.js` models ER + damped tail |
+| 46 | Freeverb (8 combs + 4 allpasses per channel) | **N/A** | Superseded by FDN (#47) + Convolution (#49) per spec recommendation |
+| 47 | FDN algorithmic reverb (Hadamard feedback matrix, smooth decay) | **DONE** | `src/dsp/fdn-reverb.js` (`FdnReverbKernel`, `hadamard8`), `tests/fdn-reverb.test.mjs` |
+| 48 | Allpass diffusion control (`g = MAXALLPASS * Diffusion/100`) | **DONE** | `src/dsp/fdn-reverb.js` (`MAX_ALLPASS_G`, 4-stage Schroeder allpass diffusers) |
+| 49 | Partitioned convolution (Web Audio `ConvolverNode` + IR library) | **DONE** | `src/fx-extra.js` (`ConvolutionReverb`), `src/ir-library.js`, `src/ir-manager.js` |
+| 50 | Reverb pre-delay (≥ 20 ms default) | **DONE** | `src/fx-extra.js`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
+
+### 51–60 · Spatial, Phase, Mid/Side
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 51 | M/S encode/decode identity | **DONE** | `src/effects.js`, `src/dsp/processors.js` (`MidSideKernel`) |
+| 52 | Stereo width control (clamped ≤ 2.0) | **DONE** | `src/effects.js`, `src/dsp/processors.js` |
+| 53 | Bass mono (HPF Side at 100–120 Hz) | **DONE** | `src/dsp/processors.js` (`MidSideKernel`) |
+| 54 | Stereo correlation meter | **DONE** | `src/analysis.js`, `src/metering.js` |
+| 55 | Haas widening (5–30 ms channel delay with comb warning) | **PENDING** | Utility insert / spatial widening mode |
+| 56 | All-pass phase rotation (200–800 Hz) | **PENDING** | Phase rotation utility using RBJ allpass (#15) |
+| 57 | LR4 all-pass phase compensation on bypass/parallel path | **PENDING** | Match LR4 sum phase shift when blending dry/wet multiband |
+| 58 | Stereo decorrelated reverb IRs | **DONE** | `src/ir-library.js`, `src/fx-extra.js` |
+| 59 | Documented pan law (−3 dB constant power / −4.5 dB option) | **DONE** | `StereoPannerNode` equal-power (−3 dB center) in `src/audio-engine.js` |
+| 60 | Phase meter / Lissajous goniometer | **DONE** | `src/analysis/analysis-panel.js`, `src/panels.js` |
+
+### 61–70 · Analysis and Measurement (Truth Layer)
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 61 | FFT with Hann window, 50% overlap (display) | **DONE** | `src/analysis/dsp-core.js`, `src/analysis/spectrogram.js` |
+| 62 | STFT + overlap-add ISTFT (2048–4096 frame, Hann, <-120 dB COLA error) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`stftForward`, `stftInverse`), `tests/spectral-delivery-v14.test.mjs` |
+| 63 | Phase vocoder / Griffin-Lim time-stretch | **PENDING** | Optional experimental phase-vocoder utility |
+| 64 | 4× oversampled true-peak meter (Kaiser β 8) | **DONE** | `src/metering.js` (`computeTruePeak4x`), `tests/lufs-truepeak.test.mjs` |
+| 65 | BS.1770-4 integrated LUFS (400 ms, 75% overlap, −70/−10 LU gates) | **DONE** | `src/metering.js` (`computeLufs`), `tests/lufs-truepeak.test.mjs` |
+| 66 | Short-term LUFS (3 s window) & Momentary (400 ms) | **DONE** | `src/metering.js`, `src/worklets/meter-processor.js` |
+| 67 | Crest factor (`20 log10(peak/RMS)`) | **DONE** | `src/analysis.js`, `src/analysis/offline-analysis.js` |
+| 68 | PLR (Peak-to-Loudness Ratio = `truePeak - LUFS`) | **DONE** | `src/analysis/offline-analysis.js`, `src/analysis/smart-assistant.js` |
+| 69 | Spectral centroid | **DONE** | `src/analysis/offline-analysis.js`, `src/analysis.js` |
+| 70 | Per-band correlation vs frequency | **DONE** | `src/analysis/offline-analysis.js`, `src/analysis/masking.js` |
+
+### 71–80 · Mastering and Delivery
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 71 | Mastering chain order (gain → EQ → multiband → saturation → limiter → meter) | **DONE** | `src/audio-engine.js`, `src/dsp/dsp-host.js` |
+| 72 | Multiband LR4 crossover + per-band threshold/ratio | **DONE** | `src/effects.js` (`MultibandCompressor`) |
+| 73 | Multiband selectable sidechain source (`WIDE` / `BAND` / `EXT`) | **DONE** | `src/dsp/multiband-sidechain.js` (`MultibandSidechainKernel`, `SIDECHAIN_SOURCES`), `tests/multiband-sidechain.test.mjs` |
+| 74 | Limiter ceiling −1.0 dBTP + platform targets (−14 LUFS Spotify, etc.) | **DONE** | `src/worklets/limiter-processor.js`, `src/analysis/smart-assistant.js` |
+| 75 | Triangular PDF (TPDF) dither at export | **DONE** | `src/exporter.js`, `src/export-worker.js` |
+| 76 | Noise-shaped dither (15–20 kHz, ≥ 44.1 kHz only) | **DONE** | `src/exporter.js`, `tests/pristine/tier7-delivery-golden.test.mjs` |
+| 77 | 24-bit / 32-bit float / dithered 16-bit WAV export | **DONE** | `src/exporter.js`, `tests/wav.test.mjs` |
+| 78 | High-quality Kaiser polyphase FIR resampling (≥ 64 taps/phase) | **DONE** | `src/resample.js`, `tests/platform-export.test.mjs` |
+| 79 | BWF / iXML metadata chunk with LUFS & True Peak in exported WAV | **DONE** | `src/dsp/spectral-delivery-v14.js` (`appendBwfAndIxmlChunks`, `readWavLoudnessMetadata`), `tests/spectral-delivery-v14.test.mjs` |
+| 80 | Level-invariant A/B loudness matching (LUFS-matched comparison) | **DONE** | `src/reference.js`, `src/analysis/reference-plus.js`, `tests/analysis-assistant-reference.test.mjs` |
+
+### 81–90 · Performance and Architecture
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 81 | Block processing (128-sample Web Audio render quanta) | **DONE** | `src/worklets/*.js`, `src/dsp/processors.js` |
+| 82 | Native C++ / WASM SIMD 4-wide vectorization | **N/A** | Pure ES-module browser Web Audio suite (no build step/native toolchain); Web Audio native nodes use browser C++ SIMD |
+| 83 | Lock-free / zero-alloc audio callback & worker messaging | **DONE** | `src/worklets/*.js`, `src/analysis/analysis-worker.js`, `src/export-worker.js` |
+| 84 | Denormal flush in all recursive states | **DONE** | `src/dsp/kernels.js`, `src/worklets/*.js` |
+| 85 | Partitioned convolution for long IRs | **DONE** | Browser native `ConvolverNode` + `src/ir-library.js` |
+| 86 | Coefficient caching (recompute only on parameter change) | **DONE** | `src/dsp/kernels.js`, `src/eq-dsp.js` |
+| 87 | Full state serialization for preset recall & deterministic replay | **DONE** | `src/presets.js`, `src/storage.js`, `tests/history-presets.test.mjs` |
+| 88 | Deterministic PRNG (no `Math.random()` in DSP) | **DONE** | `src/export-worker.js` (`mulberry32`), `src/ir-library.js` |
+| 89 | Latency reporting & compensation metadata | **PARTIAL** | Worklets report fixed lookahead; add explicit host latency sum API |
+| 90 | Offline render parity (same DSP path as real-time) | **DONE** | `src/audio-engine.js`, `src/dsp/dsp-host.js` (`createOfflineMasterDsp`), `tests/v12-features.test.mjs` |
+
+### 91–100 · Advanced / Secret / Experimental
+| # | Algorithm | Status | Evidence / Notes |
+|---:|---|---|---|
+| 91 | Spectral ducking (STFT per-bin sidechain dynamic EQ) | **PENDING** | Builds on STFT/ISTFT (#62) |
+| 92 | Transient shaper (fast vs slow envelope, separate attack/sustain) | **DONE** | `src/dsp/processors.js` (`TransientShaperKernel`), `tests/dsp-kernels.test.mjs` |
+| 93 | Upward expansion (soft-knee noise gate below threshold) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`UpwardExpanderKernel`), `tests/spectral-delivery-v14.test.mjs` |
+| 94 | Multiband upward compression | **DONE** | `src/dsp/multiband-sidechain.js` (`mode: "upward"`), `tests/multiband-sidechain.test.mjs` |
+| 95 | Pink-noise mixing reference (Paul Kellet generator + LUFS/peak gate) | **DONE** | `src/dsp/algorithms-v14.js` (`PinkNoiseGenerator`, `checkPinkNoiseCalibrationGate`), `tests/algorithms-v14.test.mjs` |
+| 96 | Tilt EQ (1 kHz pivot shelf pair, one-knob tonal balance) | **DONE** | `src/dsp/algorithms-v14.js` (`TiltEqKernel`), `tests/algorithms-v14.test.mjs` |
+| 97 | Dynamic resonance suppression (STFT narrow-peak auto-notch) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`suppressDynamicResonances`), `tests/spectral-delivery-v14.test.mjs` |
+| 98 | Synthesized IRs from offline FDN → convolution | **DONE** | `src/dsp/fdn-reverb.js` (`synthesizeFdnImpulseResponse`), `tests/fdn-reverb.test.mjs` |
+| 99 | Neural amp / compressor model insert | **N/A** | Spec explicitly requires deterministic chain first; neural inference models exceed zero-dependency pure-JS scope |
+| 100 | Null-test everything (sample-identical bypass + zero-CPU off) | **PARTIAL** | Bypass null-tests exist for v1.3 DSP kernels (`tests/dsp-kernels.test.mjs`); expand to all new v1.4 kernels |
+
+---
+
+## Part 3 — Closed-Loop Mastering Assistant, Blueprint & Process Specs
+
+| ID | Source | Item | Status | Evidence / Notes |
+|---|---|---|---|---|
+| **CL-1** | `text 8.txt` (`headroom`), `PRISTINE_SPEC §6` | Closed-loop mastering assistant: measure multi-dimensional physics (LUFS, true peak, LRA, crest, PLR, 24-band Bark / 7-band spectral balance, stereo correlation, bass mono) | **DONE** | `src/analysis/closed-loop-master.js` (`measureMasterState`), `tests/closed-loop-master.test.mjs` |
+| **CL-2** | `text 8.txt` (`headroom`), `text 7.txt` (`oXygen`) | Bounded specialist routing (EQ, Dynamics, Stereo, Loudness): route largest error to 1 bounded edit, re-render offline from source, re-measure, stop inside tolerance | **DONE** | `src/analysis/closed-loop-master.js` (`runClosedLoopMaster`, `renderMasterChainOffline`), `tests/closed-loop-master.test.mjs` |
+| **CL-3** | `text 7.txt` (`oXygen`), `golden-curves.json` | Level-invariant reference comparison & Golden Curve target modes (`Modern_Electronic`, `Audiophile_Acoustic`, streaming presets, custom reference) | **DONE** | `src/analysis/closed-loop-master.js` (`buildTargetFromReference`, `MASTERING_TARGETS`), `src/analysis/closed-loop-ui.js` |
+| **BP-1** | `universal_ai_daw_blueprint.md` | STFT/ISTFT Hann 75% overlap identity (<-120 dBFS error) & spectral repair (de-click / de-clip) | **PENDING** | Matches Algorithm #62 + spectral repair utility |
+| **BP-2** | `universal_ai_daw_blueprint.md` | Cross-correlation & fractional delay alignment (0.1 sample accuracy) | **PENDING** | Phase/time alignment utility |
+| **BP-3** | `universal_ai_daw_blueprint.md` | Neural vocoder / VQ-VAE / Diffusion / Transformer audio synthesis | **N/A** | Requires GPU/PyTorch ML runtime; outside pure-JS browser mixing/mastering suite |
+| **EL-1** | `ELITE_v2.md`, `State.md.md` | Red-first tests, 3× Correct Gate, `ledger.jsonl` evidence log, `STATE.md` checkpointing | **DONE** | Active in `ledger.jsonl`, `STATE.md`, `tests/pristine/*.test.mjs` |
+| **FL-1** | `FLOW_BROWSER_BUILD_128_TASK_ENVELOPE_V16.md` | Browser OS Vault / Agent Envelope / Cloud-off-by-default security protocol | **N/A** | Pertains to Flow Browser OS shell, not AetherMix Pro Web Audio DSP |
+
+---
+
+## Summary Counts
+
+| Section | DONE | PARTIAL | PENDING | N/A | Total |
+|---|---:|---:|---:|---:|---:|
+| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
+| Part 2 — 1–100 Algorithms in Build Order | 85 | 3 | 9 | 3 | 100 |
+| Part 3 — Closed-Loop Assistant, Blueprint & Process | 4 | 0 | 2 | 2 | 8 |
+| **Total Roadmap Items** | **124** | **3** | **11** | **5** | **143** |
+
+---
+
+## Stage B Ordered Execution Queue (v1.4 Loop)
+
+1. **Rule 1.4** — Long-term 10–30 s room resonance detector (peak frequency + Q estimation + un-skip oracle)
+2. **Rule 4.3 / Algo #6 & #35** — ADAA2 saturator mode + ADAA1 vs ADAA2 vs trivial amplitude crossover sweep (un-skip oracle)
+3. **Rule 5.3 / Algo #47 & #48** — FDN algorithmic reverb (Hadamard feedback matrix, smooth decay modulation without zipper noise, diffusion control, offline IR synthesis #98, un-skip oracle)
+4. **Rule 6.3 / Algo #73** — Multiband compressor selectable sidechain source (`WIDE` / `BAND` / `EXT`, un-skip oracle)
+5. **CL-1 / CL-2 / CL-3** — Closed-loop mastering assistant (`headroom` / `oXygen` architecture): multi-dimension measurement, bounded specialist routing (EQ / Dynamics / Stereo / Loudness), pure-JS offline master chain re-render & re-measure loop, level-invariant reference & Golden Curve targets, deterministic run cassette, and dark FabFilter/iZotope-style UI panel + browser check
+6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
+7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression

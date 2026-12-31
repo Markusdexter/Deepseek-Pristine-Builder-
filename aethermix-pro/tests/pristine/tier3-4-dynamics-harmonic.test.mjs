@@ -1,3 +1,4 @@
+import { measureSaturationCrossoverSweep } from "../../src/pristine-dsp.js";
 /**
  * Pristine Spec Oracles — Tier 3 (Dynamics) & Tier 4 (Harmonic/Saturation)
  * Reference: docs/PRISTINE_SPEC.md §1 (Tiers 3–4)
@@ -228,6 +229,29 @@ test("Rule 4.2: 4x oversampled saturation improves alias suppression over 1x by 
   assert.ok(d >= 6, `expected >= 6 dB alias improvement at 4x, got ${d.toFixed(2)} dB`);
 });
 
-test("Rule 4.3: ADAA1 vs ADAA2 vs trivial saturator amplitude crossover sweep", { skip: "PENDING (v13-dsp): ADAA2 saturator mode is being implemented on v13-dsp" }, () => {
-  assert.fail("PENDING v13-dsp");
+test("Rule 4.3: ADAA1 vs ADAA2 vs trivial saturator amplitude crossover sweep (-60 to 0 dBFS)", () => {
+  const report = measureSaturationCrossoverSweep({
+    sampleRate: 48000,
+    freqHz: 4500,
+    drive: 4,
+    levelsDb: [-60, -48, -36, -24, -12, -6, 0],
+    length: 4096,
+  });
+  assert.equal(report.sweep.length, 7, "expected 7 amplitude sweep points from -60 to 0 dBFS");
+  for (const row of report.sweep) {
+    assert.ok(Number.isFinite(row.trivialAsrDb), `trivial ASR finite at ${row.levelDb} dBFS`);
+    assert.ok(Number.isFinite(row.adaa1AsrDb), `ADAA1 ASR finite at ${row.levelDb} dBFS`);
+    assert.ok(Number.isFinite(row.adaa2AsrDb), `ADAA2 ASR finite at ${row.levelDb} dBFS`);
+    assert.ok(["trivial", "adaa1", "adaa2"].includes(row.winner), `valid winner at ${row.levelDb} dBFS`);
+  }
+  // At 0 dBFS high drive, ADAA2 and ADAA1 both strongly beat trivial tanh on aliasing
+  const highRow = report.sweep[report.sweep.length - 1];
+  assert.ok(highRow.adaa2AsrDb <= highRow.trivialAsrDb - 15,
+    `expected ADAA2 >= 15 dB lower alias-to-signal than trivial at 0 dBFS (adaa2=${highRow.adaa2AsrDb.toFixed(1)}, trivial=${highRow.trivialAsrDb.toFixed(1)})`);
+  assert.ok(highRow.adaa1AsrDb <= highRow.trivialAsrDb - 10,
+    `expected ADAA1 >= 10 dB lower alias-to-signal than trivial at 0 dBFS`);
+  // Crossover summary must be documented
+  assert.ok(typeof report.crossoverSummary === "string" && report.crossoverSummary.length > 10,
+    "crossover point must be documented");
+  assert.ok(Number.isFinite(report.adaaCrossoverDb) || report.adaaCrossoverDb === null);
 });

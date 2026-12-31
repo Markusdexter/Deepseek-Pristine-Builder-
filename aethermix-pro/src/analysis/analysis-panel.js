@@ -27,6 +27,7 @@ import {
   AUTOSAVE_REF_KEY
 } from "./reference-plus.js";
 import { formatHz } from "./masking.js";
+import { mountClosedLoopUI } from "./closed-loop-ui.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const f1 = (v, d = 1) => (Number.isFinite(v) && v > -99 ? v.toFixed(d) : "–");
@@ -54,6 +55,7 @@ function buildPanelDom() {
     '<button data-an-tab="masking">Masking</button>',
     '<button data-an-tab="smart">Smart Assistant</button>',
     '<button data-an-tab="refs">References</button>',
+    '<button data-an-tab="closedloop">Closed-Loop Master</button>',
     "</div>",
     '<div class="an-progress"><i id="anProgressBar"></i></div>',
 
@@ -113,6 +115,11 @@ function buildPanelDom() {
     '<div class="an-scroll" id="anRefReport"><div class="an-sub">No comparison yet.</div></div></div>',
     "</div>"
   ].join("");
+  const clView = document.createElement("div");
+  clView.className = "an-view";
+  clView.dataset.anView = "closedloop";
+  clView.id = "anClosedLoopHost";
+  section.appendChild(clView);
   return section;
 }
 
@@ -130,6 +137,8 @@ export function initAnalysisLab(ui, panels) {
   const panel = buildPanelDom();
   const workspace = document.querySelector(".workspace") || document.body;
   workspace.appendChild(panel);
+  const clHost = panel.querySelector("#anClosedLoopHost");
+  if (clHost) mountClosedLoopUI(clHost, { engine, setStatus, syncUIFromEngine, reference });
   const $ = (id) => document.getElementById(id);
 
   const client = new AnalysisWorkerClient();
