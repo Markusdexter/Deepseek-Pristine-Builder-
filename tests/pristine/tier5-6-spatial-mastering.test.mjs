@@ -1,3 +1,4 @@
+import { FdnReverbKernel } from "../../src/dsp/fdn-reverb.js";
 /**
  * Pristine Spec Oracles — Tier 5 (Spatial) & Tier 6 (Mastering Bus)
  * Reference: docs/PRISTINE_SPEC.md §1 (Tiers 5–6)
@@ -60,8 +61,51 @@ test("Rule 5.2: ConvolutionReverb default pre-delay is >= 20 ms to preserve tran
   assert.ok(rev.predelay >= 0.020, `expected default predelay >= 0.020 s (20 ms), got ${rev.predelay} s`);
 });
 
-test("Rule 5.3: FDN smooth decay modulation without zipper noise", { skip: "PENDING (v13-dsp): FDN algorithmic reverb is being implemented on v13-dsp" }, () => {
-  assert.fail("PENDING v13-dsp");
+test("Rule 5.3: FDN smooth decay modulation without zipper noise", () => {
+  const sr = 48000;
+  const fdn = new FdnReverbKernel(sr);
+  fdn.setParams({ bypass: false, predelayMs: 24, decaySec: 1.0, dampingHz: 5000, diffusion: 75, wet: 1.0, dry: 0.0 });
+  fdn.snapSmoothing();
+
+  // Feed a steady 440 Hz tone while aggressively stepping decaySec every 128-sample block
+  const blockSize = 128;
+  const numBlocks = 240; // ~0.64 s
+  const L = new Float32Array(blockSize);
+  const R = new Float32Array(blockSize);
+  const outL = new Float32Array(numBlocks * blockSize);
+
+  for (let b = 0; b < numBlocks; b++) {
+    // Alternate decaySec abruptly at block boundaries from 0.6 s to 3.8 s
+    const targetDecay = b < 40 ? 1.0 : (0.6 + 3.2 * (0.5 + 0.5 * Math.sin(b * 0.25)));
+    fdn.setParams({ decaySec: targetDecay });
+    for (let i = 0; i < blockSize; i++) {
+      const n = b * blockSize + i;
+      const s = 0.25 * Math.sin((2 * Math.PI * 440 * n) / sr);
+      L[i] = s;
+      R[i] = s;
+    }
+    fdn.process([L, R], blockSize);
+    outL.set(L, b * blockSize);
+  }
+
+  // Measure maximum block-boundary derivative jump vs interior derivative (zipper noise detector)
+  let maxBoundaryJump = 0;
+  let maxInteriorDiff = 0;
+  for (let b = 45; b < numBlocks; b++) {
+    const idx = b * blockSize;
+    const boundaryDiff = Math.abs(outL[idx] - outL[idx - 1]);
+    if (boundaryDiff > maxBoundaryJump) maxBoundaryJump = boundaryDiff;
+    for (let i = 1; i < blockSize; i++) {
+      const d = Math.abs(outL[idx + i] - outL[idx + i - 1]);
+      if (d > maxInteriorDiff) maxInteriorDiff = d;
+    }
+  }
+  for (let i = 0; i < outL.length; i++) {
+    assert.ok(Number.isFinite(outL[i]), `non-finite FDN output at sample ${i}`);
+  }
+  // Smooth per-sample decay parameter prevents block-boundary step clicks (boundary diff stays comparable to interior)
+  assert.ok(maxBoundaryJump <= Math.max(0.05, maxInteriorDiff * 1.5),
+    `zipper noise detected at block boundary: boundaryJump=${maxBoundaryJump.toFixed(5)} vs interior=${maxInteriorDiff.toFixed(5)}`);
 });
 
 test("Rule 5.4: StereoImager M/S width clamps side gain <= 2.0 (+6 dB max)", () => {

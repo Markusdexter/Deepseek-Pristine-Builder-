@@ -65,7 +65,7 @@ Status Legend:
 |---|---|---|---|
 | **5.1** | Early reflections (< 80 ms) before late reverb (> 100 ms); diffusion controlled by `g` | **DONE** | `src/fx-extra.js`, `src/ir-library.js`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
 | **5.2** | Pre-delay ≥ 20 ms on reverb sends to preserve dry transient | **DONE** | `src/fx-extra.js` (`ConvolutionReverb`), `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
-| **5.3** | FDN algorithmic reverb with smooth decay modulation (no zipper noise) | **PENDING** | Skipped oracle in `tests/pristine/tier5-6-spatial-mastering.test.mjs:63` — **Stage B #3** |
+| **5.3** | FDN algorithmic reverb with smooth decay modulation (no zipper noise) | **DONE** | `src/dsp/fdn-reverb.js`, `tests/fdn-reverb.test.mjs`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
 | **5.4** | StereoImager M/S width clamps side gain ≤ 2.0 (+6 dB max) | **DONE** | `src/effects.js` (`StereoImager`), `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
 | **5.5** | Master bass-mono below 100–120 Hz (≥ 18 dB Side suppression at 60 Hz) | **DONE** | `src/dsp/processors.js` (`MidSideKernel`), `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
 
@@ -156,8 +156,8 @@ Status Legend:
 | 44 | Schroeder reverb (4 parallel combs + 2 series allpasses) | **PARTIAL** | Procedural IR generator uses comb/allpass; no real-time Schroeder node |
 | 45 | Moorer reverb (early reflections + damped combs) | **PARTIAL** | Procedural IR in `src/ir-library.js` models ER + damped tail |
 | 46 | Freeverb (8 combs + 4 allpasses per channel) | **N/A** | Superseded by FDN (#47) + Convolution (#49) per spec recommendation |
-| 47 | FDN algorithmic reverb (Hadamard feedback matrix, smooth decay) | **PENDING** | Stage B #3 (Rule 5.3) |
-| 48 | Allpass diffusion control (`g = MAXALLPASS * Diffusion/100`) | **PARTIAL** | Present in IR generator; will be live in FDN (#47) |
+| 47 | FDN algorithmic reverb (Hadamard feedback matrix, smooth decay) | **DONE** | `src/dsp/fdn-reverb.js` (`FdnReverbKernel`, `hadamard8`), `tests/fdn-reverb.test.mjs` |
+| 48 | Allpass diffusion control (`g = MAXALLPASS * Diffusion/100`) | **DONE** | `src/dsp/fdn-reverb.js` (`MAX_ALLPASS_G`, 4-stage Schroeder allpass diffusers) |
 | 49 | Partitioned convolution (Web Audio `ConvolverNode` + IR library) | **DONE** | `src/fx-extra.js` (`ConvolutionReverb`), `src/ir-library.js`, `src/ir-manager.js` |
 | 50 | Reverb pre-delay (≥ 20 ms default) | **DONE** | `src/fx-extra.js`, `tests/pristine/tier5-6-spatial-mastering.test.mjs` |
 
@@ -227,7 +227,7 @@ Status Legend:
 | 95 | Pink-noise mixing reference (Paul Kellet generator + LUFS/peak gate) | **PENDING** | Add Kellet pink-noise generator + calibration utility (#40/#95) |
 | 96 | Tilt EQ (1 kHz pivot shelf pair, one-knob tonal balance) | **PENDING** | Add Tilt EQ kernel + master/UI control |
 | 97 | Dynamic resonance suppression (STFT narrow-peak auto-notch) | **PENDING** | Builds on Rule 1.4 + STFT (#62) |
-| 98 | Synthesized IRs from offline FDN → convolution | **PENDING** | Builds on FDN (#47) + `src/ir-library.js` |
+| 98 | Synthesized IRs from offline FDN → convolution | **DONE** | `src/dsp/fdn-reverb.js` (`synthesizeFdnImpulseResponse`), `tests/fdn-reverb.test.mjs` |
 | 99 | Neural amp / compressor model insert | **N/A** | Spec explicitly requires deterministic chain first; neural inference models exceed zero-dependency pure-JS scope |
 | 100 | Null-test everything (sample-identical bypass + zero-CPU off) | **PARTIAL** | Bypass null-tests exist for v1.3 DSP kernels (`tests/dsp-kernels.test.mjs`); expand to all new v1.4 kernels |
 
@@ -252,10 +252,10 @@ Status Legend:
 
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
-| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 33 | 0 | 2 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 69 | 4 | 24 | 3 | 100 |
+| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 34 | 0 | 1 | 0 | 35 |
+| Part 2 — 1–100 Algorithms in Build Order | 72 | 3 | 22 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 1 | 0 | 5 | 2 | 8 |
-| **Total Roadmap Items** | **103** | **4** | **31** | **5** | **143** |
+| **Total Roadmap Items** | **107** | **3** | **28** | **5** | **143** |
 
 ---
 

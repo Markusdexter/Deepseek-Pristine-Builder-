@@ -169,3 +169,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.4 Milestone 2 — Rule 4.3 / Algo #6 & #35 ADAA2 Saturator & Crossover Sweep (2026-12-31)
 - Added `tanhF1`, `tanhF2`, `adaa2Tanh`, `Adaa2Saturator`, and `measureSaturationCrossoverSweep` in `src/pristine-dsp.js` + `tests/adaa2-saturation.test.mjs`; un-skipped Rule 4.3 oracle.
 - Unit tests: **177 PASS / 0 FAIL / 2 SKIP**.
+
+### v1.4 Milestone 3 — Rule 5.3 / Algo #47, #48 & #98 FDN Algorithmic Reverb (2026-12-31)
+- Added `src/dsp/fdn-reverb.js` and `tests/fdn-reverb.test.mjs`; un-skipped Rule 5.3 oracle in `tests/pristine/tier5-6-spatial-mastering.test.mjs`.
+- Unit tests: **182 PASS / 0 FAIL / 1 SKIP**.
