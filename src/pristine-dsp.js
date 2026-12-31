@@ -307,3 +307,293 @@ export function nullTestIdentity(a, b, tolerance = 1e-6) {
     residualDb: 20 * Math.log10(Math.max(1e-12, maxDiff))
   };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Rule 4.3 / Algo #6 & #35 — ADAA2 Second-Order Antiderivative Anti-Aliasing
+// Reference: Parker, Zavalishin, Le Bivic (DAFx 2016), "Reducing the Aliasing
+// of Nonlinear Waveshaping Using Continuous-Time Convolution".
+// ─────────────────────────────────────────────────────────────────────────────
+
+const LN2 = Math.LN2;
+const PI2_OVER_24 = (Math.PI * Math.PI) / 24;
+const ADAA2_EPS = 1e-4;
+
+/**
+ * First antiderivative of tanh(x): F1(x) = ln(cosh(x)), overflow-free for all x.
+ * @param {number} x
+ * @returns {number}
+ */
+export function tanhF1(x) {
+  const ax = Math.abs(x);
+  return ax + Math.log1p(Math.exp(-2 * ax)) - LN2;
+}
+
+/**
+ * Real dilogarithm Li2(z) = sum_{k=1..inf} z^k / k^2 for z in [-1, 0].
+ * Converges to double-precision machine epsilon in <= 36 terms for |z| <= e^-1.
+ * @param {number} z
+ * @returns {number}
+ */
+function dilogNeg(z) {
+  if (z === 0) return 0;
+  let sum = 0;
+  let term = z;
+  for (let k = 1; k <= 64; k++) {
+    const add = term / (k * k);
+    sum += add;
+    if (Math.abs(add) < 1e-17 * Math.abs(sum)) break;
+    term *= z;
+  }
+  return sum;
+}
+
+/**
+ * Second antiderivative of tanh(x): F2'(x) = F1(x) = ln(cosh(x)), with F2(0) = 0.
+ * Odd function: F2(-x) = -F2(x).
+ * Uses exact Taylor series for |x| < 0.5 and closed-form dilogarithm for |x| >= 0.5.
+ * @param {number} x
+ * @returns {number}
+ */
+export function tanhF2(x) {
+  if (x === 0) return 0;
+  const sign = x < 0 ? -1 : 1;
+  const ax = Math.abs(x);
+  if (ax < 0.5) {
+    // Taylor series of int_0^x ln(cosh(t)) dt:
+    // x^3/6 - x^5/60 + x^7/315 - 17*x^9/22680 + 31*x^11/155925 - 691*x^13/12162150
+    const x2 = ax * ax;
+    const val = ax * x2 * (
+      1 / 6
+      + x2 * (-1 / 60
+      + x2 * (1 / 315
+      + x2 * (-17 / 22680
+      + x2 * (31 / 155925
+      + x2 * (-691 / 12162150)))))
+    );
+    return sign * val;
+  }
+  const z = -Math.exp(-2 * ax);
+  // F2(x) = 0.5*x^2 - x*ln(2) - 0.5*Li2(-e^{-2x}) - pi^2/24  (for x >= 0)
+  // Note: Li2(-1) = -pi^2/12, so -0.5*Li2(-1) = +pi^2/24; subtracting pi^2/24 sets F2(0) = 0.
+  const val = 0.5 * ax * ax - ax * LN2 + 0.5 * dilogNeg(z) + PI2_OVER_24;
+  return sign * val;
+}
+
+function adaa2D1(x0, x1) {
+  const diff = x0 - x1;
+  if (Math.abs(diff) < ADAA2_EPS) {
+    return tanhF1(0.5 * (x0 + x1));
+  }
+  return (tanhF2(x0) - tanhF2(x1)) / diff;
+}
+
+function adaa2Fallback(xbar, x1) {
+  const diff = xbar - x1;
+  if (Math.abs(diff) < ADAA2_EPS) {
+    return Math.tanh(0.5 * (xbar + x1));
+  }
+  return (2 * (tanhF1(xbar) - (tanhF2(xbar) - tanhF2(x1)) / diff)) / diff;
+}
+
+/**
+ * Stateful second-order ADAA tanh waveshaper for streaming block processing.
+ * Supports unity small-signal drive compensation (Algo #38).
+ */
+export class Adaa2Saturator {
+  /**
+   * @param {number} [drive=1]
+   * @param {{ compensateDrive?: boolean }} [options]
+   */
+  constructor(drive = 1, options = {}) {
+    this.drive = Math.max(1e-6, drive);
+    this.compensateDrive = Boolean(options.compensateDrive);
+    this.x1 = 0;
+    this.x2 = 0;
+    this.d1Prev = 0;
+    this.initialized = false;
+  }
+
+  reset() {
+    this.x1 = 0;
+    this.x2 = 0;
+    this.d1Prev = 0;
+    this.initialized = false;
+  }
+
+  /** @param {number} sample */
+  processSample(sample) {
+    const x0 = sample * this.drive;
+    if (!this.initialized) {
+      this.initialized = true;
+      this.x2 = x0;
+      this.x1 = x0;
+      this.d1Prev = tanhF1(x0);
+      const y0 = Math.tanh(x0);
+      return this.compensateDrive ? y0 / this.drive : y0;
+    }
+    const d1Curr = adaa2D1(x0, this.x1);
+    const span = x0 - this.x2;
+    let y;
+    if (Math.abs(span) < ADAA2_EPS) {
+      const xbar = 0.5 * (x0 + this.x2);
+      y = adaa2Fallback(xbar, this.x1);
+    } else {
+      y = (2 * (d1Curr - this.d1Prev)) / span;
+    }
+    this.x2 = this.x1;
+    this.x1 = x0;
+    this.d1Prev = d1Curr;
+    return this.compensateDrive ? y / this.drive : y;
+  }
+
+  /** @param {Float32Array} block */
+  processBlock(block) {
+    const out = new Float32Array(block.length);
+    for (let i = 0; i < block.length; i++) out[i] = this.processSample(block[i]);
+    return out;
+  }
+}
+
+/**
+ * Second-order Antiderivative Anti-Aliased (ADAA2) tanh waveshaper.
+ * @param {Float32Array} input
+ * @param {number} [drive=1]
+ * @param {{ compensateDrive?: boolean }} [options]
+ * @returns {Float32Array}
+ */
+export function adaa2Tanh(input, drive = 1, options = {}) {
+  const sat = new Adaa2Saturator(drive, options);
+  return sat.processBlock(input);
+}
+
+/**
+ * Compute alias-to-signal ratio (ASR in dB) for a sine wave passed through a waveshaper.
+ * Excludes the fundamental and all in-band odd/even harmonics up to Nyquist; everything
+ * else above 500 Hz is aliased foldback energy or numerical quotient noise.
+ */
+function measureAliasToSignalDb(signal, sampleRate, freqHz) {
+  const N = 4096;
+  const start = Math.max(0, signal.length - N);
+  const re = new Float64Array(N);
+  const im = new Float64Array(N);
+  // Hann window
+  for (let i = 0; i < N; i++) {
+    const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
+    re[i] = (start + i < signal.length ? signal[start + i] : 0) * w;
+  }
+  // Iterative radix-2 Cooley-Tukey FFT (self-contained so pristine-dsp.js keeps zero imports)
+  for (let i = 1, j = 0; i < N; i++) {
+    let bit = N >>> 1;
+    for (; j & bit; bit >>>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      let t = re[i]; re[i] = re[j]; re[j] = t;
+      t = im[i]; im[i] = im[j]; im[j] = t;
+    }
+  }
+  for (let len = 2; len <= N; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    const wRe = Math.cos(ang), wIm = Math.sin(ang);
+    for (let i = 0; i < N; i += len) {
+      let cRe = 1, cIm = 0;
+      const half = len >>> 1;
+      for (let j = 0; j < half; j++) {
+        const uRe = re[i + j], uIm = im[i + j];
+        const vRe = re[i + j + half] * cRe - im[i + j + half] * cIm;
+        const vIm = re[i + j + half] * cIm + im[i + j + half] * cRe;
+        re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+        re[i + j + half] = uRe - vRe; im[i + j + half] = uIm - vIm;
+        const nRe = cRe * wRe - cIm * wIm;
+        cIm = cRe * wIm + cIm * wRe;
+        cRe = nRe;
+      }
+    }
+  }
+
+  const binHz = sampleRate / N;
+  const nyq = sampleRate * 0.5;
+  const guardHz = Math.max(250, binHz * 8);
+  const inBandHarmonics = [];
+  for (let h = 1; h * freqHz < nyq - guardHz; h++) inBandHarmonics.push(h * freqHz);
+
+  let fundPow = 0;
+  let aliasPow = 0;
+  for (let k = 1; k < N / 2; k++) {
+    const f = k * binHz;
+    const p = re[k] * re[k] + im[k] * im[k];
+    if (Math.abs(f - freqHz) <= guardHz) {
+      fundPow += p;
+      continue;
+    }
+    if (f < 400 || f > nyq - guardHz) continue;
+    let isHarmonic = false;
+    for (let hi = 0; hi < inBandHarmonics.length; hi++) {
+      if (Math.abs(f - inBandHarmonics[hi]) <= guardHz) { isHarmonic = true; break; }
+    }
+    if (!isHarmonic) aliasPow += p;
+  }
+  return 10 * Math.log10((aliasPow + 1e-30) / (fundPow + 1e-30));
+}
+
+/**
+ * Rule 4.3 Amplitude Crossover Sweep: compares trivial tanh, ADAA1, and ADAA2
+ * across -60 to 0 dBFS, logging alias-to-signal ratio (dB) and the documented
+ * crossover level where ADAA overtakes trivial saturation.
+ *
+ * @param {object} [options]
+ * @param {number} [options.sampleRate=48000]
+ * @param {number} [options.freqHz=4500]
+ * @param {number} [options.drive=4]
+ * @param {number[]} [options.levelsDb=[-60,-48,-36,-24,-12,-6,0]]
+ * @param {number} [options.length=4096]
+ */
+export function measureSaturationCrossoverSweep(options = {}) {
+  const sampleRate = options.sampleRate ?? 48000;
+  const freqHz = options.freqHz ?? 4500;
+  const drive = options.drive ?? 4;
+  const levelsDb = options.levelsDb ?? [-60, -48, -36, -24, -12, -6, 0];
+  const length = Math.max(4096, options.length ?? 4096);
+
+  const sweep = [];
+  let adaaCrossoverDb = null;
+
+  for (const levelDb of levelsDb) {
+    const amp = Math.pow(10, levelDb / 20);
+    const sig = new Float32Array(length);
+    for (let i = 0; i < length; i++) {
+      sig[i] = amp * Math.sin((2 * Math.PI * freqHz * i) / sampleRate);
+    }
+
+    const yTriv = new Float32Array(length);
+    for (let i = 0; i < length; i++) yTriv[i] = Math.tanh(sig[i] * drive);
+    const yAdaa1 = adaa1Tanh(sig, drive);
+    const yAdaa2 = adaa2Tanh(sig, drive);
+
+    const trivialAsrDb = measureAliasToSignalDb(yTriv, sampleRate, freqHz);
+    const adaa1AsrDb = measureAliasToSignalDb(yAdaa1, sampleRate, freqHz);
+    const adaa2AsrDb = measureAliasToSignalDb(yAdaa2, sampleRate, freqHz);
+
+    let winner = "trivial";
+    let best = trivialAsrDb;
+    if (adaa1AsrDb < best) { best = adaa1AsrDb; winner = "adaa1"; }
+    if (adaa2AsrDb < best) { best = adaa2AsrDb; winner = "adaa2"; }
+
+    if (adaaCrossoverDb === null && winner !== "trivial") {
+      adaaCrossoverDb = levelDb;
+    }
+
+    sweep.push({
+      levelDb,
+      trivialAsrDb,
+      adaa1AsrDb,
+      adaa2AsrDb,
+      winner,
+    });
+  }
+
+  const crossoverSummary = adaaCrossoverDb !== null
+    ? `ADAA overtakes trivial tanh at ${adaaCrossoverDb} dBFS (drive=${drive}, f=${freqHz} Hz @ ${sampleRate} Hz); below crossover, trivial tanh avoids difference-quotient noise.`
+    : `Trivial tanh remained lowest ASR across tested range (drive=${drive}, f=${freqHz} Hz @ ${sampleRate} Hz).`;
+
+  return { sampleRate, freqHz, drive, sweep, adaaCrossoverDb, crossoverSummary };
+}

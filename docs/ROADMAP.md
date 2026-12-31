@@ -58,7 +58,7 @@ Status Legend:
 |---|---|---|---|
 | **4.1** | ADAA1 antiderivative anti-aliasing above 2× drive (≥ 12 dB alias reduction) | **DONE** | `src/pristine-dsp.js` (`adaa1Tanh`), `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
 | **4.2** | 4× / 8× oversampled saturation with polyphase FIR (≥ 6 dB / +3 dB improvement) | **DONE** | `src/pristine-dsp.js` (`oversample4xSaturate`), `src/dsp/kernels.js` (`Oversampler`), `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
-| **4.3** | ADAA1 vs ADAA2 vs trivial saturator amplitude crossover sweep (−60 to 0 dBFS) | **PENDING** | Skipped oracle in `tests/pristine/tier3-4-dynamics-harmonic.test.mjs:231` — **Stage B #2** |
+| **4.3** | ADAA1 vs ADAA2 vs trivial saturator amplitude crossover sweep (−60 to 0 dBFS) | **DONE** | `src/pristine-dsp.js` (`tanhF2`, `adaa2Tanh`, `Adaa2Saturator`, `measureSaturationCrossoverSweep`), `tests/adaa2-saturation.test.mjs`, `tests/pristine/tier3-4-dynamics-harmonic.test.mjs` |
 
 ### Tier 5 — Spatial (Delay / Reverb / Width)
 | ID | Rule | Status | Evidence / Notes |
@@ -99,7 +99,7 @@ Status Legend:
 | 3 | Biquad Transposed Direct Form II (TDF-II) state (`z1, z2`) | **DONE** | `src/dsp/kernels.js` (`Biquad`), `src/eq-dsp.js` |
 | 4 | Denormal guard (`1e-20` / flush threshold) | **DONE** | `src/dsp/kernels.js` (`flushDenormal`) |
 | 5 | Soft clipper primitives `tanh(x)` & `x/(1+|x|)` | **DONE** | `src/dsp/kernels.js` (`tubeCurve`, `tapeCurve`, `algebraicCurve`) |
-| 6 | Antiderivative functions/tables for ADAA (`F1`, `F2`) | **PARTIAL** | `F1` in `src/pristine-dsp.js` (`adaa1Tanh`); `F2` pending with Rule 4.3 |
+| 6 | Antiderivative functions/tables for ADAA (`F1`, `F2`) | **DONE** | `src/pristine-dsp.js` (`tanhF1`, `tanhF2`), `tests/adaa2-saturation.test.mjs` |
 | 7 | Power-of-two ring buffer / delay line with bitmask index | **DONE** | `src/dsp/kernels.js` (`IntegerDelay`, `FractionalDelay`) |
 | 8 | One-pole smoother `a = 1 - exp(-1/(τ·sr))` | **DONE** | `src/dsp/kernels.js` (`OnePoleSmoother`), `src/pristine-dsp.js` |
 | 9 | dB ↔ linear helpers (`10^(dB/20)`, `20·log10(lin)`) | **DONE** | `src/dsp/kernels.js` (`dbToGain`, `gainToDb`), `src/mixer.js` |
@@ -140,7 +140,7 @@ Status Legend:
 | 32 | Soft clip `tanh(g·x)/tanh(g)` & algebraic | **DONE** | `src/dsp/kernels.js`, `src/dsp/processors.js` |
 | 33 | Wavefolder (`sin(π·x)` / triangle fold with ADAA) | **PENDING** | Add wavefolder primitive + ADAA anti-aliasing |
 | 34 | ADAA1 first-order antiderivative anti-aliasing | **DONE** | `src/pristine-dsp.js` (`adaa1Tanh`) |
-| 35 | ADAA2 second-order antiderivative anti-aliasing + crossover | **PENDING** | Stage B #2 (Rule 4.3) |
+| 35 | ADAA2 second-order antiderivative anti-aliasing + crossover | **DONE** | `src/pristine-dsp.js` (`adaa2Tanh`, `Adaa2Saturator`, `measureSaturationCrossoverSweep`), `tests/adaa2-saturation.test.mjs` |
 | 36 | 4× / 8× polyphase FIR oversampling (Kaiser β 8) | **DONE** | `src/dsp/kernels.js` (`Oversampler`), `src/pristine-dsp.js` |
 | 37 | Anti-alias pre-filter + anti-image post-filter around nonlinearity | **DONE** | `src/dsp/kernels.js` (`Oversampler`), `src/pristine-dsp.js` |
 | 38 | Drive compensation (unity small-signal gain `1/g`) | **DONE** | `src/dsp/processors.js` (`TapeKernel`, `ClipperKernel`), `src/pristine-dsp.js` |
@@ -252,10 +252,10 @@ Status Legend:
 
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
-| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 32 | 0 | 3 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 67 | 5 | 25 | 3 | 100 |
+| Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 33 | 0 | 2 | 0 | 35 |
+| Part 2 — 1–100 Algorithms in Build Order | 69 | 4 | 24 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 1 | 0 | 5 | 2 | 8 |
-| **Total Roadmap Items** | **100** | **5** | **33** | **5** | **143** |
+| **Total Roadmap Items** | **103** | **4** | **31** | **5** | **143** |
 
 ---
 

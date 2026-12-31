@@ -165,3 +165,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.4 Milestone 1 — Rule 1.4 Long-Term Room Resonance Detector (2026-12-31)
 - Added `src/analysis/resonance-detector.js` and `tests/resonance-detector.test.mjs`; un-skipped Rule 1.4 oracle in `tests/pristine/tier1-2-corrective-tonal.test.mjs`.
 - Unit tests: **171 PASS / 0 FAIL / 3 SKIP**.
+
+### v1.4 Milestone 2 — Rule 4.3 / Algo #6 & #35 ADAA2 Saturator & Crossover Sweep (2026-12-31)
+- Added `tanhF1`, `tanhF2`, `adaa2Tanh`, `Adaa2Saturator`, and `measureSaturationCrossoverSweep` in `src/pristine-dsp.js` + `tests/adaa2-saturation.test.mjs`; un-skipped Rule 4.3 oracle.
+- Unit tests: **177 PASS / 0 FAIL / 2 SKIP**.
