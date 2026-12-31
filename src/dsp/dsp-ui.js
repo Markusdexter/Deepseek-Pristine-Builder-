@@ -170,6 +170,13 @@ const CONTROLS = {
     { key: "diffusion", label: "Diffusion", kind: "range", min: 0.1, max: 0.85, step: 0.01, fmt: pct },
     { key: "wet", label: "Wet", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
   ],
+  crossfeed: [
+    { key: "preset", label: "Model", kind: "select", options: [["bauer", "Bauer (1961)"], ["cmoy", "CMoy"], ["janmeier", "Jan Meier"], ["studio_nearfield", "Studio Nearfield"]] },
+    { key: "cutoffHz", label: "Head Shadow", kind: "range", min: 300, max: 2000, step: 10, fmt: hz },
+    { key: "feedDb", label: "Crossfeed", kind: "range", min: -18, max: 0, step: 0.5, fmt: db },
+    { key: "itdUs", label: "ITD Delay", kind: "range", min: 0, max: 500, step: 10, fmt: (v) => v + " us" },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
   specproc: [
     { key: "mode", label: "Mode", kind: "select", options: [["resonance", "Resonance (#93)"], ["duck", "Spectral Duck (#91)"]] },
     { key: "fftSize", label: "FFT Size", kind: "select", options: [["512", "512 (10.7ms)"], ["1024", "1024 (21.3ms)"]] },
