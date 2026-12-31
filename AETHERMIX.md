@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the integrated **v1.3** release.
+The current tree is the **v1.4** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **166 pass, 0 fail, 4 skip**.
+The unit and Pristine tests currently report **202 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,28 +41,35 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **77/77** checks. It defaults to
+`tools/browser-check.mjs` currently reports **78/78** checks. It defaults to
 `http://localhost:8765/` when no URL is given. See `aethermix-pro/README.md`
 for the full argument list.
 
-## v1.3 features
+## v1.4 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
-- Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor,
-  stereo imager, true-peak limiter, and mastering DSP (clipper, de-esser,
-  transient shaper, exciter, tape/tube, mid/side, glue compressor)
+- Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
+  with WIDE/BAND/EXT sidechain and upward mode, stereo imager, true-peak limiter,
+  and mastering DSP (clipper, de-esser, transient shaper, exciter, tape/tube,
+  mid/side, glue compressor)
 - Automation lanes with Off/Read/Write/Touch/Latch and sample-accurate playback
 - BS.1770 / true-peak / LRA metering, loudness graph, and vectorscope
 - Analysis Lab: spectrogram, whole-file report, tempo/onsets, masking,
-  smart assistant, and multi-reference matching
+  smart assistant, multi-reference matching, long-term room resonance detector,
+  and closed-loop mastering assistant
+- Remaining Pristine oracles: ADAA2 saturator, Hadamard FDN reverb, and
+  multiband selectable sidechain
+- v1.4 DSP: SVF, linear-phase FIR, Kellet pink noise, tilt EQ, STFT/ISTFT,
+  dynamic resonance suppression, upward expander, and BWF/iXML delivery
 - Offline WAV, Opus, and stems export, including a Web Worker path and resampler
 - Presets, undo/redo, IndexedDB sessions, PWA manifest/service worker, and CPU monitor
 
-Pristine conformance documents:
+Pristine and roadmap documents:
 
 - [`aethermix-pro/docs/PRISTINE_SPEC.md`](aethermix-pro/docs/PRISTINE_SPEC.md)
 - [`aethermix-pro/docs/PRISTINE_AUDIT.md`](aethermix-pro/docs/PRISTINE_AUDIT.md)
+- [`aethermix-pro/docs/ROADMAP.md`](aethermix-pro/docs/ROADMAP.md)
 
 ## Build documents
 
