@@ -1042,6 +1042,7 @@ import "./stem-ref-ui.js"; // v1.7 M4: Multi-track stem batch ZIP export & loudn
 import "./midi-ui.js"; // v1.7 M5: WebMIDI hardware controller CC mapping & MIDI learn
 import "./preset-morph-ui.js"; // v1.7 M6: Master snapshot morphing & genre calibration assistant
 import "./sidechain-ui.js"; // v1.8 M1: Live external sidechain router for specproc & mbsidechain
+import "./album-sequencer-ui.js"; // v1.8 M2: Album mastering sequencer & CUE sheet
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
