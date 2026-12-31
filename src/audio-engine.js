@@ -26,6 +26,15 @@ import {
 
 export { encodeWavArrayBuffer, encodeWavBlob };
 
+// v1.3 PLATFORM: latency/buffer preference chosen in the platform bar (applies on next load).
+function readLatencyHintOption() {
+  try {
+    const hint = localStorage.getItem("aethermix.latencyHint");
+    if (hint === "interactive" || hint === "balanced" || hint === "playback") return { latencyHint: hint };
+  } catch {}
+  return undefined;
+}
+
 const TRACK_COLORS = ["#00d2ff", "#ff9f1c", "#2ee59d", "#a855f7", "#ff4d6d", "#facc15"];
 
 /**
@@ -458,7 +467,7 @@ export class AudioEngine {
   init() {
     if (this.ctx) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AudioCtx();
+    this.ctx = new AudioCtx(readLatencyHintOption()); // v1.3 PLATFORM: latencyHint preference
 
     this.masterBus = this.ctx.createGain();
 
