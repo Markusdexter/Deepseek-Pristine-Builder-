@@ -1043,6 +1043,7 @@ import "./midi-ui.js"; // v1.7 M5: WebMIDI hardware controller CC mapping & MIDI
 import "./preset-morph-ui.js"; // v1.7 M6: Master snapshot morphing & genre calibration assistant
 import "./sidechain-ui.js"; // v1.8 M1: Live external sidechain router for specproc & mbsidechain
 import "./album-sequencer-ui.js"; // v1.8 M2: Album mastering sequencer & CUE sheet
+import "./clip-editing-ui.js"; // v1.8 M4: Non-destructive clip fades & BPM beat-grid snapping
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
