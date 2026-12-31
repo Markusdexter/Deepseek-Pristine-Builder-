@@ -9,6 +9,7 @@
 import { AudioEngine } from "./audio-engine.js";
 import { SpectrumAnalyzer, LoudnessHistoryGraph, StereoVectorscope, drawWaveform } from "./metering.js";
 import { detectCompressedFormats } from "./exporter.js";
+import { initInteractiveEq } from "./eq-interactive.js"; // v1.3 EQ
 
 export const engine = new AudioEngine();
 /** @type {SpectrumAnalyzer | null} */
@@ -58,6 +59,7 @@ export function ensureAnalyzer() {
 
 /** Draw combined 6-band Parametric EQ magnitude response curve. */
 export function drawEqCurve() {
+  if (globalThis.__aetherEqV13 && globalThis.__aetherEqV13.drawMaster) return globalThis.__aetherEqV13.drawMaster(); // v1.3 EQ
   const canvas = $("eqCanvas");
   if (!canvas || !engine.masterEQ) return;
   const c = canvas.getContext("2d");
@@ -108,6 +110,7 @@ export function drawEqCurve() {
 
 /** Build the 6-band Parametric EQ control strip. */
 function renderEqControls() {
+  if (globalThis.__aetherEqV13 && globalThis.__aetherEqV13.renderControls) return globalThis.__aetherEqV13.renderControls(); // v1.3 EQ
   const host = $("eqBandsContainer");
   if (!host || !engine.masterEQ) return;
   host.innerHTML = "";
@@ -344,9 +347,9 @@ export function renderTracks() {
         </div>
       </div>
       <div class="track-eq-mini">
-        <label>L <input type="range" min="-12" max="12" step="0.5" value="${tr.eq.bandConfigs[0].gain}" data-teq="${tr.id}:0"></label>
-        <label>M <input type="range" min="-12" max="12" step="0.5" value="${tr.eq.bandConfigs[1].gain}" data-teq="${tr.id}:1"></label>
-        <label>H <input type="range" min="-12" max="12" step="0.5" value="${tr.eq.bandConfigs[2].gain}" data-teq="${tr.id}:2"></label>
+        <label>L <input type="range" min="-12" max="12" step="0.5" value="${tr.eq.bandConfigs[0] ? tr.eq.bandConfigs[0].gain : 0}" data-teq="${tr.id}:0"></label>
+        <label>M <input type="range" min="-12" max="12" step="0.5" value="${tr.eq.bandConfigs[1] ? tr.eq.bandConfigs[1].gain : 0}" data-teq="${tr.id}:1"></label>
+        <label>H <input type="range" min="-12" max="12" step="0.5" value="${tr.eq.bandConfigs[2] ? tr.eq.bandConfigs[2].gain : 0}" data-teq="${tr.id}:2"></label>
       </div>
       <div class="track-sends">
         <label>Rev <input type="range" min="0" max="1" step="0.02" value="${tr.sendReverbLevel || 0}" data-send-rev="${tr.id}"></label>
@@ -1018,5 +1021,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   } catch (err) {
     console.error("AetherMix: feature panels failed to initialise", err);
     setStatus("Some panels failed to load: " + err.message);
+  }
+  try {
+    initInteractiveEq({ engine, syncUIFromEngine, setStatus }); // v1.3 EQ
+  } catch (err) {
+    console.error("AetherMix: interactive EQ failed to initialise", err);
   }
 });

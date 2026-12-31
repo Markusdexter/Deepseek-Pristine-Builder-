@@ -20,6 +20,7 @@ import { loadWorkletModules, createLimiter, WorkletMeter, swapLimiter } from "./
 // v1.3 AUTOMATION: offline automation rendering helpers
 import { applyOfflineAutomation, trackHasMuteAutomation, trackHasSendAutomation } from "./automation-engine.js";
 import { getAutomationStore } from "./automation.js";
+import { eqRuntime } from "./dynamic-eq.js"; // v1.3 EQ
 import {
   encodeWavArrayBuffer,
   encodeWavBlob,
@@ -99,6 +100,7 @@ function createInsertProcessor(ctx, type, state) {
         { name: "Mid", type: "peaking", frequency: 1000, gain: 0, Q: 1.0, enabled: true },
         { name: "High", type: "highshelf", frequency: 8000, gain: 0, Q: 0.707, enabled: true }
       ]);
+      eqRuntime.attach(eq); // v1.3 EQ: interactive + dynamic EQ upgrade (before setState so band counts restore exactly)
       if (state) eq.setState(state);
       return eq;
     }
@@ -487,6 +489,7 @@ export class AudioEngine {
     this.delayBus.output.connect(this.masterBus);
 
     this.masterEQ = new ParametricEQ(this.ctx);
+    eqRuntime.attach(this.masterEQ); // v1.3 EQ
     this.masterSaturator = new Saturator(this.ctx);
     this.masterMultiband = new MultibandCompressor(this.ctx);
     this.masterImager = new StereoImager(this.ctx);
@@ -943,6 +946,7 @@ export class AudioEngine {
     }
 
     const eq = new ParametricEQ(offline);
+    eqRuntime.attach(eq); // v1.3 EQ (before setState so band counts restore exactly)
     eq.setState(this.masterEQ.getState());
     const sat = new Saturator(offline);
     sat.setState(this.masterSaturator.getState());
@@ -988,8 +992,8 @@ export class AudioEngine {
       const nodes = this._buildOfflineTrack(offline, tr, bus, offRevBus, offDlyBus);
       autoNodes.push({ track: tr, nodes });
     }
+    await eqRuntime.prepareContext(offline); // v1.3 EQ: dynamic EQ worklet ready before automation & rendering
     applyOfflineAutomation(this, offline, autoNodes, { eq, outGain, limiter: lim }, { duration }); // v1.3 AUTOMATION
-
     return offline.startRendering();
   }
 
@@ -1023,8 +1027,9 @@ export class AudioEngine {
     }
 
     const nodes = this._buildOfflineTrack(offline, track, bus, offRevBus, offDlyBus);
-    applyOfflineAutomation(this, offline, [{ track, nodes }], null, { duration }); // v1.3 AUTOMATION
     bus.connect(offline.destination);
+    await eqRuntime.prepareContext(offline); // v1.3 EQ: ready before automation & rendering
+    applyOfflineAutomation(this, offline, [{ track, nodes }], null, { duration }); // v1.3 AUTOMATION
     return offline.startRendering();
   }
 

@@ -55,11 +55,12 @@ export function resolveLiveTarget(engine, key) {
       if (!engine.masterGain) return null;
       return { param: engine.masterGain.gain, toParam: dbToGain, base: () => dbToGain(engine.masterVolumeDb), ramp: "exp" };
     }
-    const m = /^eq(\d)gain$/.exec(param);
+    const m = /^eq(\d+)gain$/.exec(param);
     if (m && engine.masterEQ) {
-      const f = engine.masterEQ.filters[Number(m[1])];
-      if (!f) return null;
-      return { param: f.gain, toParam: (v) => v, base: () => f.gain.value, ramp: "linear" };
+      const band = Number(m[1]);
+      const p = eqParam(engine.masterEQ, band, "gain");
+      if (!p) return null;
+      return { param: p, toParam: (v) => v, base: () => engine.masterEQ.bandConfigs[band]?.gain ?? 0, ramp: "linear" };
     }
     if (param === "limCeiling") {
       const lim = engine.masterLimiter;
@@ -77,6 +78,13 @@ export function resolveLiveTarget(engine, key) {
   const tr = engine.tracks.find((t) => t.id === trackId);
   if (!tr) return null;
   return resolveTrackTarget(tr, param);
+}
+
+function eqParam(eq, band, kind) {
+  if (!eq) return null;
+  if (typeof eq.getAutomationParam === "function") return eq.getAutomationParam(band, kind);
+  const f = eq.filters && eq.filters[band];
+  return f ? (kind === "freq" ? f.frequency : f.gain) : null;
 }
 
 function firstEq(tr) {
@@ -110,14 +118,14 @@ function resolveTrackTarget(tr, param) {
     case "sendDelay":
       return { param: tr.sendDelayGain.gain, toParam: (v) => v, base: () => tr.sendDelayLevel, ramp: "linear" };
     default: {
-      const m = /^eq(\d)(gain|freq)$/.exec(param);
+      const m = /^eq(\d+)(gain|freq)$/.exec(param);
       const eq = m ? firstEq(tr) : null;
       if (!eq) return null;
       const band = Number(m[1]);
-      const f = eq.filters[band];
-      if (!f) return null;
-      if (m[2] === "gain") return { param: f.gain, toParam: (v) => v, base: () => f.gain.value, ramp: "linear" };
-      return { param: f.frequency, toParam: (v) => v, base: () => f.frequency.value, ramp: "exp" };
+      const p = eqParam(eq, band, m[2]);
+      if (!p) return null;
+      if (m[2] === "gain") return { param: p, toParam: (v) => v, base: () => eq.bandConfigs[band]?.gain ?? 0, ramp: "linear" };
+      return { param: p, toParam: (v) => v, base: () => eq.bandConfigs[band]?.frequency ?? 1000, ramp: "exp" };
     }
   }
 }
@@ -676,13 +684,14 @@ export function applyOfflineAutomation(engine, offline, trackNodes, master, opts
     lane = laneFor("sendDelay");
     if (lane && nodes.sendDelay) schedule(nodes.sendDelay.gain, lane, { toParam: (v) => v, ramp: "linear" });
     if (nodes.eq) {
-      for (let b = 0; b < 3; b++) {
-        const f = nodes.eq.filters[b];
-        if (!f) continue;
+      const nb = Math.max(3, nodes.eq.bandConfigs ? nodes.eq.bandConfigs.length : 3);
+      for (let b = 0; b < nb; b++) {
         lane = laneFor("eq" + b + "gain");
-        if (lane) schedule(f.gain, lane, { toParam: (v) => v, ramp: "linear" });
+        const gp = lane ? eqParam(nodes.eq, b, "gain") : null;
+        if (lane && gp) schedule(gp, lane, { toParam: (v) => v, ramp: "linear" });
         lane = laneFor("eq" + b + "freq");
-        if (lane) schedule(f.frequency, lane, { toParam: (v) => v, ramp: "exp" });
+        const fp = lane ? eqParam(nodes.eq, b, "freq") : null;
+        if (lane && fp) schedule(fp, lane, { toParam: (v) => v, ramp: "exp" });
       }
     }
   }
@@ -691,9 +700,11 @@ export function applyOfflineAutomation(engine, offline, trackNodes, master, opts
     let lane = store.activeLane(masterKey("volume"));
     if (lane && master.outGain) schedule(master.outGain.gain, lane, { toParam: dbToGain, ramp: "exp" });
     if (master.eq) {
-      for (let b = 0; b < master.eq.filters.length; b++) {
+      const nb = master.eq.bandConfigs ? master.eq.bandConfigs.length : master.eq.filters.length;
+      for (let b = 0; b < nb; b++) {
         lane = store.activeLane(masterKey("eq" + b + "gain"));
-        if (lane) schedule(master.eq.filters[b].gain, lane, { toParam: (v) => v, ramp: "linear" });
+        const gp = lane ? eqParam(master.eq, b, "gain") : null;
+        if (lane && gp) schedule(gp, lane, { toParam: (v) => v, ramp: "linear" });
       }
     }
     if (master.limiter) {
