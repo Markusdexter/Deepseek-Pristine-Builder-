@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v1.4** release.
+The current tree is the **v1.5** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **202 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **228 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,11 +41,12 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **78/78** checks. It defaults to
-`http://localhost:8765/` when no URL is given. See `aethermix-pro/README.md`
-for the full argument list.
+`tools/browser-check.mjs` currently reports **95/95** checks. It defaults to
+`http://localhost:8765/` when no URL is given, streams progress, and fails
+after 60 seconds without progress. See `aethermix-pro/README.md` for the full
+argument list.
 
-## v1.4 features
+## v1.5 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
@@ -53,17 +54,21 @@ for the full argument list.
   with WIDE/BAND/EXT sidechain and upward mode, stereo imager, true-peak limiter,
   and mastering DSP (clipper, de-esser, transient shaper, exciter, tape/tube,
   mid/side, glue compressor)
+- Live wiring of the v1.4 kernels, plus new inserts: ADAA2 wavefolder,
+  chorus/flanger, Haas widening, phase rotator, Schroeder reverb, and Moorer reverb
+- Latency reporting and compensation, universal bypass null-test, and
+  sub-sample alignment
+- Repair and time-stretch utilities
 - Automation lanes with Off/Read/Write/Touch/Latch and sample-accurate playback
 - BS.1770 / true-peak / LRA metering, loudness graph, and vectorscope
 - Analysis Lab: spectrogram, whole-file report, tempo/onsets, masking,
   smart assistant, multi-reference matching, long-term room resonance detector,
   and closed-loop mastering assistant
-- Remaining Pristine oracles: ADAA2 saturator, Hadamard FDN reverb, and
-  multiband selectable sidechain
-- v1.4 DSP: SVF, linear-phase FIR, Kellet pink noise, tilt EQ, STFT/ISTFT,
-  dynamic resonance suppression, upward expander, and BWF/iXML delivery
-- Offline WAV, Opus, and stems export, including a Web Worker path and resampler
+- Offline WAV, Opus, and stems export, including BWF/iXML metadata
 - Presets, undo/redo, IndexedDB sessions, PWA manifest/service worker, and CPU monitor
+- Session restore no longer reuses insert IDs or freezes the DSP UI
+
+Roadmap tally: **138 done, 0 pending, 5 N/A**.
 
 Pristine and roadmap documents:
 
