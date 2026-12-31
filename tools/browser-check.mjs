@@ -1053,6 +1053,94 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v16M6.markerCount >= 1 && v16M6.modalOpen && v16M6.modalClosed && v16M6.auditRows >= 4 && v16M6.hierOk,
     JSON.stringify(v16M6));
 
+
+  // ---- v1.7 AudioWorklet DSP, EQ Overlay, Stem ZIP, WebMIDI & Morph Checks ----
+  const v17M1 = JSON.parse(await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; e.generateDemoSession();" +
+    "const slot = e.tracks[0].addInsert('linphaseeq');" +
+    "await new Promise(r => setTimeout(r, 150));" +
+    "const plan = e.getPdcPlan();" +
+    "const tr0 = plan.tracks.get(e.tracks[0].id);" +
+    "const tr1 = plan.tracks.get(e.tracks[1].id);" +
+    "const buf = await e.renderOffline();" +
+    "const peak = Math.max(...buf.getChannelData(0).slice(0, 4096).map(Math.abs));" +
+    "return JSON.stringify({ kind: slot.processor.kind, lat: tr0 && tr0.insertLatencySamples, comp: tr1 && tr1.compensationSamples, finite: Number.isFinite(peak) && peak > 0.001 });" +
+    "})()"));
+  check("v1.7 M1 (V17-1): live AudioWorklet linphaseeq (#20) reports 63-smp latency to PDC & renders",
+    v17M1.kind === "worklet" && v17M1.lat === 63 && v17M1.comp === 63 && v17M1.finite,
+    JSON.stringify(v17M1));
+
+  const v17M2 = JSON.parse(await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; e.generateDemoSession();" +
+    "const slot = e.tracks[0].addInsert('specproc');" +
+    "slot.processor.setParams({ mode: 'resonance', maxCutDb: 12 });" +
+    "await new Promise(r => setTimeout(r, 150));" +
+    "const plan = e.getPdcPlan();" +
+    "const tr0 = plan.tracks.get(e.tracks[0].id);" +
+    "const buf = await e.renderOffline();" +
+    "const peak = Math.max(...buf.getChannelData(0).slice(0, 4096).map(Math.abs));" +
+    "return JSON.stringify({ kind: slot.processor.kind, lat: tr0 && tr0.insertLatencySamples, finite: Number.isFinite(peak) && peak > 0.001 });" +
+    "})()"));
+  check("v1.7 M2 (V17-2): live ring-buffered STFT specproc (#91/#93) runs in worklet, reports 512-smp PDC & renders",
+    v17M2.kind === "worklet" && v17M2.lat === 512 && v17M2.finite,
+    JSON.stringify(v17M2));
+
+  const v17M3 = JSON.parse(await evaluate("(() => {" +
+    "const pk = document.querySelector('[data-eqx-peak]');" +
+    "const pre = document.querySelector('[data-eqx-pre]');" +
+    "const tilt = document.querySelector('[data-eqx-tilt]');" +
+    "const rst = document.querySelector('[data-eqx-peak-rst]');" +
+    "const beforeTilt = tilt && tilt.textContent;" +
+    "if (tilt) tilt.click();" +
+    "const afterTilt = document.querySelector('[data-eqx-tilt]') && document.querySelector('[data-eqx-tilt]').textContent;" +
+    "return JSON.stringify({ hasPeak: !!pk, hasPre: !!pre, hasTilt: !!tilt, hasRst: !!rst, beforeTilt, afterTilt });" +
+    "})()"));
+  check("v1.7 M3 (V17-3): Interactive EQ overlay has Peak-Hold, Pre-EQ ghost & cycling Tilt controls",
+    v17M3.hasPeak && v17M3.hasPre && v17M3.hasTilt && v17M3.hasRst && v17M3.beforeTilt !== v17M3.afterTilt,
+    JSON.stringify(v17M3));
+
+  const v17M4 = JSON.parse(await evaluate("(async () => {" +
+    "window.__AETHERMIX_NO_DOWNLOAD = true;" +
+    "const e = window.AetherMix.engine; e.generateDemoSession();" +
+    "const sr = window.AetherMix.stemRef;" +
+    "const panel = !!document.getElementById('stemRefPanel');" +
+    "const zipRes = await sr.exportStemBatchZip(e, { bitDepth: 16, embedBwf: true });" +
+    "const stats = sr.ab.analyze(e.tracks[0].buffer, e.tracks[1].buffer);" +
+    "sr.ab.setMode('ref');" +
+    "return JSON.stringify({ panel, stems: zipRes.manifest.length, zipBytes: zipRes.zipBytes.length, pkSig: zipRes.zipBytes[0] === 0x50 && zipRes.zipBytes[1] === 0x4b, mixLufs: stats.mixLufs, mode: sr.ab.mode });" +
+    "})()"));
+  check("v1.7 M4 (V17-4): Multi-track stem batch ZIP export & loudness-matched A/B reference work",
+    v17M4.panel && v17M4.stems === 3 && v17M4.zipBytes > 1000 && v17M4.pkSig && Number.isFinite(v17M4.mixLufs) && v17M4.mode === "ref",
+    JSON.stringify(v17M4));
+
+  const v17M5 = JSON.parse(await evaluate("(() => {" +
+    "const m = window.AetherMix.midi;" +
+    "const panel = !!document.getElementById('midiPanel');" +
+    "document.getElementById('midiTargetSelect').value = '2';" +
+    "document.getElementById('btnMidiLearn').click();" +
+    "const armed = m.mapper.isLearning();" +
+    "m.simulateCC(1, 21, 127);" +
+    "const learnedCount = m.mapper.getMappings().length;" +
+    "m.simulateCC(1, 21, 127);" +
+    "const panAfter = window.AetherMix.engine.tracks[0].pan;" +
+    "return JSON.stringify({ panel, armed, learnedCount, panAfter });" +
+    "})()"));
+  check("v1.7 M5 (V17-5): WebMIDI CC MIDI Learn binds CC 21 & drives Track 1 pan live",
+    v17M5.panel && v17M5.armed && v17M5.learnedCount >= 1 && Math.abs(v17M5.panAfter - 1) < 0.05,
+    JSON.stringify(v17M5));
+
+  const v17M6 = JSON.parse(await evaluate("(() => {" +
+    "const panel = !!document.getElementById('presetMorphPanel');" +
+    "document.getElementById('btnPmCompute').click();" +
+    "const status = document.getElementById('pmCalStatus').textContent;" +
+    "document.getElementById('btnPmApply').click();" +
+    "const applied = document.getElementById('pmCalStatus').textContent;" +
+    "return JSON.stringify({ panel, status, applied });" +
+    "})()"));
+  check("v1.7 M6 (V17-6): Master Snapshot Morph & Genre Calibration panel computes and applies plan",
+    v17M6.panel && v17M6.status.includes('Drive') && v17M6.applied.includes('Applied'),
+    JSON.stringify(v17M6));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);
