@@ -765,7 +765,7 @@ try {
   // v1.5: add every new insert through the UI and operate each of its controls.
   const controlSpecs = {
     fdnreverb: { decaySec: 1.2, predelayMs: 30, dampingHz: 5000, wet: 0.5 },
-    mbsidechain: { sidechainSource: "EXT", lowThreshDb: -24, midThreshDb: -22, highThreshDb: -20, ratio: 4 },
+    mbsidechain: { sidechainSource: "EXT", lowThreshDb: -24, midThreshDb: -22, highThreshDb: -20, ratio: 4, mix: 0.5, phaseComp: true },
     tptsvf: { mode: "linphase_lp", cutoffHz: 4000, q: 1.2 },
     tilteq: { tiltDb: -3, pivotHz: 1200 },
     expander: { releaseMs: 120, thresholdDb: -40, ratio: 3, rangeDb: -18 },
@@ -807,6 +807,8 @@ try {
         const original = initial[key];
         if (c.tagName === "SELECT") {
           if (![...c.options].some(o => o.value === String(original)) || c.value !== String(original)) issues.push(key + ": initial selection");
+        } else if (c.type === "checkbox") {
+          if (typeof original !== "boolean" || c.checked !== original) issues.push(key + ": initial check");
         } else if (typeof original !== "number" || original < Number(c.min) || original > Number(c.max) || Math.abs(Number(c.value) - original) > 0.011) {
           issues.push(key + ": initial value " + c.value + " vs " + original);
         }
@@ -814,8 +816,13 @@ try {
       for (const c of controls) {
         const key = c.dataset.dspKey;
         if (!(key in spec)) continue;
-        c.value = String(spec[key]);
-        c.dispatchEvent(new Event(c.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+        if (c.type === "checkbox") {
+          c.checked = Boolean(spec[key]);
+          c.dispatchEvent(new Event("change", { bubbles: true }));
+        } else {
+          c.value = String(spec[key]);
+          c.dispatchEvent(new Event(c.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+        }
         const got = slot.processor.getState()[key];
         const expected = spec[key];
         if (typeof expected === "number" ? Math.abs(got - expected) > 1e-6 || !Number.isFinite(got) : got !== expected) {

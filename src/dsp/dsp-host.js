@@ -543,7 +543,7 @@ export const MASTER_DSP_ORDER = Object.freeze([
 
 export const MASTER_DSP_DEFAULTS = Object.freeze({
   tilteq: { bypass: true, tiltDb: 0, pivotHz: 1000 },
-  mbsidechain: { bypass: true, lowCrossoverHz: 150, highCrossoverHz: 3000, sidechainSource: "BAND", mode: "downward", lowThreshDb: -16, midThreshDb: -18, highThreshDb: -20, ratio: 2.5, kneeDb: 6, attackMs: 10, releaseMs: 100, scHpfHz: 0, makeupDb: 0 },
+  mbsidechain: { bypass: true, lowCrossoverHz: 150, highCrossoverHz: 3000, sidechainSource: "BAND", mode: "downward", lowThreshDb: -16, midThreshDb: -18, highThreshDb: -20, ratio: 2.5, kneeDb: 6, attackMs: 10, releaseMs: 100, scHpfHz: 0, makeupDb: 0, mix: 1.0, phaseComp: true },
   glue: { bypass: true, mode: "glue", thresholdDb: -16, ratio: 2, attackMs: 30, releaseMs: 300, kneeDb: 6, scHpfHz: 90, makeupDb: 0, mix: 1 },
   deesser: { bypass: true, frequency: 7000, thresholdDb: -32, ratio: 4, rangeDb: 8 },
   transient: { bypass: true, attack: 0, sustain: 0 },
