@@ -1,22 +1,23 @@
 # AetherMix Pro — Build State
 
-- **Branch**: `master`
-- **Version**: v1.4-dev (Stage A Roadmap complete)
-- **Last Checkpoint**: Stage A — Master Doc-Driven Roadmap (`docs/ROADMAP.md`) committed
-- **Prior Commit**: `ac3ea37`
-- **Ledger Tail**: `PR-0006`
-- **Updated**: 2026-12-31T12:00:00.000Z
+- **Branch**: `master` (packaged on `push-v14`)
+- **Version**: v1.4 (Doc-Driven Roadmap Build Loop — Stage A + 7 Stage B Milestones COMPLETE)
+- **Last Checkpoint**: Stage B Complete — All 4 skipped Pristine oracles GREEN, Closed-Loop Mastering Assistant + UI, and 11 additional 1–100 Algorithms implemented & verified
+- **Ledger Tail**: `PR-0014`
+- **Updated**: 2026-12-31T12:55:00.000Z
 
-## Current Verification Status
-- **Unit Tests** (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`): **166 PASS / 0 FAIL / 4 SKIPPED (PENDING)**
-- **Browser Smoke Check** (`tools/browser-check.mjs`): **77/77 PASS**, **0 console errors**
-- **App Line Count**: **18,304 core lines** (`src/*.js src/worklets/*.js src/*.css index.html`), **24,599 total** across `src/` + `index.html`
-- **Roadmap Summary** (`docs/ROADMAP.md`): **99 DONE / 5 PARTIAL / 34 PENDING / 5 N/A** (143 items)
+## Final Verification Status
+- **Unit Tests** (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`): **202 PASS / 0 FAIL / 0 SKIP** (up from 166 pass / 0 fail / 4 skip)
+- **Browser Smoke Check** (`tools/browser-check.mjs`): **78/78 PASS**, **0 console errors** (includes v1.4 Closed-Loop Master UI tab & offline pass verification)
+- **App Line Counts**:
+  - Core (`src/*.js src/worklets/*.js src/*.css index.html`): **18594 lines**
+  - Full app (`src/**` + `index.html`): **27506 total**
+- **Roadmap Summary** (`docs/ROADMAP.md`): **124 DONE / 3 PARTIAL / 11 PENDING / 5 N/A** (143 items; 35/35 Tier 0–7 Pristine rules DONE)
+- **Bundle**: `/workspace/aethermix-pro-v14-bundle.tar.gz` (wrapping `/workspace/aethermix-pro-v14.bundle` from branch `push-v14`)
 
-## Next Stage (Stage B Loop)
-1. Rule 1.4: Long-term 10–30 s room resonance detector
-2. Rule 4.3: ADAA2 saturator + amplitude crossover sweep
-3. Rule 5.3: FDN algorithmic reverb with smooth decay modulation
-4. Rule 6.3: Multiband selectable sidechain (WIDE/BAND/EXT)
-5. Closed-loop mastering assistant (measure → bounded specialist → re-render → re-measure)
-6. Next unimplemented 1–100 algorithms (SVF, Linear-Phase FIR, Kellet Pink Noise, Tilt EQ, STFT/ISTFT, BWF/iXML metadata, etc.)
+## Next Top 5 Pending Roadmap Items
+1. Algo #33 — Wavefolder (`sin(π·x)` / triangle fold with ADAA)
+2. Algo #43 — Chorus / Flanger modulated fractional delay insert
+3. Algo #55 & #56 — Haas widening (5–30 ms with comb warning) & All-pass phase rotation (200–800 Hz)
+4. Algo #57 — LR4 all-pass phase compensation on parallel/bypass multiband path
+5. Algo #91 — STFT Spectral Ducking (per-bin sidechain dynamic EQ)
