@@ -138,7 +138,7 @@ Status Legend:
 |---:|---|---|---|
 | 31 | Hard clip (only at 4×+ oversampling or final ceiling) | **DONE** | `src/dsp/processors.js` (`ClipperKernel`) |
 | 32 | Soft clip `tanh(g·x)/tanh(g)` & algebraic | **DONE** | `src/dsp/kernels.js`, `src/dsp/processors.js` |
-| 33 | Wavefolder (`sin(π·x)` / triangle fold with ADAA) | **PENDING** | Add wavefolder primitive + ADAA anti-aliasing |
+| 33 | Wavefolder (`sin(π·x)` / triangle fold with ADAA) | **DONE** | `src/dsp/modulation-wavefolder.js` (`wavefoldSinAdaa2`, `WavefolderKernel`), live insert `wavefolder`, `tests/wavefolder-chorus.test.mjs` |
 | 34 | ADAA1 first-order antiderivative anti-aliasing | **DONE** | `src/pristine-dsp.js` (`adaa1Tanh`) |
 | 35 | ADAA2 second-order antiderivative anti-aliasing + crossover | **DONE** | `src/pristine-dsp.js` (`adaa2Tanh`, `Adaa2Saturator`, `measureSaturationCrossoverSweep`), `tests/adaa2-saturation.test.mjs` |
 | 36 | 4× / 8× polyphase FIR oversampling (Kaiser β 8) | **DONE** | `src/dsp/kernels.js` (`Oversampler`), `src/pristine-dsp.js` |
@@ -152,9 +152,9 @@ Status Legend:
 |---:|---|---|---|
 | 41 | Fractional delay line (linear & cubic Hermite interpolation) | **DONE** | `src/dsp/kernels.js` (`FractionalDelay`) |
 | 42 | Feedback delay with one-pole loop LPF | **DONE** | `src/fx-extra.js` (`StereoDelay`) |
-| 43 | Chorus / Flanger modulated delay | **PENDING** | Modulated fractional delay insert (chorus/flanger) |
-| 44 | Schroeder reverb (4 parallel combs + 2 series allpasses) | **PARTIAL** | Procedural IR generator uses comb/allpass; no real-time Schroeder node |
-| 45 | Moorer reverb (early reflections + damped combs) | **PARTIAL** | Procedural IR in `src/ir-library.js` models ER + damped tail |
+| 43 | Chorus / Flanger modulated delay | **DONE** | `src/dsp/modulation-wavefolder.js` (`ChorusFlangerKernel`), live insert `chorus`, `tests/wavefolder-chorus.test.mjs` |
+| 44 | Schroeder reverb (4 parallel combs + 2 series allpasses) | **DONE** | `SchroederReverbKernel` + live `schroeder` AudioWorklet insert (`src/dsp/reverbs-alignment-v15.js`, `tests/reverbs-alignment-v15.test.mjs`) |
+| 45 | Moorer reverb (early reflections + damped combs) | **DONE** | `MoorerReverbKernel` (pre-delay >= 20 ms, ER < 80 ms, 6 HF-damped combs) + live `moorer` AudioWorklet insert (`src/dsp/reverbs-alignment-v15.js`) |
 | 46 | Freeverb (8 combs + 4 allpasses per channel) | **N/A** | Superseded by FDN (#47) + Convolution (#49) per spec recommendation |
 | 47 | FDN algorithmic reverb (Hadamard feedback matrix, smooth decay) | **DONE** | `src/dsp/fdn-reverb.js` (`FdnReverbKernel`, `hadamard8`), `tests/fdn-reverb.test.mjs` |
 | 48 | Allpass diffusion control (`g = MAXALLPASS * Diffusion/100`) | **DONE** | `src/dsp/fdn-reverb.js` (`MAX_ALLPASS_G`, 4-stage Schroeder allpass diffusers) |
@@ -168,9 +168,9 @@ Status Legend:
 | 52 | Stereo width control (clamped ≤ 2.0) | **DONE** | `src/effects.js`, `src/dsp/processors.js` |
 | 53 | Bass mono (HPF Side at 100–120 Hz) | **DONE** | `src/dsp/processors.js` (`MidSideKernel`) |
 | 54 | Stereo correlation meter | **DONE** | `src/analysis.js`, `src/metering.js` |
-| 55 | Haas widening (5–30 ms channel delay with comb warning) | **PENDING** | Utility insert / spatial widening mode |
-| 56 | All-pass phase rotation (200–800 Hz) | **PENDING** | Phase rotation utility using RBJ allpass (#15) |
-| 57 | LR4 all-pass phase compensation on bypass/parallel path | **PENDING** | Match LR4 sum phase shift when blending dry/wet multiband |
+| 55 | Haas widening (5–30 ms channel delay with comb warning) | **DONE** | `src/dsp/spatial-spectral-v15.js` (`HaasWidenerKernel`), live insert `haas`, `tests/spatial-spectral-v15.test.mjs` |
+| 56 | All-pass phase rotation (200–800 Hz) | **DONE** | `src/dsp/spatial-spectral-v15.js` (`AllpassPhaseRotatorKernel`), live insert `phaserot`, `tests/spatial-spectral-v15.test.mjs` |
+| 57 | LR4 all-pass phase compensation on bypass/parallel path | **DONE** | `src/dsp/spatial-spectral-v15.js` (`Lr4PhaseCompensatedBlender`), `tests/spatial-spectral-v15.test.mjs` |
 | 58 | Stereo decorrelated reverb IRs | **DONE** | `src/ir-library.js`, `src/fx-extra.js` |
 | 59 | Documented pan law (−3 dB constant power / −4.5 dB option) | **DONE** | `StereoPannerNode` equal-power (−3 dB center) in `src/audio-engine.js` |
 | 60 | Phase meter / Lissajous goniometer | **DONE** | `src/analysis/analysis-panel.js`, `src/panels.js` |
@@ -180,7 +180,7 @@ Status Legend:
 |---:|---|---|---|
 | 61 | FFT with Hann window, 50% overlap (display) | **DONE** | `src/analysis/dsp-core.js`, `src/analysis/spectrogram.js` |
 | 62 | STFT + overlap-add ISTFT (2048–4096 frame, Hann, <-120 dB COLA error) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`stftForward`, `stftInverse`), `tests/spectral-delivery-v14.test.mjs` |
-| 63 | Phase vocoder / Griffin-Lim time-stretch | **PENDING** | Optional experimental phase-vocoder utility |
+| 63 | Phase vocoder / Griffin-Lim time-stretch | **DONE** | `phaseVocoderTimeStretch` (STFT + Laroche-Dolson identity phase-locking, `src/dsp/repair-vocoder-v15.js`, `tests/repair-vocoder-v15.test.mjs`) |
 | 64 | 4× oversampled true-peak meter (Kaiser β 8) | **DONE** | `src/metering.js` (`computeTruePeak4x`), `tests/lufs-truepeak.test.mjs` |
 | 65 | BS.1770-4 integrated LUFS (400 ms, 75% overlap, −70/−10 LU gates) | **DONE** | `src/metering.js` (`computeLufs`), `tests/lufs-truepeak.test.mjs` |
 | 66 | Short-term LUFS (3 s window) & Momentary (400 ms) | **DONE** | `src/metering.js`, `src/worklets/meter-processor.js` |
@@ -214,13 +214,13 @@ Status Legend:
 | 86 | Coefficient caching (recompute only on parameter change) | **DONE** | `src/dsp/kernels.js`, `src/eq-dsp.js` |
 | 87 | Full state serialization for preset recall & deterministic replay | **DONE** | `src/presets.js`, `src/storage.js`, `tests/history-presets.test.mjs` |
 | 88 | Deterministic PRNG (no `Math.random()` in DSP) | **DONE** | `src/export-worker.js` (`mulberry32`), `src/ir-library.js` |
-| 89 | Latency reporting & compensation metadata | **PARTIAL** | Worklets report fixed lookahead; add explicit host latency sum API |
+| 89 | Latency reporting & compensation metadata | **DONE** | `computeChainLatencySamples`, `LatencyCompensator`, & `MasterDspRack.getTotalLatencySamples()` (`src/dsp/reverbs-alignment-v15.js`, `src/dsp/dsp-host.js`) |
 | 90 | Offline render parity (same DSP path as real-time) | **DONE** | `src/audio-engine.js`, `src/dsp/dsp-host.js` (`createOfflineMasterDsp`), `tests/v12-features.test.mjs` |
 
 ### 91–100 · Advanced / Secret / Experimental
 | # | Algorithm | Status | Evidence / Notes |
 |---:|---|---|---|
-| 91 | Spectral ducking (STFT per-bin sidechain dynamic EQ) | **PENDING** | Builds on STFT/ISTFT (#62) |
+| 91 | Spectral ducking (STFT per-bin sidechain dynamic EQ) | **DONE** | `src/dsp/spatial-spectral-v15.js` (`spectralDucking`), `tests/spatial-spectral-v15.test.mjs` |
 | 92 | Transient shaper (fast vs slow envelope, separate attack/sustain) | **DONE** | `src/dsp/processors.js` (`TransientShaperKernel`), `tests/dsp-kernels.test.mjs` |
 | 93 | Upward expansion (soft-knee noise gate below threshold) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`UpwardExpanderKernel`), `tests/spectral-delivery-v14.test.mjs` |
 | 94 | Multiband upward compression | **DONE** | `src/dsp/multiband-sidechain.js` (`mode: "upward"`), `tests/multiband-sidechain.test.mjs` |
@@ -229,7 +229,7 @@ Status Legend:
 | 97 | Dynamic resonance suppression (STFT narrow-peak auto-notch) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`suppressDynamicResonances`), `tests/spectral-delivery-v14.test.mjs` |
 | 98 | Synthesized IRs from offline FDN → convolution | **DONE** | `src/dsp/fdn-reverb.js` (`synthesizeFdnImpulseResponse`), `tests/fdn-reverb.test.mjs` |
 | 99 | Neural amp / compressor model insert | **N/A** | Spec explicitly requires deterministic chain first; neural inference models exceed zero-dependency pure-JS scope |
-| 100 | Null-test everything (sample-identical bypass + zero-CPU off) | **PARTIAL** | Bypass null-tests exist for v1.3 DSP kernels (`tests/dsp-kernels.test.mjs`); expand to all new v1.4 kernels |
+| 100 | Null-test everything (sample-identical bypass + zero-CPU off) | **DONE** | Universal latency-aligned sample-identical bypass null-test across all 18 `DSP_INSERT_TYPES` (`tests/reverbs-alignment-v15.test.mjs`) |
 
 ---
 
@@ -240,8 +240,8 @@ Status Legend:
 | **CL-1** | `text 8.txt` (`headroom`), `PRISTINE_SPEC §6` | Closed-loop mastering assistant: measure multi-dimensional physics (LUFS, true peak, LRA, crest, PLR, 24-band Bark / 7-band spectral balance, stereo correlation, bass mono) | **DONE** | `src/analysis/closed-loop-master.js` (`measureMasterState`), `tests/closed-loop-master.test.mjs` |
 | **CL-2** | `text 8.txt` (`headroom`), `text 7.txt` (`oXygen`) | Bounded specialist routing (EQ, Dynamics, Stereo, Loudness): route largest error to 1 bounded edit, re-render offline from source, re-measure, stop inside tolerance | **DONE** | `src/analysis/closed-loop-master.js` (`runClosedLoopMaster`, `renderMasterChainOffline`), `tests/closed-loop-master.test.mjs` |
 | **CL-3** | `text 7.txt` (`oXygen`), `golden-curves.json` | Level-invariant reference comparison & Golden Curve target modes (`Modern_Electronic`, `Audiophile_Acoustic`, streaming presets, custom reference) | **DONE** | `src/analysis/closed-loop-master.js` (`buildTargetFromReference`, `MASTERING_TARGETS`), `src/analysis/closed-loop-ui.js` |
-| **BP-1** | `universal_ai_daw_blueprint.md` | STFT/ISTFT Hann 75% overlap identity (<-120 dBFS error) & spectral repair (de-click / de-clip) | **PENDING** | Matches Algorithm #62 + spectral repair utility |
-| **BP-2** | `universal_ai_daw_blueprint.md` | Cross-correlation & fractional delay alignment (0.1 sample accuracy) | **PENDING** | Phase/time alignment utility |
+| **BP-1** | `universal_ai_daw_blueprint.md` | STFT/ISTFT Hann 75% overlap identity (<-120 dBFS error) & spectral repair (de-click / de-clip) | **DONE** | `verifyStftIdentity` (< -120 dBFS), `deClick` (> 25 dB SNR), & `deClip` (C1 cubic Hermite, `src/dsp/repair-vocoder-v15.js`) |
+| **BP-2** | `universal_ai_daw_blueprint.md` | Cross-correlation & fractional delay alignment (0.1 sample accuracy) | **DONE** | `estimateSubsampleDelay` + 4-pt Lagrange `alignBufferFractionalDelay` (< 0.1 sample accuracy, `src/dsp/reverbs-alignment-v15.js`) |
 | **BP-3** | `universal_ai_daw_blueprint.md` | Neural vocoder / VQ-VAE / Diffusion / Transformer audio synthesis | **N/A** | Requires GPU/PyTorch ML runtime; outside pure-JS browser mixing/mastering suite |
 | **EL-1** | `ELITE_v2.md`, `State.md.md` | Red-first tests, 3× Correct Gate, `ledger.jsonl` evidence log, `STATE.md` checkpointing | **DONE** | Active in `ledger.jsonl`, `STATE.md`, `tests/pristine/*.test.mjs` |
 | **FL-1** | `FLOW_BROWSER_BUILD_128_TASK_ENVELOPE_V16.md` | Browser OS Vault / Agent Envelope / Cloud-off-by-default security protocol | **N/A** | Pertains to Flow Browser OS shell, not AetherMix Pro Web Audio DSP |
@@ -253,13 +253,11 @@ Status Legend:
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 85 | 3 | 9 | 3 | 100 |
-| Part 3 — Closed-Loop Assistant, Blueprint & Process | 4 | 0 | 2 | 2 | 8 |
-| **Total Roadmap Items** | **124** | **3** | **11** | **5** | **143** |
+| Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
+| Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
+| **Total Roadmap Items** | **138** | **0** | **0** | **5** | **143** |
 
----
-
-## Stage B Ordered Execution Queue (v1.4 Loop)
+## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
 1. **Rule 1.4** — Long-term 10–30 s room resonance detector (peak frequency + Q estimation + un-skip oracle)
 2. **Rule 4.3 / Algo #6 & #35** — ADAA2 saturator mode + ADAA1 vs ADAA2 vs trivial amplitude crossover sweep (un-skip oracle)
@@ -268,3 +266,13 @@ Status Legend:
 5. **CL-1 / CL-2 / CL-3** — Closed-loop mastering assistant (`headroom` / `oXygen` architecture): multi-dimension measurement, bounded specialist routing (EQ / Dynamics / Stereo / Loudness), pure-JS offline master chain re-render & re-measure loop, level-invariant reference & Golden Curve targets, deterministic run cassette, and dark FabFilter/iZotope-style UI panel + browser check
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
+
+## v1.6 Integration Follow-ups
+
+All applicable entries in the original 143-item roadmap are implemented and tested. Some processors remain standalone modules; these integration follow-ups are additional work and are not counted as separate original roadmap items.
+
+1. Expose LR4 all-pass phase compensation (#57) in the live multiband parallel/bypass path.
+2. Add a live or clip-level UI and offline-chain control for STFT spectral ducking (#91).
+3. Add automatic delay compensation across live and offline tracks using the #89 latency API and BP-2 alignment.
+4. Add clip/track UI for BP-1 de-click and de-clip repair.
+5. Add a clip time-stretch UI for the phase vocoder (#63).

@@ -189,3 +189,26 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.4 Milestone 7 — STFT/ISTFT, Dynamic Resonance, Upward Expander & BWF/iXML (#62, #79, #93, #97) (2026-12-31)
 - Added `src/dsp/spectral-delivery-v14.js` and `tests/spectral-delivery-v14.test.mjs`.
 - Unit tests: **202 PASS / 0 FAIL / 0 SKIP**.
+
+### v1.5 Milestone 1 — Live Wiring of v1.4 Kernels & BWF/iXML Export (2026-12-31)
+- Wired `fdnreverb`, `mbsidechain`, `tptsvf` (+ Linear-Phase FIR), `tilteq`, and `expander` into AudioWorklet, fallbacks, Master DSP Rack, track inserts, presets/undo, and offline render.
+- Added BWF/iXML WAV export checkbox and metadata embedding.
+- Unit tests: **206 PASS / 0 FAIL / 0 SKIP**; Browser checks: **80/80 PASS, 0 console errors**.
+
+### v1.5 Milestone 2 — Algo #33 ADAA2 Wavefolder & Algo #43 Chorus/Flanger (2026-12-31)
+- Added `src/dsp/modulation-wavefolder.js` + `tests/wavefolder-chorus.test.mjs`; wired `wavefolder` and `chorus` into live AudioWorklet inserts & UI.
+- Unit tests: **210 PASS / 0 FAIL / 0 SKIP**.
+
+### v1.5 Milestone 3 — Algo #55 Haas, #56 Phase Rotation, #57 LR4 All-Pass Comp & #91 STFT Spectral Ducking (2026-12-31)
+- Added RBJ `allpass` to `Biquad` in `src/dsp/kernels.js`, created `src/dsp/spatial-spectral-v15.js` + `tests/spatial-spectral-v15.test.mjs`; wired `haas` and `phaserot` as live AudioWorklet inserts.
+- Unit tests: **215 PASS / 0 FAIL / 0 SKIP**.
+
+- **2026-12-31 (v1.5 Milestone 4)**: Implemented & wired #44 Schroeder reverb, #45 Moorer reverb, #89 host latency reporting/compensation, #100 universal bypass null-test (all 18 live AudioWorklet processors), and BP-2 0.1-sample fractional delay alignment. Suite: **220 pass / 0 fail / 0 skip**.
+
+### v1.5 Milestone 5 — Repair, Time-Stretch, Session Restore Fix & Final Verification (2026-12-31)
+- Added BP-1 de-click, de-clip and STFT identity verification and #63 phase-vocoder time-stretch as offline utilities.
+- Fixed duplicate insert IDs after restoring sessions, which froze the browser when another DSP insert was added.
+- Added matching UI controls for all 11 v1.5 inserts, individual browser checks for those controls, master-rack control checks and browser-check timeouts.
+- Unit tests: **228 PASS / 0 FAIL / 0 SKIP**; browser checks: **95/95 PASS, 0 console errors**.
+- Roadmap: **138 DONE / 0 PARTIAL / 0 PENDING / 5 N/A** (143 items).
+- App lines: **18627** core; **29347** full.

@@ -146,7 +146,13 @@ export class GroupBus {
     if (this.inserts.some((s) => s.type === type)) return this.inserts.find((s) => s.type === type);
     const processor = createGroupInsert(this.ctx, type, state);
     const enabled = typeof opts.enabled === "boolean" ? opts.enabled : !(state && state.bypass);
-    const slot = { id: opts.id || `gins_${this.id}_${this._insertSeq++}`, type, enabled, processor };
+    let id = opts.id;
+    if (!id) {
+      do {
+        id = `gins_${this.id}_${this._insertSeq++}`;
+      } while (this.inserts.some((slot) => slot.id === id));
+    }
+    const slot = { id, type, enabled, processor };
     this._applyEnabled(slot, enabled);
     this.inserts.push(slot);
     this._rewire();

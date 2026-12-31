@@ -178,6 +178,10 @@ export class Biquad {
         b0 = 1 + alpha * A; b1 = -2 * cw; b2 = 1 - alpha * A;
         a0 = 1 + alpha / A; a1 = -2 * cw; a2 = 1 - alpha / A;
         break;
+      case "allpass":
+        b0 = 1 - alpha; b1 = -2 * cw; b2 = 1 + alpha;
+        a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha;
+        break;
       case "lowpass":
       default:
         b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = (1 - cw) / 2;

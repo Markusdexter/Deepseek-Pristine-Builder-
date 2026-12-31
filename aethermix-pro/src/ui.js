@@ -898,7 +898,8 @@ function bootstrap() {
     const bits = Number(fmtVal) === 16 ? 16 : Number(fmtVal) === 32 ? 32 : 24;
     setStatus(`Rendering ${bits}-bit${bits === 32 ? " float" : ""} WAV${normalize ? ` (norm ${targetLUFS} LUFS)` : ""}...`);
     try {
-      const { blob, verification } = await engine.exportWav({ bitDepth: bits, dither, normalize, targetLUFS });
+      const includeBwf = Boolean($("exportBwf")?.checked);
+      const { blob, verification } = await engine.exportWav({ bitDepth: bits, dither, normalize, targetLUFS, includeBwf });
       triggerDownload(blob, `AetherMixPro_Master_${bits}bit${bits === 32 ? "float" : ""}.wav`);
       setStatus(
         `Exported ${bits}-bit WAV (${(blob.size / 1048576).toFixed(2)} MB, dither: ${bits === 32 ? "n/a" : dither}) | Verified: ${verification.finalLUFS.toFixed(1)} LUFS, True Peak ${verification.verifiedTruePeakDb.toFixed(2)} dBTP (${verification.ceilingPassed ? "PASS" : "OVER"})`

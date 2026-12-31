@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.5.0] - 2026-12-31 (Live Kernel Wiring + Pending Roadmap Algorithms)
+
+### Added
+- **Live wiring of v1.4 kernels**: FDN reverb, multiband sidechain, TPT SVF / linear-phase FIR, tilt EQ and expander are available in live AudioWorklet processing and offline rendering; WAV export embeds selectable BWF (bext) and iXML metadata.
+- **#33 ADAA2 wavefolder and #43 chorus/flanger**: live track inserts.
+- **#55 Haas widening and #56 all-pass phase rotation**: live track inserts, with Haas mono comb-filtering telemetry.
+- **#57 LR4 all-pass phase compensation and #91 STFT spectral ducking**: tested processing utilities.
+- **#44 Schroeder and #45 Moorer reverbs**: live track inserts.
+- **#89 latency reporting and compensation**: MasterDspRack.getTotalLatencySamples(), chain latency calculation and parallel-track compensation utility.
+- **#100 universal bypass null-test**: covers all 18 registered AudioWorklet DSP processors.
+- **BP-2 sub-sample alignment**: cross-correlation delay estimation and fractional-delay alignment.
+- **BP-1 audio repair and #63 phase-vocoder time-stretch**: tested offline utilities for de-clicking, de-clipping, STFT identity verification and time stretching.
+- **Processor controls**: every v1.5 insert now exposes controls matching its DSP parameters, including the chorus/flanger selector and BAND/WIDE/EXT multiband sidechain sources.
+
+### Fixed
+- Restoring a saved session no longer causes newly added track or group inserts to reuse existing insert IDs. Duplicate IDs could freeze the browser through an infinite DSP UI update loop. Duplicate IDs already present in saved track sessions are repaired on restore.
+
+### Verification
+- Unit tests: **228 PASS / 0 FAIL / 0 SKIP**. Browser checks: **95/95 PASS**, **0 console errors**. Browser checks now stream progress, use an automatically assigned DevTools port and fail with a diagnostic after 60 seconds without progress (configurable with AETHERMIX_CHECK_TIMEOUT_MS).
+
 ## [1.4.0] - 2026-12-31 (Doc-Driven Roadmap Build Loop)
 ### Added
 - **Spectral STFT/ISTFT, Dynamic Resonance Suppression, Upward Expander & BWF/iXML Delivery (`src/dsp/spectral-delivery-v14.js`)**: Double-precision Hann 75% COLA STFT/ISTFT (< −120 dBFS reconstruction error, Algo #62), STFT narrow-peak dynamic resonance suppression (Algo #97), soft-knee Upward Expander with sample-identical bypass (Algo #93), and EBU Tech 3285 v2 BWF (`bext`) + `iXML` loudness metadata chunk writer/reader (Algo #79). 4 unit tests (`tests/spectral-delivery-v14.test.mjs`).

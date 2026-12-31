@@ -40,6 +40,14 @@ import {
   tapeCurve,
   tubeCurve
 } from "./kernels.js";
+import { FdnReverbKernel, FDN_DEFAULTS } from "./fdn-reverb.js";
+import { MultibandSidechainKernel, SIDECHAIN_SOURCES } from "./multiband-sidechain.js";
+import { TptSvf, LinearPhaseFir, TiltEqKernel } from "./algorithms-v14.js";
+import { UpwardExpanderKernel } from "./spectral-delivery-v14.js";
+import { WavefolderKernel, WAVEFOLDER_DEFAULTS, ChorusFlangerKernel, CHORUS_DEFAULTS } from "./modulation-wavefolder.js";
+import { HaasWidenerKernel, HAAS_DEFAULTS, AllpassPhaseRotatorKernel, PHASEROT_DEFAULTS } from "./spatial-spectral-v15.js";
+import { SchroederReverbKernel, MoorerReverbKernel } from "./reverbs-alignment-v15.js";
+
 
 const MAX_BLOCK = 128;
 
@@ -917,12 +925,394 @@ export class GlueCompressorKernel extends KernelBase {
   }
 }
 
+
+/* ================================================================== *
+ * v1.5 Wired Kernels: FDN Reverb, Multiband Sidechain, TPT SVF /
+ * Linear-Phase FIR, Tilt EQ, Upward Expander
+ * ================================================================== */
+
+export const FDN_REVERB_DEFAULTS = Object.freeze({
+  bypass: false, predelayMs: 24, decaySec: 0.4, dampingHz: 6500,
+  diffusion: 70, size: 1.0, wet: 0.35, dry: 1.0
+});
+
+export class FdnReverbProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...FDN_REVERB_DEFAULTS };
+    this.core = new FdnReverbKernel(sampleRate);
+    this.core.setParams({ ...this.p, bypass: false });
+    this.core.snapSmoothing();
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.predelayMs = clamp(num(patch.predelayMs, p.predelayMs), 0, 200);
+    p.decaySec = clamp(num(patch.decaySec, p.decaySec), 0.2, 12.0);
+    p.dampingHz = clamp(num(patch.dampingHz, p.dampingHz), 800, 18000);
+    p.diffusion = clamp(num(patch.diffusion, p.diffusion), 0, 100);
+    p.size = clamp(num(patch.size, p.size), 0.5, 2.0);
+    p.wet = clamp(num(patch.wet, p.wet), 0, 1.5);
+    p.dry = clamp(num(patch.dry, p.dry), 0, 1.5);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) {
+    this.core.process(channels, n);
+    for (let c = 0; c < channels.length; c++) {
+      const ch = channels[c];
+      for (let i = 0; i < n; i++) {
+        if (Math.abs(ch[i]) < 1e-10) ch[i] = 0;
+      }
+    }
+    this.meter.grDb = 0;
+  }
+}
+
+export const MBSIDECHAIN_DEFAULTS = Object.freeze({
+  bypass: false, lowCrossoverHz: 150, highCrossoverHz: 3000,
+  sidechainSource: SIDECHAIN_SOURCES.BAND, mode: "downward",
+  lowThreshDb: -16, midThreshDb: -18, highThreshDb: -20,
+  ratio: 2.5, kneeDb: 6, attackMs: 10, releaseMs: 100, scHpfHz: 0, makeupDb: 0
+});
+
+export class MultibandSidechainProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...MBSIDECHAIN_DEFAULTS };
+    this.core = new MultibandSidechainKernel(sampleRate);
+    this._sync();
+  }
+  _sync() {
+    const p = this.p;
+    const base = {
+      ratio: p.ratio, kneeDb: p.kneeDb, attackMs: p.attackMs, releaseMs: p.releaseMs,
+      sidechainSource: p.sidechainSource, sidechainHpfHz: p.scHpfHz,
+      mode: p.mode, makeupDb: p.makeupDb
+    };
+    this.core.setParams({
+      bypass: false,
+      lowCrossoverHz: p.lowCrossoverHz,
+      highCrossoverHz: p.highCrossoverHz,
+      bands: [
+        { ...base, thresholdDb: p.lowThreshDb },
+        { ...base, thresholdDb: p.midThreshDb },
+        { ...base, thresholdDb: p.highThreshDb },
+      ]
+    });
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.lowCrossoverHz = clamp(num(patch.lowCrossoverHz, p.lowCrossoverHz), 50, 800);
+    p.highCrossoverHz = clamp(num(patch.highCrossoverHz, p.highCrossoverHz), Math.max(p.lowCrossoverHz * 1.5, 600), 10000);
+    p.sidechainSource = pick(patch.sidechainSource, [SIDECHAIN_SOURCES.BAND, SIDECHAIN_SOURCES.WIDE, SIDECHAIN_SOURCES.EXT], p.sidechainSource);
+    p.mode = pick(patch.mode, ["downward", "upward"], p.mode);
+    p.lowThreshDb = clamp(num(patch.lowThreshDb, p.lowThreshDb), -48, 0);
+    p.midThreshDb = clamp(num(patch.midThreshDb, p.midThreshDb), -48, 0);
+    p.highThreshDb = clamp(num(patch.highThreshDb, p.highThreshDb), -48, 0);
+    p.ratio = clamp(num(patch.ratio, p.ratio), 1, 16);
+    p.kneeDb = clamp(num(patch.kneeDb, p.kneeDb), 0, 18);
+    p.attackMs = clamp(num(patch.attackMs, p.attackMs), 0.5, 100);
+    p.releaseMs = clamp(num(patch.releaseMs, p.releaseMs), 10, 1000);
+    p.scHpfHz = clamp(num(patch.scHpfHz, p.scHpfHz), 0, 400);
+    p.makeupDb = clamp(num(patch.makeupDb, p.makeupDb), -12, 12);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this._sync();
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) {
+    this.core.process(channels, n);
+    const grs = this.core.getBandGainReductionDb();
+    let maxAbs = 0, worst = 0;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(grs[i]) > maxAbs) { maxAbs = Math.abs(grs[i]); worst = grs[i]; }
+    }
+    this.meter.grDb = worst;
+  }
+}
+
+export const TPTSVF_DEFAULTS = Object.freeze({
+  bypass: false, mode: "lp", cutoffHz: 2000, q: 0.707, mix: 1.0
+});
+
+export class TptSvfProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...TPTSVF_DEFAULTS };
+    this.svfL = new TptSvf(sampleRate);
+    this.svfR = new TptSvf(sampleRate);
+    this.firL = null;
+    this.firR = null;
+    this._lastFirKey = "";
+    this._mix = new OnePoleSmoother(sampleRate, 10, 1.0);
+    this._sync();
+  }
+  _sync() {
+    const p = this.p;
+    const isLin = p.mode === "linphase_lp" || p.mode === "linphase_hp";
+    if (isLin) {
+      const key = p.mode + ":" + Math.round(p.cutoffHz);
+      if (key !== this._lastFirKey) {
+        this._lastFirKey = key;
+        const type = p.mode === "linphase_hp" ? "highpass" : "lowpass";
+        this.firL = new LinearPhaseFir(this.sampleRate, { type, cutoffHz: p.cutoffHz, taps: 129, beta: 8.0 });
+        this.firR = new LinearPhaseFir(this.sampleRate, { type, cutoffHz: p.cutoffHz, taps: 129, beta: 8.0 });
+      }
+      this.latencySamples = this.firL.latencySamples;
+    } else {
+      this.svfL.setParams(p.cutoffHz, p.q);
+      this.svfR.setParams(p.cutoffHz, p.q);
+      this.latencySamples = 0;
+    }
+    this._bypassDelayL.setDelay(this.latencySamples);
+    this._bypassDelayR.setDelay(this.latencySamples);
+    this._mix.setTarget(p.mix);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.mode = pick(patch.mode, ["lp", "hp", "bp", "notch", "linphase_lp", "linphase_hp"], p.mode);
+    p.cutoffHz = clamp(num(patch.cutoffHz, p.cutoffHz), 20, Math.min(20000, this.sampleRate * 0.48));
+    p.q = clamp(num(patch.q, p.q), 0.1, 18);
+    p.mix = clamp(num(patch.mix, p.mix), 0, 1);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this._sync();
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() {
+    this.svfL.reset(); this.svfR.reset();
+    if (this.firL) this.firL.reset();
+    if (this.firR) this.firR.reset();
+  }
+  processActive(channels, n, nCh) {
+    const mode = this.p.mode;
+    const isLin = mode === "linphase_lp" || mode === "linphase_hp";
+    const L = channels[0], R = nCh > 1 ? channels[1] : null;
+    for (let i = 0; i < n; i++) {
+      const mix = this._mix.next();
+      const xL = L[i];
+      const yL = isLin ? this.firL.processSample(xL) : this.svfL.processSample(xL)[mode];
+      L[i] = xL * (1 - mix) + yL * mix;
+      if (R) {
+        const xR = R[i];
+        const yR = isLin ? this.firR.processSample(xR) : this.svfR.processSample(xR)[mode];
+        R[i] = xR * (1 - mix) + yR * mix;
+      }
+    }
+    this.meter.grDb = 0;
+  }
+}
+
+export const TILTEQ_PROC_DEFAULTS = Object.freeze({
+  bypass: false, tiltDb: 0.0, pivotHz: 1000
+});
+
+export class TiltEqProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...TILTEQ_PROC_DEFAULTS };
+    this.core = new TiltEqKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.tiltDb = clamp(num(patch.tiltDb, p.tiltDb), -6, 6);
+    p.pivotHz = clamp(num(patch.pivotHz, p.pivotHz), 200, 4000);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ bypass: false, tiltDb: p.tiltDb, pivotHz: p.pivotHz });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) {
+    this.core.process(channels, n);
+    this.meter.grDb = 0;
+  }
+}
+
+export const EXPANDER_PROC_DEFAULTS = Object.freeze({
+  bypass: false, thresholdDb: -36, ratio: 2.5, kneeDb: 6, attackMs: 2, releaseMs: 80, rangeDb: -36
+});
+
+export class UpwardExpanderProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...EXPANDER_PROC_DEFAULTS };
+    this.core = new UpwardExpanderKernel(sampleRate);
+    this.core.setParams({ ...this.p, bypass: false });
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.thresholdDb = clamp(num(patch.thresholdDb, p.thresholdDb), -72, 0);
+    p.ratio = clamp(num(patch.ratio, p.ratio), 1, 10);
+    p.kneeDb = clamp(num(patch.kneeDb, p.kneeDb), 0, 24);
+    p.attackMs = clamp(num(patch.attackMs, p.attackMs), 0.2, 50);
+    p.releaseMs = clamp(num(patch.releaseMs, p.releaseMs), 10, 1000);
+    p.rangeDb = clamp(num(patch.rangeDb, p.rangeDb), -60, 0);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) {
+    let preSq = 0, postSq = 0;
+    const L = channels[0];
+    for (let i = 0; i < n; i++) preSq += L[i] * L[i];
+    this.core.process(channels, n);
+    for (let i = 0; i < n; i++) postSq += L[i] * L[i];
+    this.meter.grDb = preSq > 1e-18 ? clamp(10 * Math.log10((postSq + 1e-24) / preSq), -60, 0) : 0;
+  }
+}
+
+export class WavefolderProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...WAVEFOLDER_DEFAULTS };
+    this.core = new WavefolderKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.shape = pick(patch.shape, ["sine", "triangle"], p.shape);
+    p.drive = clamp(num(patch.drive, p.drive), 0.25, 8.0);
+    p.symmetry = clamp(num(patch.symmetry, p.symmetry), -0.5, 0.5);
+    p.mix = clamp(num(patch.mix, p.mix), 0, 1);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
+}
+
+export class ChorusFlangerProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...CHORUS_DEFAULTS };
+    this.core = new ChorusFlangerKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.mode = pick(patch.mode, ["chorus", "flanger"], p.mode);
+    p.baseDelayMs = clamp(num(patch.baseDelayMs, p.baseDelayMs), 0.5, 45);
+    p.depthMs = clamp(num(patch.depthMs, p.depthMs), 0, 20);
+    p.rateHz = clamp(num(patch.rateHz, p.rateHz), 0.05, 8.0);
+    p.feedback = clamp(num(patch.feedback, p.feedback), -0.9, 0.9);
+    p.mix = clamp(num(patch.mix, p.mix), 0, 1);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
+}
+
+export class HaasWidenerProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...HAAS_DEFAULTS };
+    this.core = new HaasWidenerKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.delayMs = clamp(num(patch.delayMs, p.delayMs), 0, 30);
+    p.channel = pick(patch.channel, ["L", "R"], p.channel);
+    p.mix = clamp(num(patch.mix, p.mix), 0, 1);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
+}
+
+export class AllpassPhaseRotatorProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...PHASEROT_DEFAULTS };
+    this.core = new AllpassPhaseRotatorKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.freqHz = clamp(num(patch.freqHz, p.freqHz), 40, 8000);
+    p.q = clamp(num(patch.q, p.q), 0.2, 8.0);
+    p.stages = clamp(Math.round(num(patch.stages, p.stages)), 1, 4);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
+}
+
+
+/* ================================================================== *
+ * 17. Schroeder Reverb (Algo #44) & 18. Moorer Reverb (Algo #45)
+ * ================================================================== */
+
+export const SCHROEDER_DEFAULTS = Object.freeze({
+  decay: 0.42,
+  diffusion: 0.65,
+  wet: 0.35,
+  dry: 1.0,
+  bypass: false,
+});
+
+export class SchroederReverbProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this._k = new SchroederReverbKernel(sampleRate);
+    this.setParams(SCHROEDER_DEFAULTS);
+  }
+  setParams(p) {
+    if (!p) return;
+    if (p.bypass !== undefined) this.setBypass(p.bypass);
+    this._k.setParams({ ...p, bypass: false });
+  }
+  getParams() {
+    return { ...this._k.p, bypass: this.bypass };
+  }
+  processActive(channels, n) {
+    this._k.process(channels, n);
+  }
+  reset() { this._k.reset(); }
+}
+
+export const MOORER_DEFAULTS = Object.freeze({
+  predelayMs: 22,
+  decay: 0.42,
+  damping: 0.45,
+  erMix: 0.45,
+  wet: 0.35,
+  dry: 1.0,
+  bypass: false,
+});
+
+export class MoorerReverbProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this._k = new MoorerReverbKernel(sampleRate);
+    this.setParams(MOORER_DEFAULTS);
+  }
+  setParams(p) {
+    if (!p) return;
+    if (p.bypass !== undefined) this.setBypass(p.bypass);
+    this._k.setParams({ ...p, bypass: false });
+  }
+  getParams() {
+    return { ...this._k.p, bypass: this.bypass };
+  }
+  processActive(channels, n) {
+    this._k.process(channels, n);
+  }
+  reset() { this._k.reset(); }
+}
+
 /* ================================================================== *
  * Registry
  * ================================================================== */
 
 export const DSP_INSERT_TYPES = Object.freeze([
-  "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue"
+  "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -932,7 +1322,18 @@ export const DSP_LABELS = Object.freeze({
   exciter: "Harmonic Exciter",
   tape: "Tape / Tube",
   midside: "Mid/Side Utility",
-  glue: "Glue / Upward Comp"
+  glue: "Glue / Upward Comp",
+  fdnreverb: "FDN Reverb",
+  mbsidechain: "Multiband Comp",
+  tptsvf: "TPT SVF / LinPhase",
+  tilteq: "Tilt EQ",
+  expander: "Expander / Gate",
+  wavefolder: "ADAA Wavefolder",
+  chorus: "Chorus / Flanger",
+  haas: "Haas Widener",
+  phaserot: "Phase Rotator",
+  schroeder: "Schroeder Reverb",
+  moorer: "Moorer Reverb"
 });
 
 export function createKernel(type, sampleRate) {
@@ -944,6 +1345,17 @@ export function createKernel(type, sampleRate) {
     case "tape": return new TapeKernel(sampleRate);
     case "midside": return new MidSideKernel(sampleRate);
     case "glue": return new GlueCompressorKernel(sampleRate);
+    case "fdnreverb": return new FdnReverbProcessor(sampleRate);
+    case "mbsidechain": return new MultibandSidechainProcessor(sampleRate);
+    case "tptsvf": return new TptSvfProcessor(sampleRate);
+    case "tilteq": return new TiltEqProcessor(sampleRate);
+    case "expander": return new UpwardExpanderProcessor(sampleRate);
+    case "wavefolder": return new WavefolderProcessor(sampleRate);
+    case "chorus": return new ChorusFlangerProcessor(sampleRate);
+    case "haas": return new HaasWidenerProcessor(sampleRate);
+    case "phaserot": return new AllpassPhaseRotatorProcessor(sampleRate);
+    case "schroeder": return new SchroederReverbProcessor(sampleRate);
+    case "moorer": return new MoorerReverbProcessor(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -957,6 +1369,17 @@ export function defaultsFor(type) {
     case "tape": return { ...TAPE_DEFAULTS };
     case "midside": return { ...MIDSIDE_DEFAULTS };
     case "glue": return { ...GLUE_DEFAULTS };
+    case "fdnreverb": return { ...FDN_REVERB_DEFAULTS };
+    case "mbsidechain": return { ...MBSIDECHAIN_DEFAULTS };
+    case "tptsvf": return { ...TPTSVF_DEFAULTS };
+    case "tilteq": return { ...TILTEQ_PROC_DEFAULTS };
+    case "expander": return { ...EXPANDER_PROC_DEFAULTS };
+    case "wavefolder": return { ...WAVEFOLDER_DEFAULTS };
+    case "chorus": return { ...CHORUS_DEFAULTS };
+    case "haas": return { ...HAAS_DEFAULTS };
+    case "phaserot": return { ...PHASEROT_DEFAULTS };
+    case "schroeder": return { ...SCHROEDER_DEFAULTS };
+    case "moorer": return { ...MOORER_DEFAULTS };
     default: return {};
   }
 }

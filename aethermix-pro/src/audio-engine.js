@@ -234,7 +234,12 @@ export class Track {
    */
   addInsert(type, initialState = null, opts = {}) {
     const processor = createInsertProcessor(this.ctx, type, initialState);
-    const id = opts.id || `ins_${this.id}_${this._insertSeq++}`;
+    let id = opts.id;
+    if (!id) {
+      do {
+        id = `ins_${this.id}_${this._insertSeq++}`;
+      } while (this.inserts.some((slot) => slot.id === id));
+    }
     const enabled = typeof opts.enabled === "boolean" ? opts.enabled : !(initialState && initialState.bypass);
     const slot = { id, type, enabled, processor };
     this._applySlotEnabled(slot, enabled);
@@ -324,7 +329,15 @@ export class Track {
     this.inserts = [];
     for (const s of states) {
       if (!s || !s.type) continue;
-      this.addInsert(s.type, s.state || null, { skipRewire: true, id: s.id, enabled: s.enabled });
+      let id = s.id;
+      if (id && this.inserts.some((slot) => slot.id === id)) {
+        // Repair duplicate ids saved by older versions while preserving all unique ids.
+        const reserved = new Set([...states.map((x) => x && x.id), ...this.inserts.map((slot) => slot.id)]);
+        do {
+          id = `ins_${this.id}_${this._insertSeq++}`;
+        } while (reserved.has(id));
+      }
+      this.addInsert(s.type, s.state || null, { skipRewire: true, id, enabled: s.enabled });
     }
     const eqSlot = this.inserts.find((s) => s.type === "eq");
     if (eqSlot) this.eq = eqSlot.processor;
@@ -1079,7 +1092,15 @@ export class AudioEngine {
       ceilingDb: typeof cfg.ceilingDb === "number" ? cfg.ceilingDb : (this.masterLimiter ? this.masterLimiter.ceilingDb : -1.0),
       enforceCeiling: cfg.enforceCeiling !== false
     });
-    const blob = encodeWavBlob(verification.buffer, bitDepth, { dither });
+    const includeBwf = Boolean(cfg.includeBwf);
+    const bwfMetadata = includeBwf ? {
+      description: cfg.description || "AetherMix Pro Master",
+      originator: "AetherMix Pro v1.5",
+      integratedLufs: verification.finalLUFS,
+      loudnessRangeLu: verification.lraLU,
+      maxTruePeakDbTp: verification.verifiedTruePeakDb,
+    } : null;
+    const blob = encodeWavBlob(verification.buffer, bitDepth, { dither, includeBwf, bwfMetadata });
     return { blob, buffer: verification.buffer, verification };
   }
 

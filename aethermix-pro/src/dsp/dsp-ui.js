@@ -110,6 +110,70 @@ const CONTROLS = {
     { key: "detector", label: "Detector", kind: "select", options: [["rms", "RMS"], ["peak", "Peak"]] },
     { key: "makeupDb", label: "Makeup", kind: "range", min: -12, max: 24, step: 0.1, fmt: db },
     { key: "mix", label: "Parallel Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
+  fdnreverb: [
+    { key: "decaySec", label: "Decay", kind: "range", min: 0.2, max: 6, step: 0.05, fmt: (v) => v.toFixed(2) + " s" },
+    { key: "predelayMs", label: "Pre-Delay", kind: "range", min: 0, max: 100, step: 1, fmt: ms },
+    { key: "dampingHz", label: "HF Damp", kind: "range", min: 1000, max: 16000, step: 100, fmt: hz },
+    { key: "wet", label: "Wet", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
+  mbsidechain: [
+    { key: "sidechainSource", label: "SC Source", kind: "select", options: [["BAND", "Band"], ["WIDE", "Wide"], ["EXT", "External"]] },
+    { key: "lowThreshDb", label: "Low Thresh", kind: "range", min: -48, max: 0, step: 0.5, fmt: db },
+    { key: "midThreshDb", label: "Mid Thresh", kind: "range", min: -48, max: 0, step: 0.5, fmt: db },
+    { key: "highThreshDb", label: "High Thresh", kind: "range", min: -48, max: 0, step: 0.5, fmt: db },
+    { key: "ratio", label: "Ratio", kind: "range", min: 1, max: 12, step: 0.5, fmt: (v) => v.toFixed(1) + ":1" }
+  ],
+  tptsvf: [
+    { key: "mode", label: "Mode", kind: "select", options: [["lp", "TPT LP"], ["hp", "TPT HP"], ["bp", "TPT BP"], ["notch", "TPT Notch"], ["linphase_lp", "LinPhase LP"], ["linphase_hp", "LinPhase HP"]] },
+    { key: "cutoffHz", label: "Cutoff", kind: "range", min: 20, max: 18000, step: 10, fmt: hz },
+    { key: "q", label: "Resonance Q", kind: "range", min: 0.3, max: 10, step: 0.05, fmt: (v) => v.toFixed(2) }
+  ],
+  tilteq: [
+    { key: "tiltDb", label: "Tilt", kind: "range", min: -6, max: 6, step: 0.1, fmt: db },
+    { key: "pivotHz", label: "Pivot", kind: "range", min: 200, max: 4000, step: 10, fmt: hz }
+  ],
+  expander: [
+    { key: "releaseMs", label: "Release", kind: "range", min: 10, max: 1000, step: 1, fmt: ms },
+    { key: "thresholdDb", label: "Threshold", kind: "range", min: -60, max: 0, step: 0.5, fmt: db },
+    { key: "ratio", label: "Ratio", kind: "range", min: 1, max: 8, step: 0.1, fmt: (v) => v.toFixed(1) + ":1" },
+    { key: "rangeDb", label: "Range", kind: "range", min: -60, max: 0, step: 0.5, fmt: db }
+  ],
+  wavefolder: [
+    { key: "shape", label: "Shape", kind: "select", options: [["sine", "Sine ADAA2"], ["triangle", "Triangle"]] },
+    { key: "drive", label: "Drive", kind: "range", min: 0.5, max: 8, step: 0.1, fmt: (v) => v.toFixed(1) + "x" },
+    { key: "symmetry", label: "Symmetry", kind: "range", min: -0.5, max: 0.5, step: 0.01, fmt: (v) => v.toFixed(2) },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
+  chorus: [
+    { key: "mode", label: "Mode", kind: "select", options: [["chorus", "Chorus"], ["flanger", "Flanger"]] },
+    { key: "rateHz", label: "Rate", kind: "range", min: 0.05, max: 8, step: 0.05, fmt: (v) => v.toFixed(2) + " Hz" },
+    { key: "depthMs", label: "Depth", kind: "range", min: 0.1, max: 15, step: 0.1, fmt: ms },
+    { key: "baseDelayMs", label: "Delay", kind: "range", min: 0.5, max: 25, step: 0.1, fmt: ms },
+    { key: "feedback", label: "Feedback", kind: "range", min: -0.85, max: 0.85, step: 0.01, fmt: pct },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
+  haas: [
+    { key: "delayMs", label: "Haas Delay", kind: "range", min: 5, max: 30, step: 0.5, fmt: ms },
+    { key: "channel", label: "Delay Side", kind: "select", options: [["R", "Right"], ["L", "Left"]] },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
+  phaserot: [
+    { key: "freqHz", label: "Center Freq", kind: "range", min: 80, max: 4000, step: 10, fmt: hz },
+    { key: "q", label: "Q", kind: "range", min: 0.3, max: 5, step: 0.05, fmt: (v) => v.toFixed(2) },
+    { key: "stages", label: "Stages", kind: "range", min: 1, max: 4, step: 1, fmt: (v) => String(Math.round(v)) }
+  ],
+  schroeder: [
+    { key: "decay", label: "Decay", kind: "range", min: 0.1, max: 0.95, step: 0.01, fmt: pct },
+    { key: "diffusion", label: "Diffusion", kind: "range", min: 0.1, max: 0.85, step: 0.01, fmt: pct },
+    { key: "wet", label: "Wet", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
+  moorer: [
+    { key: "predelayMs", label: "Pre-Delay", kind: "range", min: 0, max: 80, step: 1, fmt: ms },
+    { key: "decay", label: "Decay", kind: "range", min: 0.1, max: 0.95, step: 0.01, fmt: pct },
+    { key: "damping", label: "HF Damp", kind: "range", min: 0.05, max: 0.9, step: 0.01, fmt: pct },
+    { key: "erMix", label: "Early Refl", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct },
+    { key: "wet", label: "Wet", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
   ]
 };
 
@@ -120,7 +184,9 @@ const SUBTITLES = {
   tape: "Hysteresis memory, head bump, wow & flutter",
   exciter: "Presence + air band harmonics",
   midside: "Per-band width, mono maker, M/S solo",
-  clipper: "Oversampled soft/hard clip, before the limiter"
+  clipper: "Oversampled soft/hard clip, before the limiter",
+  tilteq: "Matched-pivot broad tonal tilt EQ",
+  mbsidechain: "3-band LR4 multiband compressor with SC routing"
 };
 
 function escapeHtml(s) {

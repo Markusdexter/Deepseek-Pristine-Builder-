@@ -3,24 +3,26 @@
  * Usage: node tools/browser-check.mjs [url] [screenshotPath]
  */
 import { spawn } from "node:child_process";
-import { writeFileSync, mkdtempSync } from "node:fs";
+import { writeFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const url = process.argv[2] || "http://localhost:8765/";
 const shot = process.argv[3] || "";
-const port = 9333 + Math.floor(Math.random() * 500);
+let port = 0; // Chrome chooses a free DevTools port and writes it to DevToolsActivePort.
 const profile = mkdtempSync(join(tmpdir(), "aether-chrome-"));
 const chrome = spawn("google-chrome", [
   "--headless=new", "--no-sandbox", "--disable-gpu", "--autoplay-policy=no-user-gesture-required",
-  "--remote-debugging-port=" + port, "--user-data-dir=" + profile, "--window-size=1500,1900", "about:blank"
+  "--remote-debugging-port=0", "--user-data-dir=" + profile, "--window-size=1500,1900", "about:blank"
 ], { stdio: "ignore" });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function getWsUrl() {
   for (let i = 0; i < 50; i++) {
     try {
-      const list = await (await fetch("http://127.0.0.1:" + port + "/json")).json();
+      port = Number(readFileSync(join(profile, "DevToolsActivePort"), "utf8").split(String.fromCharCode(10))[0]);
+      if (!port) throw new Error("DevTools port not ready");
+      const list = await (await fetch("http://127.0.0.1:" + port + "/json", { signal: AbortSignal.timeout(2000) })).json();
       const page = list.find((t) => t.type === "page");
       if (page) return page.webSocketDebuggerUrl;
     } catch {}
@@ -37,8 +39,24 @@ let ws;
 function send(method, params = {}) {
   return new Promise((resolve, reject) => {
     const mid = ++id;
-    pending.set(mid, { resolve, reject });
-    ws.send(JSON.stringify({ id: mid, method, params }));
+    const description = method + (params.expression ? ": " + params.expression.slice(0, 220) : "");
+    lastOperation = description;
+    const timer = setTimeout(() => {
+      pending.delete(mid);
+      abortHarness("DevTools command timed out after " + CHECK_TIMEOUT_MS + " ms");
+      reject(new Error("DevTools command timed out: " + description));
+    }, CHECK_TIMEOUT_MS);
+    pending.set(mid, {
+      resolve(value) { clearTimeout(timer); resolve(value); },
+      reject(error) { clearTimeout(timer); reject(error); }
+    });
+    try {
+      ws.send(JSON.stringify({ id: mid, method, params }));
+    } catch (error) {
+      pending.delete(mid);
+      clearTimeout(timer);
+      reject(error);
+    }
   });
 }
 async function evaluate(expr) {
@@ -46,13 +64,65 @@ async function evaluate(expr) {
   if (r.exceptionDetails) throw new Error("Eval failed: " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
   return r.result.value;
 }
-
 const results = [];
-const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail }); };
+let finished = false;
+let browserClosing = false;
+
+const CHECK_TIMEOUT_MS = Number(process.env.AETHERMIX_CHECK_TIMEOUT_MS || 60000);
+if (!Number.isFinite(CHECK_TIMEOUT_MS) || CHECK_TIMEOUT_MS <= 0) {
+  throw new Error("AETHERMIX_CHECK_TIMEOUT_MS must be a positive number of milliseconds");
+}
+let watchdog = null;
+let lastCheck = "(startup)";
+let lastOperation = "starting Chrome";
+
+function armWatchdog() {
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => abortHarness("no check completed within " + CHECK_TIMEOUT_MS + " ms"), CHECK_TIMEOUT_MS);
+}
+
+function cleanupBrowser() {
+  try { chrome.kill("SIGKILL"); } catch {}
+  try { rmSync(profile, { recursive: true, force: true }); } catch {}
+}
+
+function abortHarness(reason) {
+  if (finished) return;
+  finished = true;
+  clearTimeout(watchdog);
+  const message = "BROWSER CHECK ABORTED: " + reason + "; last completed check: " + lastCheck + "; operation: " + lastOperation;
+  console.error(message);
+  results.push({ name: "browser check completed without timeout or browser failure", ok: false, detail: message });
+  errors.push("harness: " + message);
+  cleanupBrowser();
+  reportAndExit();
+}
+
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok: !!ok, detail });
+  lastCheck = name;
+  armWatchdog();
+  console.error((ok ? "OK  " : "BAD ") + name);
+};
+
+chrome.on("error", (err) => abortHarness("Chrome failed to start: " + err.message));
+chrome.on("exit", (code, signal) => {
+  if (!finished && !browserClosing) abortHarness("Chrome exited unexpectedly (" + (signal || code) + ")");
+});
+process.on("SIGTERM", () => abortHarness("received SIGTERM"));
+process.on("SIGINT", () => abortHarness("received SIGINT"));
 
 try {
+  armWatchdog();
   ws = new WebSocket(await getWsUrl());
-  await new Promise((r) => ws.addEventListener("open", r));
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("DevTools WebSocket connection timed out")), Math.min(CHECK_TIMEOUT_MS, 10000));
+    ws.addEventListener("open", () => { clearTimeout(timer); resolve(); }, { once: true });
+    ws.addEventListener("error", () => { clearTimeout(timer); reject(new Error("DevTools WebSocket connection failed")); }, { once: true });
+  });
+  ws.addEventListener("close", () => {
+    if (!finished && !browserClosing) abortHarness("DevTools WebSocket closed unexpectedly");
+  });
   ws.addEventListener("message", (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) {
@@ -378,6 +448,29 @@ try {
   check("v1.3 loads legacy v1.2 EQ band state", compat.n === 6 && compat.slope === 12 && compat.dyn === false && compat.off === false, JSON.stringify(compat));
 
   // Take screenshot while demo session with inserts/meters/graph/vectorscope is active!
+
+  // v1.5 Milestones 2-4 live inserts (wavefolder, chorus, haas, phaserot, schroeder, moorer) & host latency API (#89)
+  const v15ExtraTypes = ["wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer"];
+  const v15Extra = JSON.parse(await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; const rack = window.AetherMix.masterDsp;" +
+    "e.generateDemoSession(); const tr = e.tracks[0];" +
+    "const added = [];" +
+    "for (const type of " + JSON.stringify(v15ExtraTypes) + ") { added.push({ type, ins: tr.addInsert(type) }); }" +
+    "await new Promise(r => setTimeout(r, 120));" +
+    "const buf = await e.renderOffline();" +
+    "const ch = buf.getChannelData(0); let pk = 0, bad = false;" +
+    "for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (!Number.isFinite(a)) bad = true; if (a > pk) pk = a; }" +
+    "const results = added.map(({ type, ins }) => ({ type, kind: ins && ins.processor ? ins.processor.kind : null, pk, bad }));" +
+    "const totalLat = typeof rack.getTotalLatencySamples === 'function' ? rack.getTotalLatencySamples() : -1;" +
+    "return JSON.stringify({ results, totalLat });" +
+    "})()"));
+  check("v1.5 new inserts (wavefolder, chorus, haas, phaserot, schroeder, moorer) run in worklet & render offline",
+    v15Extra.results.every(r => r.kind === "worklet" && !r.bad && r.pk > 0.01),
+    JSON.stringify(v15Extra.results));
+  check("v1.5 MasterDspRack.getTotalLatencySamples() (#89) returns finite non-negative integer",
+    Number.isInteger(v15Extra.totalLat) && v15Extra.totalLat >= 0,
+    "totalLat=" + v15Extra.totalLat);
+
   if (shot) {
     await evaluate("window.scrollTo(0, 0)");
     await sleep(300);
@@ -477,12 +570,13 @@ try {
   // ---- v1.3 DSP: mastering processors as track inserts and master stages ----
   const dspTypes = ["clipper", "deesser", "transient", "exciter", "tape", "midside", "glue"];
   const dspPanel = JSON.parse(await evaluate("JSON.stringify({ panel: !!document.getElementById('dspMasterPanel'), cards: document.querySelectorAll('#dspMasterGrid .dsp-card').length, rack: !!window.AetherMix.masterDsp, kinds: window.AetherMix.masterDsp ? Object.values(window.AetherMix.masterDsp.stages).map(s => s.kind) : [], menu: [...document.querySelectorAll('select[data-ins-sel]')].some(s => s.querySelector('option[value=clipper]')) })"));
-  check("v1.3 DSP master panel with 7 processor cards", dspPanel.panel && dspPanel.cards === 7 && dspPanel.rack, JSON.stringify(dspPanel));
-  check("v1.3 DSP master stages run on AudioWorklet", dspPanel.kinds.length === 7 && dspPanel.kinds.every(k => k === "worklet"), dspPanel.kinds.join(","));
+  check("v1.3+ DSP master panel with >= 7 processor cards (now 9)", dspPanel.panel && dspPanel.cards >= 7 && dspPanel.rack, JSON.stringify(dspPanel));
+  check("v1.3+ DSP master stages run on AudioWorklet", dspPanel.kinds.length >= 7 && dspPanel.kinds.every(k => k === "worklet"), dspPanel.kinds.join(","));
   check("v1.3 DSP processors listed in track insert menus", dspPanel.menu);
 
   const peakOf = "const peakOf = (b) => { let p = 0; let bad = false; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) { if (!Number.isFinite(d[i])) bad = true; p = Math.max(p, Math.abs(d[i])); } } return { p, bad }; };";
   for (const type of dspTypes) {
+    if (process.env.DEBUG_CHECKS) console.error("START dspTypes:", type);
     const res = await evaluate("(async () => {" + peakOf +
       "const e = window.AetherMix.engine; const tr = e.tracks[0];" +
       "const sel = document.querySelector('[data-ins-sel=\"' + tr.id + '\"]'); sel.value = '" + type + "';" +
@@ -637,6 +731,198 @@ try {
   const clRes = JSON.parse(clCheck);
   check("v1.4 Closed-Loop Master tab renders, runs offline passes & applies chain", clRes.ok, clCheck);
 
+  // v1.5 Live-wired kernels (fdnreverb, mbsidechain, tptsvf, tilteq, expander) + BWF/iXML export check
+  const v15Types = ["fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander"];
+  const v15Check = JSON.parse(await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; const rack = window.AetherMix.masterDsp;" +
+    "e.generateDemoSession(); const tr = e.tracks[0];" +
+    "const results = [];" +
+    "for (const type of " + JSON.stringify(v15Types) + ") {" +
+    "  const ins = tr.addInsert(type);" +
+    "  await new Promise(r => setTimeout(r, 80));" +
+    "  const buf = await e.renderOffline();" +
+    "  const ch = buf.getChannelData(0); let pk = 0, bad = false;" +
+    "  for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (!Number.isFinite(a)) bad = true; if (a > pk) pk = a; }" +
+    "  results.push({ type, kind: ins && ins.processor ? ins.processor.kind : null, pk, bad });" +
+    "}" +
+    "rack.setStage('tilteq', { bypass: false, tiltDb: 4.0, pivotHz: 1000 });" +
+    "rack.setStage('mbsidechain', { bypass: false, sidechainSource: 'WIDE', lowThreshDb: -24, ratio: 4 });" +
+    "const mBuf = await e.renderOffline();" +
+    "rack.setStage('tilteq', { bypass: true }); rack.setStage('mbsidechain', { bypass: true });" +
+    "const wavRes = await e.exportWav({ bitDepth: 24, dither: 'tpdf', includeBwf: true });" +
+    "const arr = new Uint8Array(await wavRes.blob.arrayBuffer());" +
+    "const ascii = new TextDecoder('latin1').decode(arr.subarray(Math.max(0, arr.length - 1400)));" +
+    "return JSON.stringify({ results, masterOk: mBuf.length > 0, hasBext: ascii.includes('bext'), hasIxml: ascii.includes('iXML'), bwfChecked: Boolean(document.getElementById('exportBwf')?.checked) });" +
+    "})()"));
+  check("v1.5 wired inserts (fdnreverb, mbsidechain, tptsvf, tilteq, expander) run in worklet & render offline",
+    v15Check.results.every(r => r.kind === "worklet" && !r.bad && r.pk > 0.01),
+    JSON.stringify(v15Check.results));
+  check("v1.5 master tilteq + mbsidechain render offline & BWF/iXML export embeds bext+iXML",
+    v15Check.masterOk && v15Check.hasBext && v15Check.hasIxml && v15Check.bwfChecked,
+    JSON.stringify({ masterOk: v15Check.masterOk, hasBext: v15Check.hasBext, hasIxml: v15Check.hasIxml, bwfChecked: v15Check.bwfChecked }));
+
+
+  // v1.5: add every new insert through the UI and operate each of its controls.
+  const controlSpecs = {
+    fdnreverb: { decaySec: 1.2, predelayMs: 30, dampingHz: 5000, wet: 0.5 },
+    mbsidechain: { sidechainSource: "EXT", lowThreshDb: -24, midThreshDb: -22, highThreshDb: -20, ratio: 4 },
+    tptsvf: { mode: "linphase_lp", cutoffHz: 4000, q: 1.2 },
+    tilteq: { tiltDb: -3, pivotHz: 1200 },
+    expander: { releaseMs: 120, thresholdDb: -40, ratio: 3, rangeDb: -18 },
+    wavefolder: { shape: "triangle", drive: 3, symmetry: 0.1, mix: 0.6 },
+    chorus: { mode: "flanger", rateHz: 1.5, depthMs: 2, baseDelayMs: 4, feedback: 0.3, mix: 0.5 },
+    haas: { delayMs: 18, channel: "L", mix: 0.7 },
+    phaserot: { freqHz: 800, q: 1.1, stages: 3 },
+    schroeder: { decay: 0.5, diffusion: 0.4, wet: 0.4 },
+    moorer: { predelayMs: 30, decay: 0.5, damping: 0.3, erMix: 0.3, wet: 0.4 }
+  };
+
+  await evaluate("(async () => { const e = window.AetherMix.engine; e.generateDemoSession();" +
+    "for (const tr of e.tracks) { const src = tr.buffer; const n = Math.floor(src.sampleRate * 0.5);" +
+    "const b = e.ctx.createBuffer(src.numberOfChannels, n, src.sampleRate);" +
+    "for (let c = 0; c < src.numberOfChannels; c++) b.copyToChannel(src.getChannelData(c).subarray(0, n), c);" +
+    "tr.buffer = b; }" +
+    "window.AetherMix.syncUIFromEngine(); await new Promise(r => setTimeout(r, 100)); })()");
+
+  for (const [type, spec] of Object.entries(controlSpecs)) {
+    const res = await evaluate("(async () => { const f = " + (async function (type, spec) {
+      const A = window.AetherMix, e = A.engine, tr = e.tracks[0];
+      const sel = [...document.querySelectorAll("select[data-ins-sel]")].find(x => x.dataset.insSel === tr.id);
+      if (!sel || ![...sel.options].some(o => o.value === type)) return JSON.stringify({ type, error: "missing menu option" });
+      sel.value = type;
+      const before = new Set(tr.inserts.map(s => s.id));
+      const previous = tr.inserts.map(s => ({ id: s.id, type: s.type }));
+      [...document.querySelectorAll("[data-ins-add]")].find(x => x.dataset.insAdd === tr.id).click();
+      await new Promise(r => setTimeout(r, 120));
+      const slot = tr.inserts[tr.inserts.length - 1];
+      const title = document.querySelector('[data-ins-toggle="' + slot.id + '"]');
+      const params = title && title.closest(".insert-slot").querySelector(".insert-params");
+      const controls = params ? [...params.querySelectorAll("[data-dsp-key]")] : [];
+      const initial = slot.processor.getState();
+      const issues = [];
+      const actualKeys = controls.map(c => c.dataset.dspKey).sort();
+      if (JSON.stringify(actualKeys) !== JSON.stringify(Object.keys(spec).sort())) issues.push("control keys: " + actualKeys.join(","));
+      for (const c of controls) {
+        const key = c.dataset.dspKey;
+        const original = initial[key];
+        if (c.tagName === "SELECT") {
+          if (![...c.options].some(o => o.value === String(original)) || c.value !== String(original)) issues.push(key + ": initial selection");
+        } else if (typeof original !== "number" || original < Number(c.min) || original > Number(c.max) || Math.abs(Number(c.value) - original) > 0.011) {
+          issues.push(key + ": initial value " + c.value + " vs " + original);
+        }
+      }
+      for (const c of controls) {
+        const key = c.dataset.dspKey;
+        if (!(key in spec)) continue;
+        c.value = String(spec[key]);
+        c.dispatchEvent(new Event(c.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+        const got = slot.processor.getState()[key];
+        const expected = spec[key];
+        if (typeof expected === "number" ? Math.abs(got - expected) > 1e-6 || !Number.isFinite(got) : got !== expected) {
+          issues.push(key + ": expected " + expected + ", got " + got);
+        }
+        const label = params.querySelector('[data-dsp-val="' + tr.id + ":" + slot.id + "|" + key + '"]');
+        if (label && /NaN|undefined/.test(label.textContent)) issues.push(key + ": invalid label");
+      }
+      const measure = (b) => {
+        let peak = 0, finite = true;
+        for (let c = 0; c < b.numberOfChannels; c++) {
+          for (const v of b.getChannelData(c)) {
+            if (!Number.isFinite(v)) finite = false;
+            else peak = Math.max(peak, Math.abs(v));
+          }
+        }
+        return { peak, finite };
+      };
+      tr.setInsertEnabled(slot.id, false);
+      let dry;
+      try { dry = await e.renderStemOffline(tr); }
+      finally { tr.setInsertEnabled(slot.id, true); }
+      const stem = await e.renderStemOffline(tr);
+      const audio = measure(stem);
+      let diff = 0;
+      for (let c = 0; c < stem.numberOfChannels; c++) {
+        const x = stem.getChannelData(c), y = dry.getChannelData(c);
+        for (let i = 0; i < x.length; i++) diff = Math.max(diff, Math.abs(x[i] - y[i]));
+      }
+      const saved = JSON.parse(A.presets.exportSessionJson());
+      const savedSlot = saved.tracks[0].inserts.find(s => s.id === slot.id);
+      const persisted = !!savedSlot && savedSlot.type === type && Object.keys(spec).every(k =>
+        typeof spec[k] === "number" ? Math.abs(savedSlot.state[k] - spec[k]) < 1e-6 : savedSlot.state[k] === spec[k]);
+      const out = {
+        type: slot.type, kind: slot.processor.kind, enabled: slot.enabled,
+        unique: !before.has(slot.id) && new Set(tr.inserts.map(s => s.id)).size === tr.inserts.length,
+        controls: controls.length, issues, audio, diff, persisted
+      };
+      tr.removeInsert(slot.id);
+      A.syncUIFromEngine();
+      out.removed = tr.inserts.length === previous.length && !tr.inserts.some(s => s.id === slot.id);
+      return JSON.stringify(out);
+    }).toString() + "; return f(" + JSON.stringify(type) + "," + JSON.stringify(spec) + "); })()");
+    const r = JSON.parse(res);
+    check("v1.5 UI insert " + type + ": controls update DSP, audio renders and state is saved",
+      r.type === type && r.kind === "worklet" && r.enabled && r.unique && r.controls === Object.keys(spec).length &&
+      r.issues.length === 0 && r.audio.finite && r.audio.peak > 0.001 && r.diff > 1e-7 && r.persisted && r.removed,
+      res);
+  }
+
+const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (async function () {
+    const A = window.AetherMix, rack = A.masterDsp;
+    const issues = [];
+    const specs = { tilteq: { tiltDb: 2.5, pivotHz: 1500 }, mbsidechain: { sidechainSource: "WIDE", lowThreshDb: -25, ratio: 3 } };
+    const originals = {};
+    try {
+      for (const [type, spec] of Object.entries(specs)) {
+        const card = document.querySelector('[data-dsp-card="' + type + '"]');
+        if (!card) { issues.push(type + ": missing card"); continue; }
+        originals[type] = rack.stages[type].getState();
+        const enable = card.querySelector('[data-dsp-key="__enable"]');
+        enable.checked = true;
+        enable.dispatchEvent(new Event("change", { bubbles: true }));
+        if (rack.stages[type].getState().bypass) issues.push(type + ": not enabled");
+        for (const [key, value] of Object.entries(spec)) {
+          const c = [...card.querySelectorAll("[data-dsp-key]")].find(x => x.dataset.dspKey === key);
+          if (!c) { issues.push(type + "." + key + ": missing"); continue; }
+          c.value = String(value);
+          c.dispatchEvent(new Event(c.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+          if (rack.stages[type].getState()[key] !== value) issues.push(type + "." + key + ": " + rack.stages[type].getState()[key]);
+        }
+      }
+      const b = await A.engine.renderOffline();
+      let peak = 0, finite = true;
+      for (const v of b.getChannelData(0)) {
+        if (!Number.isFinite(v)) finite = false;
+        else peak = Math.max(peak, Math.abs(v));
+      }
+      return JSON.stringify({ issues, peak, finite });
+    } finally {
+      for (const [type, state] of Object.entries(originals)) rack.setStage(type, state);
+    }
+  }).toString() + "; return f(); })()"));
+  check("v1.5 master tilt EQ and multiband sidechain controls update DSP and render",
+    masterControls.issues.length === 0 && masterControls.finite && masterControls.peak > 0.01, JSON.stringify(masterControls));
+
+  const restoredIds = JSON.parse(await evaluate("(async () => {" +
+    "const A = window.AetherMix, e = A.engine;" +
+    "e.generateDemoSession(); const tr = e.tracks[0];" +
+    "tr.addInsert('wavefolder'); tr.addInsert('chorus'); tr.addInsert('haas');" +
+    "const saved = tr.getInsertsState();" +
+    "const id = await A.saveNamedSession('Restored v1.5 inserts');" +
+    "await A.openSavedSession(id);" +
+    "const restored = e.tracks[0];" +
+    "e.tracks[0] && A.syncUIFromEngine();" +
+    "await new Promise(r => setTimeout(r, 150));" +
+    "const sel = [...document.querySelectorAll('select[data-ins-sel]')].find(x => x.dataset.insSel === restored.id);" +
+    "sel.value = 'clipper';" +
+    "[...document.querySelectorAll('[data-ins-add]')].find(x => x.dataset.insAdd === restored.id).click();" +
+    "await new Promise(r => setTimeout(r, 150));" +
+    "const ids = restored.inserts.map(s => s.id);" +
+    "return JSON.stringify({ ids, count: ids.length, unique: new Set(ids).size === ids.length," +
+    " added: restored.inserts.length === saved.length + 1 && restored.inserts[restored.inserts.length - 1].type === 'clipper', preserved: saved.every((s, i) => restored.inserts[i] && restored.inserts[i].type === s.type && restored.inserts[i].id === s.id) });" +
+    "})()"));
+  check("v1.5 restored session keeps insert ids unique when adding another insert",
+    restoredIds.unique && restoredIds.preserved && restoredIds.added && restoredIds.count === 6, JSON.stringify(restoredIds));
+
   if (shot) {
     await evaluate("(() => { const p = window.AetherMixAutomation; const e = window.AetherMix.engine; e.generateDemoSession(); p.store.fromJSON(null);" +
       "const cols = [[0, 0], [2, -9], [4, -3], [6, -18], [8, 0]];" +
@@ -655,15 +941,23 @@ try {
 } catch (err) {
   errors.push("harness: " + err.message);
 } finally {
-  chrome.kill("SIGKILL");
+  clearTimeout(watchdog);
+  browserClosing = true;
+  cleanupBrowser();
 }
 
+reportAndExit();
+
+function reportAndExit() {
+finished = true;
 let failed = 0;
 for (const r of results) {
   console.log((r.ok ? "PASS " : "FAIL ") + r.name + (r.detail ? "  [" + r.detail + "]" : ""));
   if (!r.ok) failed++;
 }
+console.log("Browser checks: " + (results.length - failed) + "/" + results.length + " PASS");
 console.log("Console errors: " + errors.length);
 for (const e of errors) console.log("  " + e);
 for (const w of logs) console.log("  (warn) " + w);
 process.exit(failed || errors.length ? 1 : 0);
+}
