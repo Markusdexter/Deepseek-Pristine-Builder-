@@ -3,6 +3,7 @@
  * Reference: docs/PRISTINE_SPEC.md §1 (Tiers 1–2)
  */
 import test from "node:test";
+import { EqDspCore } from "../../src/eq-dsp.js";
 import assert from "node:assert/strict";
 import { biquadCoefficients, biquadResponse, cmagDb, lr4SumResponseDb } from "../../src/analysis.js";
 import { GENRE_TARGETS, analyzeMixBuffer, generateSuggestions } from "../../src/assistant.js";
@@ -117,6 +118,52 @@ test("Rule 2.3: RBJ biquad clamps fc <= 0.49*sr (fc=30000 @ 48 kHz -> finite & |
     `expected |H(23520)| = -3.01 +- 0.1 dB, got ${magAtClamp.toFixed(3)} dB`);
 });
 
-test("Rule 2.4: Dynamic EQ intermittent 200 Hz burst oracle", { skip: "PENDING (v13-eq): dynamic EQ bands are being implemented on v13-eq" }, () => {
-  assert.fail("PENDING v13-eq");
+test("Rule 2.4: Dynamic EQ intermittent 200 Hz burst oracle (v13-eq)", () => {
+  const sr = 48000;
+  const core = new EqDspCore(sr, 2);
+  core.setConfig({
+    bypass: false,
+    bands: [
+      {
+        type: "peaking", frequency: 200, gain: 0, Q: 2.0, enabled: true, slope: 12, solo: false,
+        dyn: { enabled: true, threshold: -24, ratio: 4, attack: 5, release: 40, range: -12 }
+      }
+    ]
+  });
+  const block = 128;
+  const runSeg = (amp, sec) => {
+    const n = Math.round(sr * sec);
+    let sq = 0;
+    const inL = new Float32Array(block), outL = new Float32Array(block), outR = new Float32Array(block);
+    let phase = 0;
+    const inc = (2 * Math.PI * 200) / sr;
+    let count = 0;
+    for (let off = 0; off < n; off += block) {
+      const m = Math.min(block, n - off);
+      for (let i = 0; i < m; i++) { inL[i] = amp * Math.sin(phase); phase += inc; }
+      core.process([inL, inL], [outL, outR], m);
+      if (off >= n * 0.4) { // measure settled second half
+        for (let i = 0; i < m; i++) { sq += outL[i] * outL[i]; count++; }
+      }
+    }
+    return Math.sqrt(sq / Math.max(1, count));
+  };
+  // Quiet 200 Hz (-36 dBFS, below -24 dB threshold): near unity gain
+  const quietAmp = Math.pow(10, -36 / 20);
+  const quietRms = runSeg(quietAmp, 0.25);
+  const quietInRms = quietAmp / Math.SQRT2;
+  const quietDiffDb = Math.abs(20 * Math.log10(quietRms / quietInRms));
+  assert.ok(quietDiffDb < 1.0, "below threshold should stay near unity, diff=" + quietDiffDb.toFixed(2) + " dB");
+
+  // Loud 200 Hz burst (-6 dBFS, 18 dB above threshold): dynamically attenuated
+  const loudAmp = Math.pow(10, -6 / 20);
+  const loudRms = runSeg(loudAmp, 0.25);
+  const loudInRms = loudAmp / Math.SQRT2;
+  const loudGainDb = 20 * Math.log10(loudRms / loudInRms);
+  assert.ok(loudGainDb <= -3.0, "loud 200 Hz burst must be dynamically cut >= 3 dB, got " + loudGainDb.toFixed(2) + " dB");
+
+  // Return to quiet: releases back toward unity
+  const relRms = runSeg(quietAmp, 0.35);
+  const relDiffDb = Math.abs(20 * Math.log10(relRms / quietInRms));
+  assert.ok(relDiffDb < 1.0, "after burst ends, dynamic EQ should release to unity, diff=" + relDiffDb.toFixed(2) + " dB");
 });

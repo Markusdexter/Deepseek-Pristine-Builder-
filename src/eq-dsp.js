@@ -386,7 +386,9 @@ export class EqDspCore {
         solo: old ? old.solo : { z1: new Float64Array(this.channels), z2: new Float64Array(this.channels) },
         soloCoeffs: null,
         attC: timeConstantCoeff(band.dyn.attack, this.sampleRate),
-        relC: timeConstantCoeff(band.dyn.release, this.sampleRate)
+        relC: timeConstantCoeff(band.dyn.release, this.sampleRate),
+        ctrlAttC: timeConstantCoeff(band.dyn.attack, this.sampleRate / CTRL_INTERVAL),
+        ctrlRelC: timeConstantCoeff(band.dyn.release, this.sampleRate / CTRL_INTERVAL)
       };
       this._designBand(dsp, band.gain + (band.dyn.enabled ? dsp.delta : 0));
       const dq = Math.max(0.5, Math.min(4, band.Q));
@@ -505,7 +507,7 @@ export class EqDspCore {
       this._dynLevels[i] = levelDb;
       const target = b.enabled ? dynamicGainComputer(levelDb, b.dyn.threshold, b.dyn.ratio, b.dyn.range) : 0;
       // Attack when the dynamic movement grows in magnitude, release when it returns toward zero.
-      const coeff = Math.abs(target) > Math.abs(dsp.delta) ? dsp.attC : dsp.relC;
+      const coeff = Math.abs(target) > Math.abs(dsp.delta) ? dsp.ctrlAttC : dsp.ctrlRelC;
       dsp.delta = flush(target + coeff * (dsp.delta - target));
       this._dynDeltas[i] = dsp.delta;
       const g = b.gain + dsp.delta;
