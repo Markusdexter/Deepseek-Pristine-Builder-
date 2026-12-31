@@ -1,3 +1,4 @@
+import { RealtimeSpectralProcessorKernel, SPECPROC_DEFAULTS } from "./realtime-stft-v17.js";
 import { LinearPhaseFirEqKernel, LINPHASEEQ_DEFAULTS } from "./linear-phase-eq-v17.js";
 /**
  * AetherMix Pro v1.3 — Mastering / mixing processor kernels.
@@ -1318,7 +1319,7 @@ export class MoorerReverbProcessor extends KernelBase {
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1340,7 +1341,8 @@ export const DSP_LABELS = Object.freeze({
   phaserot: "Phase Rotator",
   schroeder: "Schroeder Reverb",
   moorer: "Moorer Reverb",
-  linphaseeq: "Linear-Phase FIR EQ (#20)"
+  linphaseeq: "Linear-Phase FIR EQ (#20)",
+  specproc: "Live STFT Spectral Duck/Res (#91/#93)"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1364,6 +1366,7 @@ export function createKernel(type, sampleRate) {
     case "schroeder": return new SchroederReverbProcessor(sampleRate);
     case "moorer": return new MoorerReverbProcessor(sampleRate);
     case "linphaseeq": return new LinearPhaseFirEqKernel(sampleRate);
+    case "specproc": return new RealtimeSpectralProcessorKernel(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1389,6 +1392,7 @@ export function defaultsFor(type) {
     case "schroeder": return { ...SCHROEDER_DEFAULTS };
     case "moorer": return { ...MOORER_DEFAULTS };
     case "linphaseeq": return { ...LINPHASEEQ_DEFAULTS };
+    case "specproc": return { ...SPECPROC_DEFAULTS };
     default: return {};
   }
 }
