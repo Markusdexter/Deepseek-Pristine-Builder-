@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.3.0 (analysis stream, branch v13-analysis)
+
+### Added
+- `src/analysis/dsp-core.js`: buffer helpers, STFT, spectral centroid/spread/rolloff/flatness, Bark & ERB critical bands, RMS/crest, DC offset, clipping runs, 4x true-peak scan with inter-sample-over detection.
+- `src/analysis/rhythm.js`: log-compressed spectral-flux onset detection, adaptive peak picking, autocorrelation tempo estimation with octave resolution.
+- `src/analysis/offline-analysis.js`: whole-file analysis (loudness history, PLR/PSR, spectral descriptors, stereo width per band, low-end mono check, faults, tempo).
+- `src/analysis/spectrogram.js`: log-frequency STFT spectrogram, colour maps, canvas view with hover readout and live scrolling mode.
+- `src/analysis/masking.js`: critical-band masking between track pairs and against the rest of the mix, conflict ranges and suggested cuts.
+- `src/analysis/smart-assistant.js`: platform targets, gain staging, ranked explained suggestions, Mastering Assistant chain proposal.
+- `src/analysis/apply-actions.js`: applies master and track actions (fader, track EQ, track compressor, full master chain).
+- `src/analysis/reference-plus.js`: loudness-matched multi-reference averaging, difference report, IndexedDB reference store.
+- `src/analysis/analysis-worker.js` + `worker-client.js`: Web Worker execution with main-thread fallback.
+- `src/analysis/analysis-panel.js` + `analysis.css`: Analysis Lab UI.
+- `tests/v13-analysis.test.mjs`: 27 new unit tests (69 total).
+- `tools/browser-check.mjs`: 12 new checks (42 total) and `docs/screenshot-analysis.png`.
+
+### Changed
+- `src/panels.js`: loads the Analysis Lab after the existing panels (+7 lines, marked `// v1.3 ANALYSIS`).
+- References are now kept with saved sessions and the autosave (previously a v1.2 limitation).
+
 ## v1.2.0 (pass 3)
 
 ### Added
