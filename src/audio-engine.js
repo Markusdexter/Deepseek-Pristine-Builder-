@@ -23,6 +23,8 @@ import {
   normalizeAndVerifyBuffer,
   exportCompressedAudio
 } from "./exporter.js";
+// v1.3 MIXER: subgroup buses, VCA groups and per-track mixer workflow extension
+import { installMixerEngine, ensureTrackMixerNodes, setOfflineInsertFactory, buildOfflineTrackMixer } from "./groups.js";
 
 export { encodeWavArrayBuffer, encodeWavBlob };
 
@@ -186,6 +188,7 @@ export class Track {
     this._primaryComp = compSlot.processor;
     this.compressor = compSlot.processor.node;
     this._rewireInserts();
+    ensureTrackMixerNodes(this); // v1.3 MIXER: trim/polarity input stage, stereo width, post-fader VCA node
   }
 
   /** Reconnect input -> insert[0] -> ... -> insert[n-1] -> panner cleanly. */
@@ -452,6 +455,7 @@ export class AudioEngine {
     this.workletMeter = null;
     this.useWorkletLimiter = true;
     this.limiterKind = "dynamics-fallback";
+    installMixerEngine(this); // v1.3 MIXER
   }
 
   /** Initialize AudioContext and wire the full master processing chain + aux buses + monitor bus. */
@@ -896,6 +900,10 @@ export class AudioEngine {
    * @returns {Promise<AudioBuffer>}
    */
   async renderOffline(opts = {}) {
+    // v1.3 MIXER: sessions using groups, VCAs, trim, polarity or width render through the mixer renderer
+    if (typeof this.renderOfflineWithMixer === "function" && !opts.__legacyMixer) {
+      return this.renderOfflineWithMixer(opts, (o) => this.renderOffline({ ...(o || {}), __legacyMixer: true }));
+    }
     const duration = this.getDuration();
     if (duration <= 0) throw new Error("No audio tracks loaded to render.");
     const sampleRate = opts.sampleRate || (this.ctx ? this.ctx.sampleRate : 48000);
@@ -994,6 +1002,10 @@ export class AudioEngine {
       }
     }
 
+    // v1.3 MIXER: stems include trim/polarity/width/VCA and, when routed, the track's group bus
+    if (typeof this._renderStemWithMixer === "function" && this._stemNeedsMixer && this._stemNeedsMixer(track)) {
+      return this._renderStemWithMixer(track, opts, offline, bus, offRevBus, offDlyBus);
+    }
     this._buildOfflineTrack(offline, track, bus, offRevBus, offDlyBus);
     bus.connect(offline.destination);
     return offline.startRendering();
@@ -1058,6 +1070,20 @@ export class AudioEngine {
       const blob = encodeWavBlob(buf, bitDepth, { dither });
       results.push({ trackId: tr.id, name: tr.name, blob });
     }
+    // v1.3 MIXER: optionally append one stem per subgroup bus (members summed through the bus)
+    if (opts.includeGroups && typeof this.renderGroupStems === "function") {
+      results.push(...await this.renderGroupStems({ bitDepth, dither }));
+    }
     return results;
   }
 }
+
+// v1.3 MIXER: expose the private insert factory to the offline mixer renderer (groups.js)
+setOfflineInsertFactory((offline, slot) => {
+  const proc = createInsertProcessor(offline, slot.type, typeof slot.processor.getState === "function" ? slot.processor.getState() : null);
+  if (!slot.enabled) {
+    if (typeof proc.setBypass === "function") proc.setBypass(true);
+    else if (typeof proc.setParams === "function") proc.setParams({ bypass: true });
+  }
+  return proc;
+});

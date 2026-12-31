@@ -64,8 +64,17 @@ export function captureSessionState(engine) {
       sendReverb: typeof t.sendReverbLevel === "number" ? t.sendReverbLevel : 0,
       sendDelay: typeof t.sendDelayLevel === "number" ? t.sendDelayLevel : 0,
       inserts: typeof t.getInsertsState === "function" ? t.getInsertsState() : null,
-      eq: t.eq.getState()
-    }))
+      eq: t.eq.getState(),
+      // v1.3 MIXER: per-track workflow fields (order follows the engine.tracks array order)
+      trimDb: typeof t.trimDb === "number" ? t.trimDb : 0,
+      polarity: Boolean(t.polarity),
+      width: typeof t.width === "number" ? t.width : 1,
+      groupId: t.groupId || null,
+      vcaIds: Array.isArray(t.vcaIds) ? [...t.vcaIds] : [],
+      armed: Boolean(t.armed)
+    })),
+    // v1.3 MIXER: subgroup buses, VCA groups, aux solo-safe flags, console view
+    mixer: typeof engine.getMixerState === "function" ? engine.getMixerState() : undefined
   };
 }
 
@@ -125,6 +134,12 @@ export function applySessionState(engine, state, opts = {}) {
       if (track) applyTrackState(engine, track, ts);
     }
     engine.updateMuteSolo();
+  }
+
+  // v1.3 MIXER: restore groups/VCAs and per-track mixer fields (defaults for older sessions)
+  if (typeof engine.applyMixerState === "function") {
+    const byName = !(restoreTracks && Array.isArray(state.tracks));
+    engine.applyMixerState(byName ? { ...state, __matchByName: true } : state);
   }
 
   if (state.master) applyMasterState(engine, state.master);

@@ -509,6 +509,9 @@ export function renderTracks() {
     })
   );
 
+  // v1.3 MIXER: let the mixer workflow UI decorate the freshly rendered strips
+  window.dispatchEvent(new CustomEvent("aethermix:tracks-rendered"));
+
   // Drag-and-drop insert reordering within a track
   let dragInfo = null;
   container.querySelectorAll("[data-ins-drag]").forEach((slotEl) => {
@@ -1011,5 +1014,15 @@ window.addEventListener("DOMContentLoaded", async () => {
   } catch (err) {
     console.error("AetherMix: feature panels failed to initialise", err);
     setStatus("Some panels failed to load: " + err.message);
+  }
+});
+
+// v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
+window.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const mixerUi = await import("./mixer-ui.js");
+    mixerUi.initMixerUI();
+  } catch (err) {
+    console.error("AetherMix: mixer workflow failed to initialise", err);
   }
 });
