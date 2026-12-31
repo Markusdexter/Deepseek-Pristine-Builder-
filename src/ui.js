@@ -1045,6 +1045,7 @@ import "./sidechain-ui.js"; // v1.8 M1: Live external sidechain router for specp
 import "./album-sequencer-ui.js"; // v1.8 M2: Album mastering sequencer & CUE sheet
 import "./clip-editing-ui.js"; // v1.8 M4: Non-destructive clip fades & BPM beat-grid snapping
 import "./project-archive-ui.js"; // v1.8 M5: Single-file .aethermix project archive
+import "./qc-report-ui.js"; // v1.8 M8: Mastering QC & Mix Diagnostics report
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
