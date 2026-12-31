@@ -28,6 +28,23 @@
 - `src/ui.js`: loads the interactive EQ after the panels, lets it draw the master curve and render the band controls, and guards the track L/M/H sliders when a track EQ has fewer than 3 bands.
 - `index.html`: version badge updated to v1.3.
 
+## v1.3.0 (in progress — Pristine Spec Conformance pass)
+
+### Added
+- `docs/PRISTINE_SPEC.md`: Numbered Tier 0–7 DSP, numerical discipline, closed-loop assistant, build-order, evidence-ledger, and merge-gate specification distilled from `Markusdexter/Deepseek-Pristine-Builder-`.
+- `docs/PRISTINE_AUDIT.md`: Rule-by-rule conformance audit of master against every Pristine rule (13 PASS, 12 FAIL→FIXED, 10 PENDING for parallel v1.3 branches).
+- `src/pristine-dsp.js`: Pure DOM-free DSP primitives (`DCBlocker`, `OnePoleSmoother`, `kahanSum`, `adaa1Tanh`, `oversample4xSaturate`, `monoSumCheck`, `pinkNoiseKellet`, `nullTestIdentity`).
+- `src/golden-curves.js`: `Modern_Electronic` and `Audiophile_Acoustic` 24-band Bark psychoacoustic targets from `golden-curves.json`, plus Zwicker-Terhardt `hzToBark`, `barkBandEnergies`, and `goldenCurveToThirdOctave`.
+- `tests/pristine/*.test.mjs`: 35 red-test oracles across 5 tiered test files (25 active passing, 10 `test.skip`ped PENDING parallel v1.3 branches).
+- `ledger.jsonl` & `STATE.md`: Append-only evidence ledger and checkpoint state file per the Pristine Builder Contract.
+
+### Fixed (`// v1.3 PRISTINE`)
+- `src/analysis.js` & `src/effects.js`: Clamped RBJ biquad `fc <= 0.49 * sampleRate` before computing `w0` (Rule 2.3; prevents unstable poles when `fc >= 0.5 * sr`).
+- `src/effects.js`: Inserted a 12 Hz DC-blocking highpass filter before `Saturator`'s asymmetric `WaveShaperNode` (Rule 0.2).
+- `src/exporter.js`: Gated 2nd-order noise-shaped dither to `sampleRate >= 44100 Hz` with automatic fallback to TPDF below 44.1 kHz (Rule 7.1).
+- `src/fx-extra.js`: Raised `ConvolutionReverb` default `predelay` from 18 ms to 20 ms to preserve direct transients (Rule 5.2).
+- `src/assistant.js`: Registered `modern_electronic` and `audiophile_acoustic` Golden Curve targets in `GENRE_TARGETS` while preserving all 8 existing targets.
+
 ## v1.2.0 (pass 3)
 
 ### Added

@@ -155,6 +155,8 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
 
   const numChannels = audioBuffer.numberOfChannels;
   const sampleRate = audioBuffer.sampleRate;
+  // v1.3 PRISTINE (Rule 7.1): noise shaping is only legal at sampleRate >= 44.1 kHz
+  if (ditherMode === "noise-shaped" && sampleRate < 44100) ditherMode = "tpdf";
   const numFrames = audioBuffer.length;
   const isFloat32 = bitDepth === 32;
   const bytesPerSample = isFloat32 ? 4 : bitDepth === 16 ? 2 : 3;
