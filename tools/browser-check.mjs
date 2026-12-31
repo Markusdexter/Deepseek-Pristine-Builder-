@@ -233,6 +233,71 @@ try {
   check("IndexedDB session save & list", !!idb.id && idb.listLen >= 1 && idb.autoOk, idbRes);
 
   // Reload page and verify autosave + undo history restore automatically
+  // ---- v1.3 DSP: mastering processors as track inserts and master stages ----
+  const dspTypes = ["clipper", "deesser", "transient", "exciter", "tape", "midside", "glue"];
+  const dspPanel = JSON.parse(await evaluate("JSON.stringify({ panel: !!document.getElementById('dspMasterPanel'), cards: document.querySelectorAll('#dspMasterGrid .dsp-card').length, rack: !!window.AetherMix.masterDsp, kinds: window.AetherMix.masterDsp ? Object.values(window.AetherMix.masterDsp.stages).map(s => s.kind) : [], menu: [...document.querySelectorAll('select[data-ins-sel]')].some(s => s.querySelector('option[value=clipper]')) })"));
+  check("v1.3 DSP master panel with 7 processor cards", dspPanel.panel && dspPanel.cards === 7 && dspPanel.rack, JSON.stringify(dspPanel));
+  check("v1.3 DSP master stages run on AudioWorklet", dspPanel.kinds.length === 7 && dspPanel.kinds.every(k => k === "worklet"), dspPanel.kinds.join(","));
+  check("v1.3 DSP processors listed in track insert menus", dspPanel.menu);
+
+  const peakOf = "const peakOf = (b) => { let p = 0; let bad = false; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) { if (!Number.isFinite(d[i])) bad = true; p = Math.max(p, Math.abs(d[i])); } } return { p, bad }; };";
+  for (const type of dspTypes) {
+    const res = await evaluate("(async () => {" + peakOf +
+      "const e = window.AetherMix.engine; const tr = e.tracks[0];" +
+      "const sel = document.querySelector('[data-ins-sel=\"' + tr.id + '\"]'); sel.value = '" + type + "';" +
+      "document.querySelector('[data-ins-add=\"' + tr.id + '\"]').click();" +
+      "await new Promise(r => setTimeout(r, 150));" +
+      "const slot = tr.inserts[tr.inserts.length - 1];" +
+      "const title = document.querySelector('[data-ins-toggle=\"' + slot.id + '\"]');" +
+      "const params = title ? title.closest('.insert-slot').querySelector('.insert-params') : null;" +
+      "const controls = params ? params.querySelectorAll('[data-dsp-key]').length : 0;" +
+      "const rendered = peakOf(await e.renderOffline());" +
+      "const stem = peakOf(await e.renderStemOffline(tr));" +
+      "return JSON.stringify({ type: slot.type, kind: slot.processor.kind, enabled: slot.enabled, title: title ? title.textContent : '', controls, rendered, stem });" +
+      "})()");
+    const r = JSON.parse(res);
+    const ok = r.type === type && r.kind === "worklet" && r.enabled && r.controls > 0 &&
+      !r.rendered.bad && r.rendered.p > 0.01 && !r.stem.bad && r.stem.p > 0.001;
+    check("v1.3 DSP insert " + type + ": added via UI, audio flows, offline render + stem", ok, res);
+  }
+
+  const masterClip = JSON.parse(await evaluate("(async () => {" + peakOf +
+    "const e = window.AetherMix.engine; const rack = window.AetherMix.masterDsp;" +
+    "const lim = e.masterLimiter.getState(); e.masterLimiter.setParams({ bypass: true });" +
+    "rack.stages.clipper.setParams({ bypass: true }); const off = peakOf(await e.renderOffline());" +
+    "rack.stages.clipper.setParams({ bypass: false, driveDb: 12, ceilingDb: -12, mode: 'hard', knee: 0 }); const on = peakOf(await e.renderOffline());" +
+    "rack.stages.clipper.setParams({ bypass: true, driveDb: 0, ceilingDb: -0.3, mode: 'soft', knee: 0.5 }); e.masterLimiter.setState(lim);" +
+    "return JSON.stringify({ off: off.p, on: on.p, bad: off.bad || on.bad, ceiling: Math.pow(10, -12 / 20) });" +
+    "})()"));
+  check("v1.3 DSP master clipper limits offline render before the limiter", !masterClip.bad && masterClip.on <= masterClip.ceiling * 1.03 && masterClip.on < masterClip.off, JSON.stringify(masterClip));
+
+  const sess = JSON.parse(await evaluate("(() => {" +
+    "const A = window.AetherMix; const e = A.engine; const rack = A.masterDsp;" +
+    "A.history.commit('DSP test', () => { rack.setStage('glue', { bypass: false, thresholdDb: -22, mix: 0.6 }); rack.setStage('tape', { bypass: false, drive: 0.45, wow: 0.2 }); });" +
+    "const json = JSON.parse(A.presets.exportSessionJson());" +
+    "const saved = { glue: json.master.dsp && json.master.dsp.glue.thresholdDb, tape: json.master.dsp && json.master.dsp.tape.drive, inserts: json.tracks[0].inserts.map(i => i.type) };" +
+    "A.history.undo(); const undone = rack.stages.glue.bypass;" +
+    "A.history.redo(); const redone = { bypass: rack.stages.glue.bypass, thr: rack.stages.glue.getState().thresholdDb };" +
+    "const uiThr = document.querySelector('[data-dsp-card=glue] [data-dsp-key=thresholdDb]').value;" +
+    "return JSON.stringify({ saved, undone, redone, uiThr });" +
+    "})()"));
+  check("v1.3 DSP master state saved in session JSON with DSP inserts", sess.saved.glue === -22 && sess.saved.tape === 0.45 && dspTypes.every(t => sess.saved.inserts.includes(t)), JSON.stringify(sess.saved));
+  check("v1.3 DSP undo/redo restores master DSP state", sess.undone === true && sess.redone.bypass === false && sess.redone.thr === -22, JSON.stringify({ undone: sess.undone, redone: sess.redone }));
+  check("v1.3 DSP panel syncs after redo", Number(sess.uiThr) === -22, "slider=" + sess.uiThr);
+
+  const oldSess = JSON.parse(await evaluate("(async () => {" +
+    "const A = window.AetherMix; const rack = A.masterDsp;" +
+    "const json = JSON.parse(A.presets.exportSessionJson()); delete json.master.dsp;" +
+    "json.tracks.forEach(t => { t.inserts = t.inserts.filter(i => ['eq','compressor','saturator','delay','reverb'].includes(i.type)); });" +
+    "rack.setStage('clipper', { bypass: false, driveDb: 6 });" +
+    "let err = null; try { A.presets.importJson(JSON.stringify(json)); } catch (e) { err = e.message; }" +
+    "await new Promise(r => setTimeout(r, 100));" +
+    "const clip = rack.stages.clipper.getState();" +
+    "const types = A.engine.tracks[0].inserts.map(i => i.type);" +
+    "return JSON.stringify({ err, clipBypass: clip.bypass, clipDrive: clip.driveDb, types, tracks: A.engine.tracks.length });" +
+    "})()"));
+  check("v1.3 DSP older session (no master DSP, v1.2 inserts) loads and resets DSP to bypassed", !oldSess.err && oldSess.clipBypass === true && oldSess.clipDrive === 0 && oldSess.tracks === 3, JSON.stringify(oldSess));
+
   await send("Page.reload");
   await sleep(2500);
   const afterReload = await evaluate("JSON.stringify({ tracks: window.AetherMix.engine.tracks.length, undoLen: window.AetherMix.history.undoStack.length, badge: document.getElementById('autosaveBadge').textContent })");

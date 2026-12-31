@@ -33,7 +33,8 @@ export function captureSessionState(engine) {
         multiband: engine.masterMultiband.getState(),
         imager: engine.masterImager.getState(),
         limiter: engine.masterLimiter.getState(),
-        outputDb: engine.masterVolumeDb
+        outputDb: engine.masterVolumeDb,
+        dsp: engine.masterDsp ? engine.masterDsp.getState() : undefined // v1.3 DSP
       }
     : null;
 
@@ -173,6 +174,11 @@ export function applyMasterState(engine, m) {
   if (m.multiband) engine.masterMultiband.setState(m.multiband);
   if (m.imager) engine.masterImager.setState(m.imager);
   if (m.limiter) engine.masterLimiter.setState(m.limiter);
+  // v1.3 DSP: restore master DSP rack; older sessions/presets without it reset to bypassed defaults
+  if (engine.masterDsp) {
+    if (m.dsp) engine.masterDsp.setState(m.dsp);
+    else engine.masterDsp.resetToDefaults();
+  }
   if (typeof m.outputDb === "number") engine.setMasterVolume(m.outputDb);
 }
 

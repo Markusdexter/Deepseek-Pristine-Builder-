@@ -1013,3 +1013,5 @@ window.addEventListener("DOMContentLoaded", async () => {
     setStatus("Some panels failed to load: " + err.message);
   }
 });
+
+import "./dsp/dsp-ui.js"; // v1.3 DSP: mastering DSP panel + insert editors

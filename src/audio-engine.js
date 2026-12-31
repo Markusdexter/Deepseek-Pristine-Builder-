@@ -15,6 +15,7 @@ import {
   gainToDb
 } from "./effects.js";
 import { StereoDelay, ConvolutionReverb, AuxReturnBus } from "./fx-extra.js";
+import { DspInsert, isDspInsertType, prepareDspContext, createOfflineMasterDsp } from "./dsp/dsp-host.js"; // v1.3 DSP
 import { LUFSMeter } from "./metering.js";
 import { loadWorkletModules, createLimiter, WorkletMeter, swapLimiter } from "./worklet-host.js";
 import {
@@ -115,6 +116,8 @@ function createInsertProcessor(ctx, type, state) {
       return new ConvolutionReverb(ctx, state || { bypass: false, size: 0.55, decay: 1.8, predelay: 0.015, mix: 0.22 });
     }
     default:
+      // v1.3 DSP: clipper, de-esser, transient shaper, exciter, tape/tube, M/S, glue/upward
+      if (isDspInsertType(type)) return new DspInsert(ctx, type, state);
       throw new Error("Unknown insert type: " + type);
   }
 }
@@ -901,6 +904,7 @@ export class AudioEngine {
     const sampleRate = opts.sampleRate || (this.ctx ? this.ctx.sampleRate : 48000);
     const frameCount = Math.ceil(duration * sampleRate);
     const offline = new OfflineAudioContext(2, frameCount, sampleRate);
+    await prepareDspContext(offline); // v1.3 DSP: load DSP worklet before building inserts
 
     // Rebuild master chain in OfflineAudioContext
     const bus = offline.createGain();
@@ -949,7 +953,10 @@ export class AudioEngine {
     eq.output.connect(sat.input);
     sat.output.connect(mb.input);
     mb.output.connect(img.input);
-    img.output.connect(lim.input);
+    // v1.3 DSP: optional master DSP rack (ends with the clipper) sits before the limiter
+    const dspRack = createOfflineMasterDsp(offline, this);
+    img.output.connect(dspRack.input);
+    dspRack.output.connect(lim.input);
     lim.output.connect(outGain);
     outGain.connect(offline.destination);
 
@@ -977,6 +984,7 @@ export class AudioEngine {
     const sampleRate = opts.sampleRate || (this.ctx ? this.ctx.sampleRate : 48000);
     const frameCount = Math.ceil(duration * sampleRate);
     const offline = new OfflineAudioContext(2, frameCount, sampleRate);
+    await prepareDspContext(offline); // v1.3 DSP
     const bus = offline.createGain();
 
     let offRevBus = null;
