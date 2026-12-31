@@ -34,6 +34,7 @@ import {
   MAX_EQ_BANDS
 } from "./eq-dsp.js";
 import { eqRuntime } from "./dynamic-eq.js";
+import { PeakHoldSpectrumTracker, applySpectralTiltDb, computePreEqSpectrumDb, computeDynamicBandOverlay } from "./eq-overlay-helpers.js";
 
 const F_MIN = 20;
 const F_MAX = 20000;
@@ -98,6 +99,10 @@ export class EqEditorView {
     this.drag = null;
     this.pointer = null;
     this._spectrumSmooth = null;
+    this.showPeakHold = true;
+    this.showPreEq = true;
+    this.tiltDbPerOct = 4.5;
+    this._peakTracker = null;
     this._freqCache = null;
     this._lastTap = { t: 0, x: 0, y: 0 };
     this._inspectorKey = "";
@@ -430,6 +435,10 @@ export class EqEditorView {
       chips +
       '<button class="eqx-chip" data-eqx-range title="Display range">±' + this.dbRange + " dB</button>" +
       '<button class="eqx-chip ' + (this.showSpectrum ? "active" : "") + '" data-eqx-spec title="Show spectrum analyser">Spectrum</button>' +
+      '<button class="eqx-chip ' + (this.showPeakHold ? "active" : "") + '" data-eqx-peak title="Show decaying peak-hold spectrum trace">Peak</button>' +
+      '<button class="eqx-chip ' + (this.showPreEq ? "active" : "") + '" data-eqx-pre title="Overlay Pre-EQ ghost spectrum">Pre-EQ</button>' +
+      '<button class="eqx-chip" data-eqx-tilt title="Cycle spectrum tilt (0 / 3 / 4.5 dB/oct)">Tilt ' + this.tiltDbPerOct.toFixed(1) + '</button>' +
+      '<button class="eqx-chip" data-eqx-peak-rst title="Reset peak-hold trace">Rst</button>' +
       '<span class="eqx-badge" title="EQ DSP backend">' + (backend === "worklet" ? "Worklet DSP" : backend === "script-processor" ? "Fallback DSP" : "Loading DSP…") + "</span>" +
       '<span class="eqx-hint">Drag: freq/gain · Wheel or Alt+drag: Q · Shift: fine · Dbl-click: add · Right-click / Del: remove</span>';
 
@@ -450,6 +459,23 @@ export class EqEditorView {
     host.querySelector("[data-eqx-spec]").addEventListener("click", () => {
       this.showSpectrum = !this.showSpectrum;
       this.renderToolbar();
+    });
+    host.querySelector("[data-eqx-peak]").addEventListener("click", () => {
+      this.showPeakHold = !this.showPeakHold;
+      this.renderToolbar();
+    });
+    host.querySelector("[data-eqx-pre]").addEventListener("click", () => {
+      this.showPreEq = !this.showPreEq;
+      this.renderToolbar();
+    });
+    host.querySelector("[data-eqx-tilt]").addEventListener("click", () => {
+      const opts = [0, 3.0, 4.5];
+      this.tiltDbPerOct = opts[(opts.indexOf(this.tiltDbPerOct) + 1) % opts.length];
+      if (this._peakTracker) this._peakTracker.reset();
+      this.renderToolbar();
+    });
+    host.querySelector("[data-eqx-peak-rst]").addEventListener("click", () => {
+      if (this._peakTracker) this._peakTracker.reset();
     });
   }
 
@@ -654,8 +680,8 @@ export class EqEditorView {
         for (let b = b0; b <= b1; b++) if (this._specData[b] > v) v = this._specData[b];
       }
       if (!Number.isFinite(v)) v = bottom;
-      // Tilt compensation (+4.5 dB/oct relative to pink noise flatness looks natural)
-      v += 4.5 * Math.log2(this.xToFreq(x) / 1000) * 0.5;
+      // Configurable spectral tilt compensation (0 / 3.0 / 4.5 dB/oct around 1 kHz pivot)
+      if (this.tiltDbPerOct > 0) v += this.tiltDbPerOct * Math.log2(this.xToFreq(x) / 1000) * 0.5;
       const prev = this._spectrumSmooth[x];
       const sm = v > prev ? v : prev * 0.8 + v * 0.2;
       this._spectrumSmooth[x] = sm;
@@ -672,6 +698,39 @@ export class EqEditorView {
     c.strokeStyle = "rgba(120, 170, 255, 0.35)";
     c.lineWidth = 1;
     c.stroke();
+
+    // v1.7 M3: Pre-EQ ghost spectrum overlay
+    const eq = this.getEq();
+    if (this.showPreEq && eq && eq.bandConfigs && eq.bandConfigs.length) {
+      const pre = computePreEqSpectrumDb(this._spectrumSmooth, this._freqs(), eq.bandConfigs, sr);
+      c.save();
+      c.beginPath();
+      for (let x = 0; x < w; x++) {
+        const y = h - ((Math.max(bottom, Math.min(top, pre[x])) - bottom) / (top - bottom)) * h;
+        if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.setLineDash([3, 3]);
+      c.strokeStyle = "rgba(148, 163, 184, 0.42)";
+      c.lineWidth = 1;
+      c.stroke();
+      c.restore();
+    }
+
+    // v1.7 M3: Decaying peak-hold trace
+    if (this.showPeakHold) {
+      if (!this._peakTracker) this._peakTracker = new PeakHoldSpectrumTracker(w);
+      const peaks = this._peakTracker.update(this._spectrumSmooth, performance.now());
+      c.save();
+      c.beginPath();
+      for (let x = 0; x < w; x++) {
+        const y = h - ((Math.max(bottom, Math.min(top, peaks[x])) - bottom) / (top - bottom)) * h;
+        if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.strokeStyle = "rgba(251, 191, 36, 0.65)";
+      c.lineWidth = 1;
+      c.stroke();
+      c.restore();
+    }
   }
 
   _traceCurve(c, values) {
@@ -782,6 +841,22 @@ export class EqEditorView {
 
     // Hover / drag readout.
     const ri = this.drag ? this.drag.index : this.hover;
+    // v1.7 M3: Live dynamic gain-reduction badges for active dynamic bands
+    bs.forEach((b, i) => {
+      const ov = computeDynamicBandOverlay(b, deltas[i] || 0);
+      if (!ov.active) return;
+      const nx = this.freqToX(b.frequency);
+      const y0 = this.dbToY(ov.staticGainDb);
+      const y1 = this.dbToY(ov.liveGainDb);
+      c.save();
+      c.strokeStyle = ov.direction === "cut" ? "rgba(248, 113, 113, 0.85)" : "rgba(56, 189, 248, 0.85)";
+      c.lineWidth = 3;
+      c.beginPath(); c.moveTo(nx, y0); c.lineTo(nx, y1); c.stroke();
+      c.font = "10px monospace";
+      c.fillStyle = "#fde68a";
+      c.fillText((ov.deltaDb > 0 ? "+" : "") + ov.deltaDb.toFixed(1) + "dB", nx + 9, y1 + 3);
+      c.restore();
+    });
     if (ri >= 0 && bs[ri] && this.pointer) this._drawReadout(c, bs[ri], ri);
   }
 
