@@ -177,3 +177,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.4 Milestone 4 — Rule 6.3 / Algo #73 & #94 Multiband Selectable Sidechain (2026-12-31)
 - Added `src/dsp/multiband-sidechain.js` and `tests/multiband-sidechain.test.mjs`; un-skipped final Pristine oracle (Rule 6.3).
 - Unit tests: **186 PASS / 0 FAIL / 0 SKIP** (all 4 previously skipped Pristine oracles now GREEN!).
+
+### v1.4 Milestone 5 — Closed-Loop Mastering Assistant (CL-1/CL-2/CL-3) (2026-12-31)
+- Added `src/analysis/closed-loop-master.js`, `src/analysis/closed-loop-ui.js`, and `tests/closed-loop-master.test.mjs`; mounted **Closed-Loop Master** tab inside Analysis Lab.
+- Unit tests: **192 PASS / 0 FAIL / 0 SKIP**.

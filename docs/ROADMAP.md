@@ -237,9 +237,9 @@ Status Legend:
 
 | ID | Source | Item | Status | Evidence / Notes |
 |---|---|---|---|---|
-| **CL-1** | `text 8.txt` (`headroom`), `PRISTINE_SPEC §6` | Closed-loop mastering assistant: measure multi-dimensional physics (LUFS, true peak, LRA, crest, PLR, 24-band Bark / 7-band spectral balance, stereo correlation, bass mono) | **PENDING** | **Stage B #5** — core closed-loop engine |
-| **CL-2** | `text 8.txt` (`headroom`), `text 7.txt` (`oXygen`) | Bounded specialist routing (EQ, Dynamics, Stereo, Loudness): route largest error to 1 bounded edit, re-render offline from source, re-measure, stop inside tolerance | **PENDING** | **Stage B #5** — iterative convergence + deterministic replay trace ("cassette") |
-| **CL-3** | `text 7.txt` (`oXygen`), `golden-curves.json` | Level-invariant reference comparison & Golden Curve target modes (`Modern_Electronic`, `Audiophile_Acoustic`, streaming presets, custom reference) | **PENDING** | **Stage B #5** — integrated with closed-loop assistant + UI panel |
+| **CL-1** | `text 8.txt` (`headroom`), `PRISTINE_SPEC §6` | Closed-loop mastering assistant: measure multi-dimensional physics (LUFS, true peak, LRA, crest, PLR, 24-band Bark / 7-band spectral balance, stereo correlation, bass mono) | **DONE** | `src/analysis/closed-loop-master.js` (`measureMasterState`), `tests/closed-loop-master.test.mjs` |
+| **CL-2** | `text 8.txt` (`headroom`), `text 7.txt` (`oXygen`) | Bounded specialist routing (EQ, Dynamics, Stereo, Loudness): route largest error to 1 bounded edit, re-render offline from source, re-measure, stop inside tolerance | **DONE** | `src/analysis/closed-loop-master.js` (`runClosedLoopMaster`, `renderMasterChainOffline`), `tests/closed-loop-master.test.mjs` |
+| **CL-3** | `text 7.txt` (`oXygen`), `golden-curves.json` | Level-invariant reference comparison & Golden Curve target modes (`Modern_Electronic`, `Audiophile_Acoustic`, streaming presets, custom reference) | **DONE** | `src/analysis/closed-loop-master.js` (`buildTargetFromReference`, `MASTERING_TARGETS`), `src/analysis/closed-loop-ui.js` |
 | **BP-1** | `universal_ai_daw_blueprint.md` | STFT/ISTFT Hann 75% overlap identity (<-120 dBFS error) & spectral repair (de-click / de-clip) | **PENDING** | Matches Algorithm #62 + spectral repair utility |
 | **BP-2** | `universal_ai_daw_blueprint.md` | Cross-correlation & fractional delay alignment (0.1 sample accuracy) | **PENDING** | Phase/time alignment utility |
 | **BP-3** | `universal_ai_daw_blueprint.md` | Neural vocoder / VQ-VAE / Diffusion / Transformer audio synthesis | **N/A** | Requires GPU/PyTorch ML runtime; outside pure-JS browser mixing/mastering suite |
@@ -254,8 +254,8 @@ Status Legend:
 |---|---:|---:|---:|---:|---:|
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 74 | 3 | 20 | 3 | 100 |
-| Part 3 — Closed-Loop Assistant, Blueprint & Process | 1 | 0 | 5 | 2 | 8 |
-| **Total Roadmap Items** | **110** | **3** | **25** | **5** | **143** |
+| Part 3 — Closed-Loop Assistant, Blueprint & Process | 4 | 0 | 2 | 2 | 8 |
+| **Total Roadmap Items** | **113** | **3** | **22** | **5** | **143** |
 
 ---
 
