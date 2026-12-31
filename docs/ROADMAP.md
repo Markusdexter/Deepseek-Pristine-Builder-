@@ -168,9 +168,9 @@ Status Legend:
 | 52 | Stereo width control (clamped ≤ 2.0) | **DONE** | `src/effects.js`, `src/dsp/processors.js` |
 | 53 | Bass mono (HPF Side at 100–120 Hz) | **DONE** | `src/dsp/processors.js` (`MidSideKernel`) |
 | 54 | Stereo correlation meter | **DONE** | `src/analysis.js`, `src/metering.js` |
-| 55 | Haas widening (5–30 ms channel delay with comb warning) | **PENDING** | Utility insert / spatial widening mode |
-| 56 | All-pass phase rotation (200–800 Hz) | **PENDING** | Phase rotation utility using RBJ allpass (#15) |
-| 57 | LR4 all-pass phase compensation on bypass/parallel path | **PENDING** | Match LR4 sum phase shift when blending dry/wet multiband |
+| 55 | Haas widening (5–30 ms channel delay with comb warning) | **DONE** | `src/dsp/spatial-spectral-v15.js` (`HaasWidenerKernel`), live insert `haas`, `tests/spatial-spectral-v15.test.mjs` |
+| 56 | All-pass phase rotation (200–800 Hz) | **DONE** | `src/dsp/spatial-spectral-v15.js` (`AllpassPhaseRotatorKernel`), live insert `phaserot`, `tests/spatial-spectral-v15.test.mjs` |
+| 57 | LR4 all-pass phase compensation on bypass/parallel path | **DONE** | `src/dsp/spatial-spectral-v15.js` (`Lr4PhaseCompensatedBlender`), `tests/spatial-spectral-v15.test.mjs` |
 | 58 | Stereo decorrelated reverb IRs | **DONE** | `src/ir-library.js`, `src/fx-extra.js` |
 | 59 | Documented pan law (−3 dB constant power / −4.5 dB option) | **DONE** | `StereoPannerNode` equal-power (−3 dB center) in `src/audio-engine.js` |
 | 60 | Phase meter / Lissajous goniometer | **DONE** | `src/analysis/analysis-panel.js`, `src/panels.js` |
@@ -220,7 +220,7 @@ Status Legend:
 ### 91–100 · Advanced / Secret / Experimental
 | # | Algorithm | Status | Evidence / Notes |
 |---:|---|---|---|
-| 91 | Spectral ducking (STFT per-bin sidechain dynamic EQ) | **PENDING** | Builds on STFT/ISTFT (#62) |
+| 91 | Spectral ducking (STFT per-bin sidechain dynamic EQ) | **DONE** | `src/dsp/spatial-spectral-v15.js` (`spectralDucking`), `tests/spatial-spectral-v15.test.mjs` |
 | 92 | Transient shaper (fast vs slow envelope, separate attack/sustain) | **DONE** | `src/dsp/processors.js` (`TransientShaperKernel`), `tests/dsp-kernels.test.mjs` |
 | 93 | Upward expansion (soft-knee noise gate below threshold) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`UpwardExpanderKernel`), `tests/spectral-delivery-v14.test.mjs` |
 | 94 | Multiband upward compression | **DONE** | `src/dsp/multiband-sidechain.js` (`mode: "upward"`), `tests/multiband-sidechain.test.mjs` |
@@ -253,9 +253,9 @@ Status Legend:
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 87 | 3 | 7 | 3 | 100 |
+| Part 2 — 1–100 Algorithms in Build Order | 91 | 3 | 3 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 4 | 0 | 2 | 2 | 8 |
-| **Total Roadmap Items** | **126** | **3** | **9** | **5** | **143** |
+| **Total Roadmap Items** | **130** | **3** | **5** | **5** | **143** |
 
 ---
 

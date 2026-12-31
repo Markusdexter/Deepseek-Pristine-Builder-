@@ -198,3 +198,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.5 Milestone 2 — Algo #33 ADAA2 Wavefolder & Algo #43 Chorus/Flanger (2026-12-31)
 - Added `src/dsp/modulation-wavefolder.js` + `tests/wavefolder-chorus.test.mjs`; wired `wavefolder` and `chorus` into live AudioWorklet inserts & UI.
 - Unit tests: **210 PASS / 0 FAIL / 0 SKIP**.
+
+### v1.5 Milestone 3 — Algo #55 Haas, #56 Phase Rotation, #57 LR4 All-Pass Comp & #91 STFT Spectral Ducking (2026-12-31)
+- Added RBJ `allpass` to `Biquad` in `src/dsp/kernels.js`, created `src/dsp/spatial-spectral-v15.js` + `tests/spatial-spectral-v15.test.mjs`; wired `haas` and `phaserot` as live AudioWorklet inserts.
+- Unit tests: **215 PASS / 0 FAIL / 0 SKIP**.

@@ -45,6 +45,7 @@ import { MultibandSidechainKernel, SIDECHAIN_SOURCES } from "./multiband-sidecha
 import { TptSvf, LinearPhaseFir, TiltEqKernel } from "./algorithms-v14.js";
 import { UpwardExpanderKernel } from "./spectral-delivery-v14.js";
 import { WavefolderKernel, WAVEFOLDER_DEFAULTS, ChorusFlangerKernel, CHORUS_DEFAULTS } from "./modulation-wavefolder.js";
+import { HaasWidenerKernel, HAAS_DEFAULTS, AllpassPhaseRotatorKernel, PHASEROT_DEFAULTS } from "./spatial-spectral-v15.js";
 
 
 const MAX_BLOCK = 128;
@@ -1203,13 +1204,51 @@ export class ChorusFlangerProcessor extends KernelBase {
   processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
 }
 
+export class HaasWidenerProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...HAAS_DEFAULTS };
+    this.core = new HaasWidenerKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.delayMs = clamp(num(patch.delayMs, p.delayMs), 0, 30);
+    p.channel = pick(patch.channel, ["L", "R"], p.channel);
+    p.mix = clamp(num(patch.mix, p.mix), 0, 1);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
+}
+
+export class AllpassPhaseRotatorProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...PHASEROT_DEFAULTS };
+    this.core = new AllpassPhaseRotatorKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.freqHz = clamp(num(patch.freqHz, p.freqHz), 40, 8000);
+    p.q = clamp(num(patch.q, p.q), 0.2, 8.0);
+    p.stages = clamp(Math.round(num(patch.stages, p.stages)), 1, 4);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
+}
+
 /* ================================================================== *
  * Registry
  * ================================================================== */
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1226,7 +1265,9 @@ export const DSP_LABELS = Object.freeze({
   tilteq: "Tilt EQ",
   expander: "Expander / Gate",
   wavefolder: "ADAA Wavefolder",
-  chorus: "Chorus / Flanger"
+  chorus: "Chorus / Flanger",
+  haas: "Haas Widener",
+  phaserot: "Phase Rotator"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1245,6 +1286,8 @@ export function createKernel(type, sampleRate) {
     case "expander": return new UpwardExpanderProcessor(sampleRate);
     case "wavefolder": return new WavefolderProcessor(sampleRate);
     case "chorus": return new ChorusFlangerProcessor(sampleRate);
+    case "haas": return new HaasWidenerProcessor(sampleRate);
+    case "phaserot": return new AllpassPhaseRotatorProcessor(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1265,6 +1308,8 @@ export function defaultsFor(type) {
     case "expander": return { ...EXPANDER_PROC_DEFAULTS };
     case "wavefolder": return { ...WAVEFOLDER_DEFAULTS };
     case "chorus": return { ...CHORUS_DEFAULTS };
+    case "haas": return { ...HAAS_DEFAULTS };
+    case "phaserot": return { ...PHASEROT_DEFAULTS };
     default: return {};
   }
 }
