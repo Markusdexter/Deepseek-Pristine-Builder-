@@ -1,3 +1,22 @@
+# AetherMix Pro — v1.7 Build Progress (2026-12-31)
+
+- **Baseline**: `068b066` (v1.6.0: 248 unit tests, 101/101 browser checks, 0 console errors)
+- **Final v1.7 Status**: **266/266 unit tests PASS**, **107/107 browser checks PASS**, **0 console errors**
+- **Net New Code (v1.7)**: **+2,474 code/test insertions** (+docs) across 20+ files
+- **Line Totals**: Core **20,084** lines | Full app **33,427** lines | All code + tests + tools **40,703** lines
+
+| Milestone | Commit | Summary | Unit Tests Added |
+|---|---|---|---|
+| **v1.7-M1** | `a3a7b85` | Live AudioWorklet Linear-Phase Kaiser FIR EQ insert (`linphaseeq`, #20) integrated with PDC (#89) | +3 (`tests/v17-linear-phase-eq.test.mjs`) |
+| **v1.7-M2** | `7369435` | Real-time ring-buffered STFT Spectral Ducking & Resonance Suppression AudioWorklet (`specproc`, #91/#93) | +3 (`tests/v17-realtime-stft.test.mjs`) |
+| **v1.7-M3** | `5552fc7` | Interactive EQ overlay upgrades: Peak-Hold trace, Pre-EQ ghost spectrum, configurable tilt & dynamic GR badges | +4 (`tests/v17-eq-overlay.test.mjs`) |
+| **v1.7-M4** | `a9027a8` | Multi-track stem batch ZIP export (store-mode PKZIP + manifest) & loudness-matched A/B reference auditioning | +3 (`tests/v17-stem-ref.test.mjs`) |
+| **v1.7-M5** | `956ef84` | WebMIDI hardware controller CC mapping with one-click MIDI Learn & virtual CC simulator | +3 (`tests/v17-midi-cc.test.mjs`) |
+| **v1.7-M6** | `3ae3427` | Continuous Master A/B Snapshot Morphing & Genre-Target Mix-Bus Calibration Assistant | +2 (`tests/v17-preset-morph.test.mjs`) |
+| **v1.7-Verify** | `d550e54` | Browser-check coverage for all 6 v1.7 milestones (107/107 PASS, 0 console errors) | +6 browser checks |
+
+---
+
 # AetherMix Pro — v1.6 Build Progress (2026-12-31)
 
 - **Baseline**: `b5d1a97` (v1.5.0: 228 unit tests, 95/95 browser checks, 0 console errors)

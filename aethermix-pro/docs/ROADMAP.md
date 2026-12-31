@@ -262,11 +262,17 @@ Status Legend:
 | **V16-6** | `text 8.txt` (`audio-forge`/`Phantom`) | Delivery Spec Compliance PASS/FAIL Audit (Spotify, Apple Music, YouTube, Broadcast EBU R128, Club, Vinyl) | **DONE** | `src/analysis/delivery-audit.js`, `src/v16-studio-ux.js`, `tests/v16-studio-ux.test.mjs` |
 | **V16-7** | `universal_ai_daw_blueprint.md §3` | Signal Priority Hierarchy Audit (BP-4): 8-stage causal order validation & reorder suggestion | **DONE** | `src/analysis/delivery-audit.js`, `src/v16-studio-ux.js`, `tests/v16-studio-ux.test.mjs` |
 | **V16-8** | v1.6 UX Polish | Master A/B Snapshot Compare + parameter diff, Keyboard-Shortcut Overlay (`?`/`Esc`), Timeline Markers (`M`) & Zoom (`1x–16x`) | **DONE** | `src/v16-studio-ux-core.js`, `src/v16-studio-ux.js`, `tests/v16-studio-ux.test.mjs` |
-| **V17-1** | Algo #20, #89 | Live AudioWorklet Linear-Phase Kaiser FIR EQ insert integrated directly with Automatic PDC | **PENDING** | Planned for v1.7 |
-| **V17-2** | `text 7.txt` (`oXygen`) | Interactive multi-band Dynamic EQ canvas overlay with per-band solo & live spectrum underlay | **PENDING** | Planned for v1.7 |
-| **V17-3** | Algo #91, #93 | Real-time ring-buffered STFT Spectral Ducking & Dynamic Resonance Suppression in AudioWorklet | **PENDING** | Planned for v1.7 |
-| **V17-4** | `text 8.txt` (`audio-forge`) | Multi-track stem batch export & loudness-matched A/B reference auditioning | **PENDING** | Planned for v1.7 |
-| **V17-5** | DAW Ergonomics | WebMIDI hardware controller CC mapping for mixer faders, pan, transport & master rack | **PENDING** | Planned for v1.7 |
+| **V17-1** | Algo #20, #89 | Live AudioWorklet Linear-Phase Kaiser FIR EQ insert (`linphaseeq`, #20) integrated directly with Automatic PDC | **DONE** | `src/dsp/linear-phase-eq-v17.js`, `tests/v17-linear-phase-eq.test.mjs` |
+| **V17-2** | `text 7.txt` (`oXygen`) | Interactive multi-band Dynamic EQ canvas overlay upgrades (Peak-Hold, Pre-EQ ghost spectrum, configurable tilt, live GR badges) | **DONE** | `src/eq-overlay-helpers.js`, `src/eq-interactive.js`, `tests/v17-eq-overlay.test.mjs` |
+| **V17-3** | Algo #91, #93 | Real-time ring-buffered STFT Spectral Ducking & Dynamic Resonance Suppression (`specproc`, #91/#93) in AudioWorklet | **DONE** | `src/dsp/realtime-stft-v17.js`, `tests/v17-realtime-stft.test.mjs` |
+| **V17-4** | `text 8.txt` (`audio-forge`) | Multi-track stem batch ZIP export (store-mode PKZIP + manifest) & loudness-matched A/B reference auditioning | **DONE** | `src/stem-batch-export.js`, `src/stem-ref-ui.js`, `tests/v17-stem-ref.test.mjs` |
+| **V17-5** | DAW Ergonomics | WebMIDI hardware controller CC mapping with one-click MIDI Learn & virtual CC simulator | **DONE** | `src/midi-cc.js`, `src/midi-ui.js`, `tests/v17-midi-cc.test.mjs` |
+| **V17-6** | `text 7.txt` / `text 8.txt` | Continuous Master A/B Snapshot Morphing & Genre-Target Mix-Bus Calibration Assistant | **DONE** | `src/preset-morph.js`, `src/preset-morph-ui.js`, `tests/v17-preset-morph.test.mjs` |
+| **V18-1** | DAW Mixing | External-sidechain stereo bus routing for live AudioWorklet `specproc` & `mbsidechain` | **PENDING** | Planned for v1.8 |
+| **V18-2** | Mastering Delivery | DDP / Cue-sheet album sequencing & multi-track gap/fade mastering compiler | **PENDING** | Planned for v1.8 |
+| **V18-3** | Spatial Audio | Binaural HRTF stereo-to-headphones monitoring simulator with crossfeed & room target | **PENDING** | Planned for v1.8 |
+| **V18-4** | Audio Editing | Non-destructive clip fades, crossfades & beat-grid snap editing on timeline canvas | **PENDING** | Planned for v1.8 |
+| **V18-5** | Collaboration | Portable single-file `.aethermix` project bundle export/import (JSON + embedded FLAC/WAV stems) | **PENDING** | Planned for v1.8 |
 
 ---
 
@@ -277,8 +283,8 @@ Status Legend:
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
-| Part 4 — v1.6 Integration, Delivery Audit & Studio UX | 8 | 0 | 5 | 0 | 13 |
-| **Total Roadmap Items** | **146** | **0** | **5** | **5** | **156** |
+| Part 4 — v1.6–v1.7 Integration, AudioWorklet DSP & Studio UX | 14 | 0 | 5 | 0 | 19 |
+| **Total Roadmap Items** | **152** | **0** | **5** | **5** | **162** |
 
 ## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
@@ -290,10 +296,10 @@ Status Legend:
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
 
-## Next 5 Targets (v1.7 Queue)
+## Next 5 Targets (v1.8 Queue)
 
-1. **V17-1** — Live AudioWorklet Linear-Phase Kaiser FIR EQ insert (#20) integrated directly with Automatic PDC (#89).
-2. **V17-2** — Interactive multi-band Dynamic EQ canvas overlay with per-band solo & live spectrum underlay.
-3. **V17-3** — Real-time ring-buffered STFT Spectral Ducking & Dynamic Resonance Suppression (#91/#93) in AudioWorklet.
-4. **V17-4** — Multi-track stem batch export & loudness-matched A/B reference auditioning.
-5. **V17-5** — WebMIDI hardware controller CC mapping for mixer faders, pan, transport & master rack.
+1. **V18-1** — External-sidechain stereo bus routing for live AudioWorklet `specproc` (#91) and `mbsidechain`.
+2. **V18-2** — Album mastering sequencer with track gaps, crossfades, PQ/CUE sheet & loudness-balanced compilation export.
+3. **V18-3** — Binaural HRTF / Bauer crossfeed headphone monitoring simulator with studio room target presets.
+4. **V18-4** — Non-destructive clip fade-in/fade-out handles, crossfades & BPM beat-grid snapping on the timeline canvas.
+5. **V18-5** — Portable single-file `.aethermix` project archive export/import bundling session state, automation & audio stems.

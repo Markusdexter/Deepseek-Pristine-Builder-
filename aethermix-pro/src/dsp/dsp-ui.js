@@ -170,6 +170,28 @@ const CONTROLS = {
     { key: "diffusion", label: "Diffusion", kind: "range", min: 0.1, max: 0.85, step: 0.01, fmt: pct },
     { key: "wet", label: "Wet", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
   ],
+  specproc: [
+    { key: "mode", label: "Mode", kind: "select", options: [["resonance", "Resonance (#93)"], ["duck", "Spectral Duck (#91)"]] },
+    { key: "fftSize", label: "FFT Size", kind: "select", options: [["512", "512 (10.7ms)"], ["1024", "1024 (21.3ms)"]] },
+    { key: "thresholdDb", label: "Threshold", kind: "range", min: -54, max: 0, step: 0.5, fmt: db },
+    { key: "ratio", label: "Ratio", kind: "range", min: 1.2, max: 16, step: 0.2, fmt: (v) => v.toFixed(1) + ":1" },
+    { key: "maxCutDb", label: "Max Cut", kind: "range", min: 0, max: 30, step: 0.5, fmt: db },
+    { key: "minFreqHz", label: "Min Freq", kind: "range", min: 40, max: 4000, step: 20, fmt: hz },
+    { key: "maxFreqHz", label: "Max Freq", kind: "range", min: 1000, max: 18000, step: 100, fmt: hz },
+    { key: "smoothing", label: "Smooth", kind: "range", min: 0, max: 0.9, step: 0.05, fmt: pct },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
+  linphaseeq: [
+    { key: "taps", label: "FIR Taps", kind: "select", options: [["63", "63 (31 smp)"], ["127", "127 (63 smp)"], ["255", "255 (127 smp)"]] },
+    { key: "lowGainDb", label: "Low Gain", kind: "range", min: -12, max: 12, step: 0.25, fmt: db },
+    { key: "lowFreqHz", label: "Low Freq", kind: "range", min: 40, max: 400, step: 5, fmt: hz },
+    { key: "midGainDb", label: "Mid Gain", kind: "range", min: -12, max: 12, step: 0.25, fmt: db },
+    { key: "midFreqHz", label: "Mid Freq", kind: "range", min: 200, max: 6000, step: 20, fmt: hz },
+    { key: "midQ", label: "Mid Q", kind: "range", min: 0.3, max: 8, step: 0.1, fmt: (v) => v.toFixed(1) },
+    { key: "highGainDb", label: "High Gain", kind: "range", min: -12, max: 12, step: 0.25, fmt: db },
+    { key: "highFreqHz", label: "High Freq", kind: "range", min: 2000, max: 14000, step: 100, fmt: hz },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
   moorer: [
     { key: "predelayMs", label: "Pre-Delay", kind: "range", min: 0, max: 80, step: 1, fmt: ms },
     { key: "decay", label: "Decay", kind: "range", min: 0.1, max: 0.95, step: 0.01, fmt: pct },
