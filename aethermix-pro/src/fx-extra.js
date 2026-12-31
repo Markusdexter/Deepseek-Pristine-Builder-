@@ -259,7 +259,7 @@ export class ConvolutionReverb {
     this.bypass = Boolean(opts.bypass ?? false);
     this.size = typeof opts.size === "number" ? opts.size : 0.65;
     this.decay = typeof opts.decay === "number" ? opts.decay : 2.2;
-    this.predelay = typeof opts.predelay === "number" ? opts.predelay : 0.018;
+    this.predelay = typeof opts.predelay === "number" ? opts.predelay : 0.020; // v1.3 PRISTINE (Rule 5.2: >= 20 ms)
     this.damping = typeof opts.damping === "number" ? opts.damping : 6500;
     this.mix = typeof opts.mix === "number" ? opts.mix : 0.25;
 
@@ -282,9 +282,19 @@ export class ConvolutionReverb {
     this._irSignature = "";
     this._rebuildIrIfNeeded();
     this._apply();
+    notifyReverbCreated(this); // v1.3 PLATFORM: lets the IR library attach custom/procedural IRs
+    if (opts && opts.ir && reverbStateRestorer) reverbStateRestorer(this, opts); // v1.3 PLATFORM (offline inserts)
   }
 
   _rebuildIrIfNeeded() {
+    if (customIrProvider) { // v1.3 PLATFORM
+      const custom = customIrProvider(this);
+      if (custom) {
+        this._irSignature = "custom";
+        this.convolver.buffer = custom;
+        return;
+      }
+    }
     const sig = `${this.size.toFixed(2)}:${this.decay.toFixed(2)}:${Math.round(this.damping)}`;
     if (sig === this._irSignature) return;
     this._irSignature = sig;
@@ -325,7 +335,7 @@ export class ConvolutionReverb {
   }
 
   getState() {
-    return {
+    const state = {
       bypass: this.bypass,
       size: this.size,
       decay: this.decay,
@@ -333,11 +343,38 @@ export class ConvolutionReverb {
       damping: this.damping,
       mix: this.mix
     };
+    if (reverbStateDecorator) reverbStateDecorator(this, state); // v1.3 PLATFORM
+    return state;
   }
 
   setState(state) {
     if (state) this.setParams(state);
+    if (state && reverbStateRestorer) reverbStateRestorer(this, state); // v1.3 PLATFORM
   }
+}
+
+// v1.3 PLATFORM: optional hooks installed by src/ir-manager.js (custom / procedural impulse responses).
+let customIrProvider = null;
+let reverbStateDecorator = null;
+let reverbStateRestorer = null;
+const reverbCreatedListeners = new Set();
+export function setReverbIrHooks(hooks = {}) {
+  customIrProvider = hooks.provider || null;
+  reverbStateDecorator = hooks.decorate || null;
+  reverbStateRestorer = hooks.restore || null;
+}
+export function onReverbCreated(fn) {
+  reverbCreatedListeners.add(fn);
+  return () => reverbCreatedListeners.delete(fn);
+}
+function notifyReverbCreated(reverb) {
+  for (const fn of reverbCreatedListeners) {
+    try { fn(reverb); } catch (err) { console.warn("AetherMix: reverb hook failed", err); }
+  }
+}
+export function rebuildReverbIr(reverb) {
+  reverb._irSignature = "";
+  reverb._rebuildIrIfNeeded();
 }
 
 /**

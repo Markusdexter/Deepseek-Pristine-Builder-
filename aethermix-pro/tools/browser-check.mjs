@@ -213,6 +213,170 @@ try {
   check("32-bit float normalized export + TP verification", er.w32Size > 44 && er.ceilingPassed, expRes);
   check("16-bit noise-shaped WAV + stems export (3 stems)", er.w16nsSize > 44 && er.stemCount === 3, "stems=" + er.stemCount);
 
+  // --- v1.3 EQ: interactive nodes, add/remove bands, dynamic EQ ---
+  const eqSetup = await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    e.masterEQ.setState({ bypass: false, bands: [
+      { name: 'Low Cut', type: 'highpass', frequency: 30, gain: 0, Q: 0.707, slope: 24 },
+      { name: 'Low Shelf', type: 'lowshelf', frequency: 110, gain: 2.5, Q: 0.707 },
+      { name: 'Mud', type: 'peaking', frequency: 320, gain: -3.5, Q: 1.4 },
+      { name: 'Body', type: 'peaking', frequency: 900, gain: 1.5, Q: 1.0 },
+      { name: 'Harsh', type: 'peaking', frequency: 3400, gain: -2.5, Q: 2.2, dyn: { enabled: true, threshold: -34, ratio: 3, attack: 8, release: 120, range: -6 } },
+      { name: 'Air', type: 'highshelf', frequency: 11000, gain: 3, Q: 0.707 }
+    ] });
+    window.AetherMix.syncUIFromEngine();
+    if (!e.isPlaying) { document.getElementById('btnPlay').click(); }
+    document.getElementById('eqCanvas').scrollIntoView({ block: 'center' });
+    await new Promise(r => setTimeout(r, 900));
+    const v = window.AetherMix.eqEditor.masterView();
+    const c = document.getElementById('eqCanvas');
+    const rect = c.getBoundingClientRect();
+    const bands = e.masterEQ.bandConfigs.map((b, i) => { const p = v.nodePos(b, i); return { x: rect.left + p.x / c.width * rect.width, y: rect.top + p.y / c.height * rect.height }; });
+    return JSON.stringify({ backend: e.masterEQ.getEqBackend(), bands, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, count: e.masterEQ.bandConfigs.length });
+  })()`);
+  const eqs = JSON.parse(eqSetup);
+  check("v1.3 EQ worklet backend active on master EQ", eqs.backend === "worklet", eqs.backend);
+
+  // Drag band 4 (index 3, the 900 Hz bell) right and up.
+  const n3 = eqs.bands[3];
+  const before = JSON.parse(await evaluate("JSON.stringify(window.AetherMix.engine.masterEQ.bandConfigs[3])"));
+  const mouse = (type, x, y, extra = {}) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, ...extra });
+  await mouse("mouseMoved", n3.x, n3.y, { buttons: 0 });
+  await mouse("mousePressed", n3.x, n3.y);
+  for (let k = 1; k <= 8; k++) await mouse("mouseMoved", n3.x + k * 8, n3.y - k * 4);
+  await mouse("mouseReleased", n3.x + 64, n3.y - 32);
+  await sleep(200);
+  const after = JSON.parse(await evaluate("JSON.stringify(window.AetherMix.engine.masterEQ.bandConfigs[3])"));
+  check("v1.3 EQ drag node changes frequency and gain", after.frequency > before.frequency * 1.1 && after.gain > before.gain + 1,
+    before.frequency.toFixed(0) + "Hz/" + before.gain.toFixed(1) + "dB -> " + after.frequency.toFixed(0) + "Hz/" + after.gain.toFixed(1) + "dB");
+
+  await evaluate("document.getElementById('btnUndo').click()");
+  await sleep(200);
+  const undone = JSON.parse(await evaluate("JSON.stringify(window.AetherMix.engine.masterEQ.bandConfigs[3])"));
+  check("v1.3 EQ drag is a single undo step", Math.abs(undone.frequency - before.frequency) < 0.5 && Math.abs(undone.gain - before.gain) < 0.05,
+    undone.frequency.toFixed(0) + "Hz/" + undone.gain.toFixed(1) + "dB");
+
+  // Wheel over the node changes Q.
+  const qBefore = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs[3].Q");
+  const n3b = JSON.parse(await evaluate(`(() => { const v = window.AetherMix.eqEditor.masterView(); const c = document.getElementById('eqCanvas'); const r = c.getBoundingClientRect(); const p = v.nodePos(window.AetherMix.engine.masterEQ.bandConfigs[3], 3); return JSON.stringify({ x: r.left + p.x / c.width * r.width, y: r.top + p.y / c.height * r.height }); })()`));
+  await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: n3b.x, y: n3b.y, deltaX: 0, deltaY: -120 });
+  await sleep(500);
+  const qAfter = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs[3].Q");
+  check("v1.3 EQ mouse wheel changes Q", qAfter > qBefore * 1.02, qBefore.toFixed(2) + " -> " + qAfter.toFixed(2));
+
+  // Double-click empty area adds a band.
+  const countBefore = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
+  const empty = JSON.parse(await evaluate(`(() => { const v = window.AetherMix.eqEditor.masterView(); const c = document.getElementById('eqCanvas'); const r = c.getBoundingClientRect(); const x = v.freqToX(6500); const y = v.dbToY(4); return JSON.stringify({ x: r.left + x / c.width * r.width, y: r.top + y / c.height * r.height, hit: v.hitTest(x, y) }); })()`));
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: empty.x, y: empty.y, button: "left", buttons: 1, clickCount: 1 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: empty.x, y: empty.y, button: "left", buttons: 0, clickCount: 1 });
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: empty.x, y: empty.y, button: "left", buttons: 1, clickCount: 2 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: empty.x, y: empty.y, button: "left", buttons: 0, clickCount: 2 });
+  await sleep(200);
+  const countAdded = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
+  const addedBand = await evaluate("JSON.stringify(window.AetherMix.engine.masterEQ.bandConfigs[window.AetherMix.engine.masterEQ.bandConfigs.length - 1])");
+  check("v1.3 EQ double-click adds a band", countAdded === countBefore + 1, countBefore + " -> " + countAdded + " hit=" + empty.hit + " " + addedBand);
+
+  // Right-click the new node removes it.
+  const newNode = JSON.parse(await evaluate(`(() => { const v = window.AetherMix.eqEditor.masterView(); const c = document.getElementById('eqCanvas'); const r = c.getBoundingClientRect(); const bs = window.AetherMix.engine.masterEQ.bandConfigs; const i = bs.length - 1; const p = v.nodePos(bs[i], i); return JSON.stringify({ x: r.left + p.x / c.width * r.width, y: r.top + p.y / c.height * r.height }); })()`));
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: newNode.x, y: newNode.y, button: "right", buttons: 2, clickCount: 1 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: newNode.x, y: newNode.y, button: "right", buttons: 0, clickCount: 1 });
+  await sleep(200);
+  const countRemoved = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
+  check("v1.3 EQ right-click removes a band", countAdded === countBefore + 1 && countRemoved === countBefore, countAdded + " -> " + countRemoved);
+
+  // Delete key removes the selected band; undo restores it.
+  await evaluate("(() => { const v = window.AetherMix.eqEditor.masterView(); v.selected = 1; document.getElementById('eqCanvas').focus(); })()");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 });
+  await sleep(150);
+  const countDel = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
+  await evaluate("document.getElementById('btnUndo').click()");
+  await sleep(150);
+  const countDelUndo = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
+  check("v1.3 EQ Delete removes selected band and undo restores it", countDel === countBefore - 1 && countDelUndo === countBefore, countDel + " -> " + countDelUndo);
+
+  // Dynamic EQ running live: sample across a beat (600 ms) so accurate release between hits doesn't flake.
+  const dynLive = JSON.parse(await evaluate(`(async () => {
+    let minD4 = 0, lastD = [], lastL = [];
+    for (let i = 0; i < 15; i++) {
+      await new Promise(r => setTimeout(r, 40));
+      lastD = Array.from(window.AetherMix.engine.masterEQ.getDynamicDeltas());
+      lastL = Array.from(window.AetherMix.engine.masterEQ.getDetectorLevels());
+      if (lastD[4] < minD4) minD4 = lastD[4];
+    }
+    return JSON.stringify({ minD4, d: lastD, l: lastL, playing: window.AetherMix.engine.isPlaying });
+  })()`));
+  check("v1.3 dynamic EQ band moves while playing", dynLive.playing && dynLive.minD4 < -0.2, JSON.stringify(dynLive));
+
+  // Dynamic EQ renders offline: compare export render with dynamics on vs the same band static.
+  const dynOff = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    const st = e.masterEQ.getState();
+    const diff = (a, b) => { const x = a.getChannelData(0), y = b.getChannelData(0); let m = 0; for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i] - y[i])); return m; };
+    const withDyn = await e.renderOffline();
+    const stat = JSON.parse(JSON.stringify(st)); stat.bands[4].dyn.enabled = false;
+    e.masterEQ.setState(stat);
+    const noDyn = await e.renderOffline();
+    e.masterEQ.setState(st);
+    window.AetherMix.syncUIFromEngine();
+    return JSON.stringify({ d: diff(withDyn, noDyn) });
+  })()`));
+  check("v1.3 dynamic EQ is rendered in offline export", dynOff.d > 1e-3, "maxDiff=" + dynOff.d);
+
+  // Track EQ editor opens and edits the track insert.
+  const trk = JSON.parse(await evaluate(`(async () => {
+    const btn = document.querySelector('[data-eqx-track]');
+    if (!btn) return JSON.stringify({ ok: false });
+    btn.click();
+    await new Promise(r => setTimeout(r, 200));
+    const v = window.AetherMix.eqEditor.trackView();
+    const tr = window.AetherMix.engine.tracks.find(t => t.id === btn.dataset.eqxTrack);
+    const eq = tr.inserts.find(s => s.type === 'eq').processor;
+    const before = eq.bandConfigs.length;
+    if (v) v.addBandAt(v.freqToX(2000), v.dbToY(3));
+    const after = eq.bandConfigs.length;
+    const backend = eq.getEqBackend();
+    return JSON.stringify({ ok: !!v, before, after, backend, modal: !!document.querySelector('.eqx-modal') });
+  })()`));
+  check("v1.3 per-track EQ editor opens and adds a band", trk.ok && trk.modal && trk.after === trk.before + 1 && trk.backend === "worklet", JSON.stringify(trk));
+  await evaluate("window.AetherMix.eqEditor.closeTrackEditor()");
+
+  // Old session format (v1.2 bands without v1.3 fields) still loads.
+  const compat = JSON.parse(await evaluate(`(() => {
+    const e = window.AetherMix.engine;
+    e.masterEQ.setState({ bypass: false, bands: [
+      { name: 'HPF', type: 'highpass', frequency: 30, gain: 0, Q: 0.707, enabled: true },
+      { name: 'Low Shelf', type: 'lowshelf', frequency: 90, gain: 1, Q: 0.707, enabled: true },
+      { name: 'Low Mid', type: 'peaking', frequency: 320, gain: 0, Q: 1.2, enabled: true },
+      { name: 'High Mid', type: 'peaking', frequency: 1400, gain: 0, Q: 1.2, enabled: true },
+      { name: 'Presence', type: 'peaking', frequency: 4800, gain: 0, Q: 1.0, enabled: false },
+      { name: 'Air Shelf', type: 'highshelf', frequency: 10500, gain: 0, Q: 0.707, enabled: true }
+    ] });
+    const b = e.masterEQ.bandConfigs;
+    return JSON.stringify({ n: b.length, slope: b[0].slope, dyn: b[1].dyn.enabled, off: b[4].enabled });
+  })()`));
+  // Restore a musical EQ curve so the screenshot shows the v1.3 EQ.
+  await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    e.masterEQ.setState({ bypass: false, bands: [
+      { name: 'Low Cut', type: 'highpass', frequency: 28, gain: 0, Q: 0.707, slope: 24 },
+      { name: 'Low Shelf', type: 'lowshelf', frequency: 110, gain: 2.5, Q: 0.707 },
+      { name: 'Mud', type: 'peaking', frequency: 320, gain: -3.5, Q: 1.4 },
+      { name: 'Body', type: 'peaking', frequency: 900, gain: 1.5, Q: 1.0 },
+      { name: 'Harsh', type: 'peaking', frequency: 3400, gain: -2.5, Q: 2.2, dyn: { enabled: true, threshold: -34, ratio: 3, attack: 8, release: 120, range: -6 } },
+      { name: 'Air', type: 'highshelf', frequency: 11000, gain: 3, Q: 0.707 },
+      { name: 'Notch', type: 'notch', frequency: 6500, gain: 0, Q: 6 }
+    ] });
+    window.AetherMix.syncUIFromEngine();
+    const v = window.AetherMix.eqEditor.masterView();
+    v.selected = 4;
+    v.refresh();
+    if (!e.isPlaying) document.getElementById('btnPlay').click();
+    await new Promise(r => setTimeout(r, 800));
+  })()`);
+
+  check("v1.3 loads legacy v1.2 EQ band state", compat.n === 6 && compat.slope === 12 && compat.dyn === false && compat.off === false, JSON.stringify(compat));
+
   // Take screenshot while demo session with inserts/meters/graph/vectorscope is active!
   if (shot) {
     await evaluate("window.scrollTo(0, 0)");
@@ -238,6 +402,143 @@ try {
   const afterReload = await evaluate("JSON.stringify({ tracks: window.AetherMix.engine.tracks.length, undoLen: window.AetherMix.history.undoStack.length, badge: document.getElementById('autosaveBadge').textContent })");
   const ar = JSON.parse(afterReload);
   check("autosave + undo history restored after reload", ar.tracks === 3 && ar.undoLen > 0, afterReload);
+
+
+  // --- v1.3 ANALYSIS: Analysis Lab checks ---
+  check("analysis lab initialised", await evaluate("!!(window.AetherMix && window.AetherMix.analysisLab)"));
+  check("analysis runs in a Web Worker", (await evaluate("window.AetherMix.analysisLab.client.mode")) === "worker",
+    await evaluate("window.AetherMix.analysisLab.client.mode"));
+
+  const specRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; await lab.renderSpectrogram();" +
+    "return JSON.stringify({ painted: lab.specView.paintedPixelRatio(), cols: lab.specView.spec && lab.specView.spec.columns, rows: lab.specView.spec && lab.specView.spec.rows }); })()");
+  const sp = JSON.parse(specRes);
+  check("spectrogram renders (master STFT colormap)", sp.painted > 0.2 && sp.cols > 100 && sp.rows === 256, specRes);
+
+  const liveRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const sel = document.getElementById('anSpecSource');" +
+    "sel.value = 'live'; sel.dispatchEvent(new Event('change')); await window.AetherMix.engine.play();" +
+    "await new Promise(r => setTimeout(r, 1200)); const cols = lab.specView.liveColumns; window.AetherMix.engine.stop();" +
+    "sel.value = 'master'; sel.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 1200));" +
+    "return JSON.stringify({ cols }); })()");
+  check("live scrolling spectrogram advances", JSON.parse(liveRes).cols > 10, liveRes);
+
+  const repRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const a = await lab.runSessionAnalysis();" +
+    "const m = a.master; return JSON.stringify({ tracks: a.tracks.length, rows: document.querySelectorAll('#anReportTable tbody tr').length," +
+    "masterLufs: m.loudness.integratedLUFS, bpm: m.rhythm.bpm, widthBands: m.stereo.widthPerBand.length, history: m.loudness.history.shortTerm.length }); })()");
+  const rp = JSON.parse(repRes);
+  check("whole-file analysis runs on demo stems + master", rp.tracks === 3 && rp.rows === 4 && rp.masterLufs < 0 && rp.widthBands === 24 && rp.history > 10, repRes);
+  check("demo master tempo near 120 BPM", Math.abs(rp.bpm - 120) <= 2, "bpm=" + rp.bpm);
+
+  const maskRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const m = await lab.runMasking();" +
+    "return JSON.stringify({ pairs: m.pairs.length, cells: document.querySelectorAll('#anMaskMatrix td.cell').length," +
+    "details: document.getElementById('anMaskDetails').textContent.length }); })()");
+  const mk = JSON.parse(maskRes);
+  check("masking view shows track matrix", mk.pairs === 3 && mk.cells === 6 && mk.details > 10, maskRes);
+
+  const smartRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const e = window.AetherMix.engine;" +
+    "const list = await lab.runSmart(); const cards = document.querySelectorAll('#anSmartCards .an-card').length;" +
+    "const snap = () => JSON.stringify({ v: e.tracks.map(t => [t.volumeDb, t.inserts.map(s => s.processor.bandConfigs ? s.processor.bandConfigs.map(b => b.gain) : null)]), mv: e.masterVolumeDb, lim: e.masterLimiter.getState(), eq: e.masterEQ.bandConfigs.map(b => b.gain) });" +
+    "const before = snap(); const btn = document.querySelector('#anSmartCards [data-smart-apply]'); if (btn) btn.click();" +
+    "const after = snap(); const label = btn ? btn.textContent : 'none';" +
+    "document.getElementById('btnUndo').click(); await new Promise(r => setTimeout(r, 150)); const undone = snap();" +
+    "return JSON.stringify({ n: list.length, cards, label, changed: before !== after, undoRestored: before === undone, top: list[0] && list[0].title }); })()");
+  const sm = JSON.parse(smartRes);
+  check("smart assistant ranks suggestions", sm.n > 0 && sm.cards === sm.n, smartRes);
+  check("smart assistant suggestion applies and undoes", sm.label === "Applied" && sm.changed && sm.undoRestored, smartRes);
+
+  const chainRes = await evaluate("(async () => { document.getElementById('btnAnMastering').click(); await new Promise(r => setTimeout(r, 1500));" +
+    "const p = window.AetherMix.analysisLab.state.proposal; const enabled = !document.getElementById('btnAnApplyChain').disabled;" +
+    "document.getElementById('btnAnApplyChain').click(); const drive = window.AetherMix.engine.masterLimiter.driveDb;" +
+    "document.getElementById('btnUndo').click(); await new Promise(r => setTimeout(r, 150));" +
+    "return JSON.stringify({ proposed: !!p, enabled, drive, target: p && p.targetLufs, undoneDrive: window.AetherMix.engine.masterLimiter.driveDb }); })()");
+  const ch = JSON.parse(chainRes);
+  check("mastering assistant proposes and applies a chain", ch.proposed && ch.enabled && Math.abs(ch.drive - ch.undoneDrive) > 0.01, chainRes);
+
+  const refRes2 = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const e = window.AetherMix.engine; const ref = window.AetherMix.reference;" +
+    "const sr = e.ctx.sampleRate; const mk = (f, amp) => { const b = e.ctx.createBuffer(2, sr * 4, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < sr * 4; i++) d[i] = amp * (Math.sin(2*Math.PI*f*i/sr) + 0.3*Math.sin(2*Math.PI*f*4*i/sr + c)); } return b; };" +
+    "ref.setBuffer(mk(120, 0.3), 'Ref A'); lab.multiRefs.add(mk(200, 0.1), 'Ref B');" +
+    "const rr = await lab.compareReferences();" +
+    "document.getElementById('anSpecSource').value = 'reference'; await lab.renderSpectrogram(); const refPainted = lab.specView.paintedPixelRatio();" +
+    "document.getElementById('anSpecSource').value = 'master'; await lab.renderSpectrogram();" +
+    "const id = await window.AetherMix.saveNamedSession('Reference Persist'); const stored = await lab.refStore.get(id);" +
+    "ref.clear(); lab.multiRefs.clear(); await window.AetherMix.openSavedSession(id);" +
+    "return JSON.stringify({ count: rr.count, rows: document.querySelectorAll('#anRefReport tbody tr').length, refPainted," +
+    "storedPrimary: stored && stored.primary && stored.primary.name, restored: ref.name, extras: lab.multiRefs.refs.map(r => r.name) }); })()");
+  const rf = JSON.parse(refRes2);
+  check("multi-reference difference report", rf.count === 2 && rf.rows >= 14, refRes2);
+  check("reference spectrogram renders", rf.refPainted > 0.05, "painted=" + rf.refPainted);
+  check("reference saved with session and restored on open", rf.storedPrimary === "Ref A" && rf.restored === "Ref A" && rf.extras.includes("Ref B"), refRes2);
+
+  // Screenshot of the Analysis Lab (spectrogram view)
+  await evaluate("document.querySelector('[data-an-tab=\"spectro\"]').click(); document.getElementById('analysisLabPanel').scrollIntoView();");
+  await sleep(400);
+  const shotA = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync("docs/screenshot-analysis.png", Buffer.from(shotA.data, "base64"));
+
+  // ---- v1.3 DSP: mastering processors as track inserts and master stages ----
+  const dspTypes = ["clipper", "deesser", "transient", "exciter", "tape", "midside", "glue"];
+  const dspPanel = JSON.parse(await evaluate("JSON.stringify({ panel: !!document.getElementById('dspMasterPanel'), cards: document.querySelectorAll('#dspMasterGrid .dsp-card').length, rack: !!window.AetherMix.masterDsp, kinds: window.AetherMix.masterDsp ? Object.values(window.AetherMix.masterDsp.stages).map(s => s.kind) : [], menu: [...document.querySelectorAll('select[data-ins-sel]')].some(s => s.querySelector('option[value=clipper]')) })"));
+  check("v1.3 DSP master panel with 7 processor cards", dspPanel.panel && dspPanel.cards === 7 && dspPanel.rack, JSON.stringify(dspPanel));
+  check("v1.3 DSP master stages run on AudioWorklet", dspPanel.kinds.length === 7 && dspPanel.kinds.every(k => k === "worklet"), dspPanel.kinds.join(","));
+  check("v1.3 DSP processors listed in track insert menus", dspPanel.menu);
+
+  const peakOf = "const peakOf = (b) => { let p = 0; let bad = false; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) { if (!Number.isFinite(d[i])) bad = true; p = Math.max(p, Math.abs(d[i])); } } return { p, bad }; };";
+  for (const type of dspTypes) {
+    const res = await evaluate("(async () => {" + peakOf +
+      "const e = window.AetherMix.engine; const tr = e.tracks[0];" +
+      "const sel = document.querySelector('[data-ins-sel=\"' + tr.id + '\"]'); sel.value = '" + type + "';" +
+      "document.querySelector('[data-ins-add=\"' + tr.id + '\"]').click();" +
+      "await new Promise(r => setTimeout(r, 150));" +
+      "const slot = tr.inserts[tr.inserts.length - 1];" +
+      "const title = document.querySelector('[data-ins-toggle=\"' + slot.id + '\"]');" +
+      "const params = title ? title.closest('.insert-slot').querySelector('.insert-params') : null;" +
+      "const controls = params ? params.querySelectorAll('[data-dsp-key]').length : 0;" +
+      "const rendered = peakOf(await e.renderOffline());" +
+      "const stem = peakOf(await e.renderStemOffline(tr));" +
+      "return JSON.stringify({ type: slot.type, kind: slot.processor.kind, enabled: slot.enabled, title: title ? title.textContent : '', controls, rendered, stem });" +
+      "})()");
+    const r = JSON.parse(res);
+    const ok = r.type === type && r.kind === "worklet" && r.enabled && r.controls > 0 &&
+      !r.rendered.bad && r.rendered.p > 0.01 && !r.stem.bad && r.stem.p > 0.001;
+    check("v1.3 DSP insert " + type + ": added via UI, audio flows, offline render + stem", ok, res);
+  }
+
+  const masterClip = JSON.parse(await evaluate("(async () => {" + peakOf +
+    "const e = window.AetherMix.engine; const rack = window.AetherMix.masterDsp;" +
+    "const lim = e.masterLimiter.getState(); e.masterLimiter.setParams({ bypass: true });" +
+    "rack.stages.clipper.setParams({ bypass: true }); const off = peakOf(await e.renderOffline());" +
+    "rack.stages.clipper.setParams({ bypass: false, driveDb: 12, ceilingDb: -12, mode: 'hard', knee: 0 }); const on = peakOf(await e.renderOffline());" +
+    "rack.stages.clipper.setParams({ bypass: true, driveDb: 0, ceilingDb: -0.3, mode: 'soft', knee: 0.5 }); e.masterLimiter.setState(lim);" +
+    "return JSON.stringify({ off: off.p, on: on.p, bad: off.bad || on.bad, ceiling: Math.pow(10, -12 / 20) });" +
+    "})()"));
+  check("v1.3 DSP master clipper limits offline render before the limiter", !masterClip.bad && masterClip.on <= masterClip.ceiling * 1.03 && masterClip.on < masterClip.off, JSON.stringify(masterClip));
+
+  const sess = JSON.parse(await evaluate("(() => {" +
+    "const A = window.AetherMix; const e = A.engine; const rack = A.masterDsp;" +
+    "A.history.commit('DSP test', () => { rack.setStage('glue', { bypass: false, thresholdDb: -22, mix: 0.6 }); rack.setStage('tape', { bypass: false, drive: 0.45, wow: 0.2 }); });" +
+    "const json = JSON.parse(A.presets.exportSessionJson());" +
+    "const saved = { glue: json.master.dsp && json.master.dsp.glue.thresholdDb, tape: json.master.dsp && json.master.dsp.tape.drive, inserts: json.tracks[0].inserts.map(i => i.type) };" +
+    "A.history.undo(); const undone = rack.stages.glue.bypass;" +
+    "A.history.redo(); const redone = { bypass: rack.stages.glue.bypass, thr: rack.stages.glue.getState().thresholdDb };" +
+    "const uiThr = document.querySelector('[data-dsp-card=glue] [data-dsp-key=thresholdDb]').value;" +
+    "return JSON.stringify({ saved, undone, redone, uiThr });" +
+    "})()"));
+  check("v1.3 DSP master state saved in session JSON with DSP inserts", sess.saved.glue === -22 && sess.saved.tape === 0.45 && dspTypes.every(t => sess.saved.inserts.includes(t)), JSON.stringify(sess.saved));
+  check("v1.3 DSP undo/redo restores master DSP state", sess.undone === true && sess.redone.bypass === false && sess.redone.thr === -22, JSON.stringify({ undone: sess.undone, redone: sess.redone }));
+  check("v1.3 DSP panel syncs after redo", Number(sess.uiThr) === -22, "slider=" + sess.uiThr);
+
+  const oldSess = JSON.parse(await evaluate("(async () => {" +
+    "const A = window.AetherMix; const rack = A.masterDsp;" +
+    "const json = JSON.parse(A.presets.exportSessionJson()); delete json.master.dsp;" +
+    "json.tracks.forEach(t => { t.inserts = t.inserts.filter(i => ['eq','compressor','saturator','delay','reverb'].includes(i.type)); });" +
+    "rack.setStage('clipper', { bypass: false, driveDb: 6 });" +
+    "let err = null; try { A.presets.importJson(JSON.stringify(json)); } catch (e) { err = e.message; }" +
+    "await new Promise(r => setTimeout(r, 100));" +
+    "const clip = rack.stages.clipper.getState();" +
+    "const types = A.engine.tracks[0].inserts.map(i => i.type);" +
+    "return JSON.stringify({ err, clipBypass: clip.bypass, clipDrive: clip.driveDb, types, tracks: A.engine.tracks.length });" +
+    "})()"));
+  check("v1.3 DSP older session (no master DSP, v1.2 inserts) loads and resets DSP to bypassed", !oldSess.err && oldSess.clipBypass === true && oldSess.clipDrive === 0 && oldSess.tracks === 3, JSON.stringify(oldSess));
+
 
   // --- v1.3 AUTOMATION checks ---
   const autoSetup = await evaluate("(async () => {" +

@@ -1,0 +1,28 @@
+/* AetherMix Pro v1.3 — Interactive EQ styles (injected by src/eq-interactive.js) */
+#eqCanvas.eqx-canvas { height: 300px; cursor: crosshair; touch-action: none; outline: none; }
+#eqCanvas.eqx-canvas:focus-visible { border-color: #00d2ff; }
+.eqx-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 8px; font-size: 12px; }
+.eqx-toolbar .eqx-hint { color: #7d8aa0; margin-left: auto; }
+.eqx-chip { border: 1px solid #2a3446; background: #121826; color: #c9d4e5; border-radius: 4px; padding: 3px 8px; cursor: pointer; font-size: 11px; }
+.eqx-chip:hover { border-color: #00d2ff; }
+.eqx-chip.active { background: #00d2ff22; border-color: #00d2ff; color: #e8f7ff; }
+.eqx-chip.solo.active { background: #facc1533; border-color: #facc15; color: #fff3bf; }
+.eqx-chip.byp.active { background: #ff4d6d33; border-color: #ff4d6d; }
+.eqx-chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+.eqx-inspector { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px; padding: 10px; border: 1px solid #1f2937; border-radius: 6px; background: #0d121c; }
+.eqx-inspector .eqx-field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #9fb0c7; }
+.eqx-inspector .eqx-field label { display: flex; justify-content: space-between; }
+.eqx-inspector .eqx-field .val { color: #e6edf7; font-variant-numeric: tabular-nums; }
+.eqx-inspector input[type=range] { width: 100%; }
+.eqx-inspector select, .eqx-inspector input[type=number] { background: #121826; color: #e6edf7; border: 1px solid #2a3446; border-radius: 4px; padding: 3px 5px; }
+.eqx-inspector .eqx-title { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; font-size: 12px; color: #e6edf7; }
+.eqx-inspector .eqx-dyn { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 14px; border-top: 1px dashed #243044; padding-top: 8px; }
+.eqx-inspector .eqx-dyn.disabled input { opacity: 0.45; }
+.eqx-empty { color: #7d8aa0; font-size: 12px; padding: 8px; }
+.eqx-badge { font-size: 10px; padding: 1px 6px; border-radius: 8px; border: 1px solid #2a3446; color: #9fb0c7; }
+.eqx-track-btn { font-size: 10px; padding: 1px 6px; margin-top: 4px; width: 100%; }
+.eqx-modal { position: fixed; inset: 0; background: rgba(3, 6, 12, 0.72); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.eqx-modal-box { width: min(1100px, 94vw); max-height: 92vh; overflow: auto; background: #0b0f17; border: 1px solid #2a3446; border-radius: 8px; padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+.eqx-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.eqx-modal-head h3 { margin: 0; font-size: 15px; color: #e6edf7; }
+.eqx-modal canvas.eqx-canvas { width: 100%; height: 320px; display: block; border: 1px solid #1f2937; border-radius: 4px; background: #0b0f17; touch-action: none; outline: none; }

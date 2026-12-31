@@ -12,6 +12,50 @@
 
 # AetherMix Pro: Progress
 
+## Current status: v1.3 interactive & dynamic EQ complete (EQ branch)
+
+## Current status: v1.3 — Pristine Spec Conformance branch (`v13-pristine`) complete
+
+Built on top of v1.2 (8,335 app lines) without disrupting parallel v1.3 feature branches:
+- Added pure DSP & Golden Curves modules (`src/pristine-dsp.js`, `src/golden-curves.js`), bringing app code to **8,795 lines** across 20 files.
+- Added 5 tiered Pristine oracle test files (`tests/pristine/*.test.mjs`, 35 tests: 25 active passing + 10 PENDING other branches), bringing total tests to **77** (67 pass, 0 fail, 10 skipped).
+- Added `docs/PRISTINE_SPEC.md`, `docs/PRISTINE_AUDIT.md`, `ledger.jsonl`, and `STATE.md`.
+- Fixed 4 real DSP conformance bugs in existing code (`analysis.js`, `effects.js`, `exporter.js`, `fx-extra.js`) and hooked Golden Curves into `assistant.js`, all marked `// v1.3 PRISTINE`.
+- Passed the 3× Correct Gate (3 consecutive full `node --test` runs) and `tools/browser-check.mjs` (30/30 checks, 0 console errors).
+
+---
+
+## v1.3 analysis stream (branch v13-analysis)
+
+Adds the Analysis Lab: spectrogram, whole-file analysis, masking detection, smart & mastering assistant,
+multi-reference averaging and reference persistence. App code is now **12,108 lines** (v1.2: 8,335), i.e. **3,773 new app lines**.
+69/69 `node --test` tests pass (27 new), 42/42 browser checks pass (12 new), 0 console errors.
+
+| File | Lines |
+|---|---:|
+| src/analysis/analysis-panel.js | 858 |
+| src/analysis/smart-assistant.js | 522 |
+| src/analysis/dsp-core.js | 466 |
+| src/analysis/spectrogram.js | 402 |
+| src/analysis/offline-analysis.js | 326 |
+| src/analysis/reference-plus.js | 309 |
+| src/analysis/masking.js | 291 |
+| src/analysis/rhythm.js | 221 |
+| src/analysis/worker-client.js | 152 |
+| src/analysis/apply-actions.js | 107 |
+| src/analysis/analysis-worker.js | 65 |
+| src/analysis/analysis.css | 47 |
+| src/panels.js (shared, +7) | 585 |
+| tests/v13-analysis.test.mjs | 359 |
+| tools/browser-check.mjs (+70) | 327 |
+
+### Limitations
+- Track analysis uses post-insert stems without aux sends; float stems above 0 dBFS (e.g. hot reverb inserts) are reported as clipping.
+- Tempo estimation can still choose half/double tempo for music with strong subdivisions.
+- Masking uses a simplified spreading model, not a full Zwicker/MPEG psychoacoustic model.
+- Reference persistence uses a separate IndexedDB database keyed by session id; deleting browser data removes it.
+
+
 ## Current status: v1.2 (pass 3) complete
 
 The app is **8,335 lines** across 18 HTML, CSS and JS files, up from 5,740 in v1.1 (and 2,558 in v1.0).
@@ -92,3 +136,28 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 2. Automation lanes (volume, pan, EQ, send levels) with breakpoint editing on the waveform/timeline.
 3. Interactive EQ curve dragging (drag band nodes directly on the EQ canvas, scroll to adjust Q) and dynamic EQ mode.
 4. Custom user impulse response (IR) file upload for Convolution Reverb and WAV/FLAC export worker offloading so the UI stays 60fps during long renders.
+
+## v1.3: Interactive & Dynamic EQ
+
+- Interactive Pro-Q style EQ on the master EQ and on per-track EQ inserts: draggable nodes, wheel or Alt+drag for Q, Shift for fine control, double-click to add, right-click or Delete to remove, hover readout, and pointer/touch support.
+- Band types: bell, low/high shelf, low/high cut at 12/24/48 dB/oct, notch and band-pass, plus per-band bypass and solo audition.
+- Dynamic EQ bands with threshold, ratio, attack, release and signed range, processed in an AudioWorklet with a ScriptProcessor fallback, and drawn live on the curve.
+- Undo/redo, presets/sessions (older sessions still load) and offline export all include the new EQ state and processing.
+- Verification: 53/53 `node --test` tests, 41/41 browser checks, 0 console errors.
+
+### Known limitations (v1.3 EQ)
+- The ScriptProcessor fallback adds one buffer (1024 samples) of latency and runs on the main thread.
+- Dynamic mode applies to bell and shelf bands only.
+- Solo auditions a band-pass around the band frequency; shelves and cuts use a wider band-pass.
+- Spectrum shown behind the master curve is the post-master monitor spectrum.
+
+## v1.3 Integrated Release (All 6 Feature Streams Merged on master)
+
+- **Integrated branches**: `v13-automation` (base), `v13-eq`, `v13-pristine`, `v13-analysis`, `v13-dsp`, `v13-mixer`, `v13-platform`.
+- **Integration fixes**:
+  - Bridged automation lanes to the upgraded dynamic EQ AudioWorklet via `a-rate` AudioParams (`g0..g11`, `f0..f11`) and `eq.getAutomationParam()`, ensuring `eqRuntime.prepareContext(offline)` runs before `applyOfflineAutomation`. Added unit test in `tests/eq-v13.test.mjs`.
+  - Fixed control-rate attack/release time-constant scaling (`sr / CTRL_INTERVAL`) in `EqDspCore._updateDynamics()`.
+  - Fixed post-decimation Gibbs overshoot in `ClipperKernel` so the 4× oversampled master clipper strictly obeys `ceilingDb`.
+- **Pristine Conformance**: 13 PASS, 18 FIXED (6 newly un-skipped during integration: Rules 1.2, 2.4, 3.2, 3.4, 3.5, 5.5), 4 PENDING (Rules 1.4, 4.3, 5.3, 6.3), 1 N/A.
+- **Verification**: 166 pass / 0 fail / 4 skip (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`); 77/77 headless Chrome browser checks, 0 console errors.
+- **Codebase size**: 18,304 lines (`src/*.js`, `src/worklets/*.js`, `src/*.css`, `index.html`); 24,723 lines including `src/dsp/*`, `src/analysis/*`, and `sw.js`.

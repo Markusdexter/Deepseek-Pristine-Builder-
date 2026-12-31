@@ -11,6 +11,15 @@
 import { computeTruePeak4x, LUFSMeter } from "./metering.js";
 import { dbToGain, gainToDb } from "./effects.js";
 
+// v1.3 PLATFORM: thrown by encodeWavArrayBuffer when a shouldCancel hook returns true.
+export class ExportCancelledError extends Error {
+  constructor(message = "Export cancelled") {
+    super(message);
+    this.name = "ExportCancelledError";
+    this.cancelled = true;
+  }
+}
+
 /**
  * Compute loudness normalization gain to hit a target integrated LUFS.
  * @param {number} measuredLUFS
@@ -152,9 +161,16 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
   } else if (ditherOrOpts && typeof ditherOrOpts.dither === "string") {
     ditherMode = ditherOrOpts.dither;
   }
+  // v1.3 PLATFORM: optional deterministic RNG + cooperative progress/cancel hooks (defaults unchanged)
+  const platOpts = ditherOrOpts && typeof ditherOrOpts === "object" ? ditherOrOpts : null;
+  const platRandom = platOpts && typeof platOpts.random === "function" ? platOpts.random : Math.random;
+  const platProgress = platOpts && typeof platOpts.onProgress === "function" ? platOpts.onProgress : null;
+  const platCancel = platOpts && typeof platOpts.shouldCancel === "function" ? platOpts.shouldCancel : null;
 
   const numChannels = audioBuffer.numberOfChannels;
   const sampleRate = audioBuffer.sampleRate;
+  // v1.3 PRISTINE (Rule 7.1): noise shaping is only legal at sampleRate >= 44.1 kHz
+  if (ditherMode === "noise-shaped" && sampleRate < 44100) ditherMode = "tpdf";
   const numFrames = audioBuffer.length;
   const isFloat32 = bitDepth === 32;
   const bytesPerSample = isFloat32 ? 4 : bitDepth === 16 ? 2 : 3;
@@ -204,6 +220,10 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
   const err2 = new Float64Array(numChannels);
 
   for (let i = 0; i < numFrames; i++) {
+    if ((platProgress || platCancel) && (i & 16383) === 0) { // v1.3 PLATFORM
+      if (platCancel && platCancel()) throw new ExportCancelledError();
+      if (platProgress) platProgress(i / numFrames);
+    }
     for (let ch = 0; ch < numChannels; ch++) {
       const sample = channels[ch][i];
       let shaped = sample;
@@ -211,7 +231,7 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
       if (ditherMode === "noise-shaped") {
         // Subtract shaped quantization error from previous 2 samples to push noise to HF
         shaped = sample - 1.5 * err1[ch] + 0.5 * err2[ch];
-        const tpdf = (Math.random() - Math.random()) * invMax;
+        const tpdf = (platRandom() - platRandom()) * invMax;
         const clamped = Math.max(-1, Math.min(1, shaped + tpdf));
         const intVal = Math.round(clamped * maxInt);
         const quantized = intVal * invMax;
@@ -229,7 +249,7 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
           offset += 3;
         }
       } else {
-        const dither = ditherMode === "tpdf" ? (Math.random() - Math.random()) * invMax : 0;
+        const dither = ditherMode === "tpdf" ? (platRandom() - platRandom()) * invMax : 0;
         const clamped = Math.max(-1, Math.min(1, sample + dither));
         const intVal = Math.round(clamped * maxInt);
 

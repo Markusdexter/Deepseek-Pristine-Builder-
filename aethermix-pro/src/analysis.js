@@ -294,7 +294,9 @@ export function smoothArray(arr, radius = 1) {
  * @param {"lowpass"|"highpass"} type
  */
 export function biquadCoefficients(type, freq, q, sampleRate) {
-  const w0 = (2 * Math.PI * freq) / sampleRate;
+  // v1.3 PRISTINE (Rule 2.3): clamp fc <= 0.49 * sampleRate before computing w0
+  const fc = Math.max(1e-3, Math.min(0.49 * sampleRate, freq));
+  const w0 = (2 * Math.PI * fc) / sampleRate;
   const cos = Math.cos(w0);
   const sin = Math.sin(w0);
   const alpha = sin / (2 * q);

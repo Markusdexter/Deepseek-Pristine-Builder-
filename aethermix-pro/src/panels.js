@@ -16,6 +16,7 @@ import {
 import { MixAssistant, applySuggestionActions, GENRE_TARGETS } from "./assistant.js";
 import { ReferenceMatcher } from "./reference.js";
 import { SessionStorage, serializeSessionRecord, applyStoredSession } from "./storage.js";
+import { initAnalysisLab } from "./analysis/analysis-panel.js"; // v1.3 ANALYSIS
 
 const $ = (id) => document.getElementById(id);
 
@@ -575,4 +576,10 @@ export function initPanels(ui) {
     saveNamedSession,
     openSavedSession
   };
+  // v1.3 ANALYSIS: Analysis Lab (spectrogram, whole-file analysis, masking, smart assistant, references)
+  try {
+    initAnalysisLab(ui, { history, reference, storage });
+  } catch (err) {
+    console.error("AetherMix: Analysis Lab failed to initialise", err);
+  }
 }

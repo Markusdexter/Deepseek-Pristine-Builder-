@@ -33,7 +33,8 @@ export function captureSessionState(engine) {
         multiband: engine.masterMultiband.getState(),
         imager: engine.masterImager.getState(),
         limiter: engine.masterLimiter.getState(),
-        outputDb: engine.masterVolumeDb
+        outputDb: engine.masterVolumeDb,
+        dsp: engine.masterDsp ? engine.masterDsp.getState() : undefined // v1.3 DSP
       }
     : null;
 
@@ -65,8 +66,17 @@ export function captureSessionState(engine) {
       sendReverb: typeof t.sendReverbLevel === "number" ? t.sendReverbLevel : 0,
       sendDelay: typeof t.sendDelayLevel === "number" ? t.sendDelayLevel : 0,
       inserts: typeof t.getInsertsState === "function" ? t.getInsertsState() : null,
-      eq: t.eq.getState()
-    }))
+      eq: t.eq.getState(),
+      // v1.3 MIXER: per-track workflow fields (order follows the engine.tracks array order)
+      trimDb: typeof t.trimDb === "number" ? t.trimDb : 0,
+      polarity: Boolean(t.polarity),
+      width: typeof t.width === "number" ? t.width : 1,
+      groupId: t.groupId || null,
+      vcaIds: Array.isArray(t.vcaIds) ? [...t.vcaIds] : [],
+      armed: Boolean(t.armed)
+    })),
+    // v1.3 MIXER: subgroup buses, VCA groups, aux solo-safe flags, console view
+    mixer: typeof engine.getMixerState === "function" ? engine.getMixerState() : undefined
   };
 }
 
@@ -126,6 +136,12 @@ export function applySessionState(engine, state, opts = {}) {
       if (track) applyTrackState(engine, track, ts);
     }
     engine.updateMuteSolo();
+  }
+
+  // v1.3 MIXER: restore groups/VCAs and per-track mixer fields (defaults for older sessions)
+  if (typeof engine.applyMixerState === "function") {
+    const byName = !(restoreTracks && Array.isArray(state.tracks));
+    engine.applyMixerState(byName ? { ...state, __matchByName: true } : state);
   }
 
   if (state.master) applyMasterState(engine, state.master);
@@ -197,6 +213,11 @@ export function applyMasterState(engine, m) {
   if (m.multiband) engine.masterMultiband.setState(m.multiband);
   if (m.imager) engine.masterImager.setState(m.imager);
   if (m.limiter) engine.masterLimiter.setState(m.limiter);
+  // v1.3 DSP: restore master DSP rack; older sessions/presets without it reset to bypassed defaults
+  if (engine.masterDsp) {
+    if (m.dsp) engine.masterDsp.setState(m.dsp);
+    else engine.masterDsp.resetToDefaults();
+  }
   if (typeof m.outputDb === "number") engine.setMasterVolume(m.outputDb);
 }
 

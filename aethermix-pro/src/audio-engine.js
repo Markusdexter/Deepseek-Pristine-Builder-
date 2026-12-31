@@ -15,19 +15,32 @@ import {
   gainToDb
 } from "./effects.js";
 import { StereoDelay, ConvolutionReverb, AuxReturnBus } from "./fx-extra.js";
+import { DspInsert, isDspInsertType, prepareDspContext, createOfflineMasterDsp } from "./dsp/dsp-host.js"; // v1.3 DSP
 import { LUFSMeter } from "./metering.js";
 import { loadWorkletModules, createLimiter, WorkletMeter, swapLimiter } from "./worklet-host.js";
 // v1.3 AUTOMATION: offline automation rendering helpers
 import { applyOfflineAutomation, trackHasMuteAutomation, trackHasSendAutomation } from "./automation-engine.js";
 import { getAutomationStore } from "./automation.js";
+import { eqRuntime } from "./dynamic-eq.js"; // v1.3 EQ
 import {
   encodeWavArrayBuffer,
   encodeWavBlob,
   normalizeAndVerifyBuffer,
   exportCompressedAudio
 } from "./exporter.js";
+// v1.3 MIXER: subgroup buses, VCA groups and per-track mixer workflow extension
+import { installMixerEngine, ensureTrackMixerNodes, setOfflineInsertFactory, buildOfflineTrackMixer } from "./groups.js";
 
 export { encodeWavArrayBuffer, encodeWavBlob };
+
+// v1.3 PLATFORM: latency/buffer preference chosen in the platform bar (applies on next load).
+function readLatencyHintOption() {
+  try {
+    const hint = localStorage.getItem("aethermix.latencyHint");
+    if (hint === "interactive" || hint === "balanced" || hint === "playback") return { latencyHint: hint };
+  } catch {}
+  return undefined;
+}
 
 const TRACK_COLORS = ["#00d2ff", "#ff9f1c", "#2ee59d", "#a855f7", "#ff4d6d", "#facc15"];
 
@@ -99,6 +112,7 @@ function createInsertProcessor(ctx, type, state) {
         { name: "Mid", type: "peaking", frequency: 1000, gain: 0, Q: 1.0, enabled: true },
         { name: "High", type: "highshelf", frequency: 8000, gain: 0, Q: 0.707, enabled: true }
       ]);
+      eqRuntime.attach(eq); // v1.3 EQ: interactive + dynamic EQ upgrade (before setState so band counts restore exactly)
       if (state) eq.setState(state);
       return eq;
     }
@@ -118,6 +132,8 @@ function createInsertProcessor(ctx, type, state) {
       return new ConvolutionReverb(ctx, state || { bypass: false, size: 0.55, decay: 1.8, predelay: 0.015, mix: 0.22 });
     }
     default:
+      // v1.3 DSP: clipper, de-esser, transient shaper, exciter, tape/tube, M/S, glue/upward
+      if (isDspInsertType(type)) return new DspInsert(ctx, type, state);
       throw new Error("Unknown insert type: " + type);
   }
 }
@@ -192,6 +208,7 @@ export class Track {
     this._primaryComp = compSlot.processor;
     this.compressor = compSlot.processor.node;
     this._rewireInserts();
+    ensureTrackMixerNodes(this); // v1.3 MIXER: trim/polarity input stage, stereo width, post-fader VCA node
   }
 
   /** Reconnect input -> insert[0] -> ... -> insert[n-1] -> panner cleanly. */
@@ -462,13 +479,14 @@ export class AudioEngine {
     this.useWorkletLimiter = true;
     this.limiterKind = "dynamics-fallback";
     getAutomationStore(this); // v1.3 AUTOMATION: session automation lanes
+    installMixerEngine(this); // v1.3 MIXER
   }
 
   /** Initialize AudioContext and wire the full master processing chain + aux buses + monitor bus. */
   init() {
     if (this.ctx) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AudioCtx();
+    this.ctx = new AudioCtx(readLatencyHintOption()); // v1.3 PLATFORM: latencyHint preference
 
     this.masterBus = this.ctx.createGain();
 
@@ -487,6 +505,7 @@ export class AudioEngine {
     this.delayBus.output.connect(this.masterBus);
 
     this.masterEQ = new ParametricEQ(this.ctx);
+    eqRuntime.attach(this.masterEQ); // v1.3 EQ
     this.masterSaturator = new Saturator(this.ctx);
     this.masterMultiband = new MultibandCompressor(this.ctx);
     this.masterImager = new StereoImager(this.ctx);
@@ -920,11 +939,16 @@ export class AudioEngine {
    * @returns {Promise<AudioBuffer>}
    */
   async renderOffline(opts = {}) {
+    // v1.3 MIXER: sessions using groups, VCAs, trim, polarity or width render through the mixer renderer
+    if (typeof this.renderOfflineWithMixer === "function" && !opts.__legacyMixer) {
+      return this.renderOfflineWithMixer(opts, (o) => this.renderOffline({ ...(o || {}), __legacyMixer: true }));
+    }
     const duration = this.getDuration();
     if (duration <= 0) throw new Error("No audio tracks loaded to render.");
     const sampleRate = opts.sampleRate || (this.ctx ? this.ctx.sampleRate : 48000);
     const frameCount = Math.ceil(duration * sampleRate);
     const offline = new OfflineAudioContext(2, frameCount, sampleRate);
+    await prepareDspContext(offline); // v1.3 DSP: load DSP worklet before building inserts
 
     // Rebuild master chain in OfflineAudioContext
     const bus = offline.createGain();
@@ -943,6 +967,7 @@ export class AudioEngine {
     }
 
     const eq = new ParametricEQ(offline);
+    eqRuntime.attach(eq); // v1.3 EQ (before setState so band counts restore exactly)
     eq.setState(this.masterEQ.getState());
     const sat = new Saturator(offline);
     sat.setState(this.masterSaturator.getState());
@@ -973,7 +998,10 @@ export class AudioEngine {
     eq.output.connect(sat.input);
     sat.output.connect(mb.input);
     mb.output.connect(img.input);
-    img.output.connect(lim.input);
+    // v1.3 DSP: optional master DSP rack (ends with the clipper) sits before the limiter
+    const dspRack = createOfflineMasterDsp(offline, this);
+    img.output.connect(dspRack.input);
+    dspRack.output.connect(lim.input);
     lim.output.connect(outGain);
     outGain.connect(offline.destination);
 
@@ -988,8 +1016,8 @@ export class AudioEngine {
       const nodes = this._buildOfflineTrack(offline, tr, bus, offRevBus, offDlyBus);
       autoNodes.push({ track: tr, nodes });
     }
+    await eqRuntime.prepareContext(offline); // v1.3 EQ: dynamic EQ worklet ready before automation & rendering
     applyOfflineAutomation(this, offline, autoNodes, { eq, outGain, limiter: lim }, { duration }); // v1.3 AUTOMATION
-
     return offline.startRendering();
   }
 
@@ -1005,6 +1033,7 @@ export class AudioEngine {
     const sampleRate = opts.sampleRate || (this.ctx ? this.ctx.sampleRate : 48000);
     const frameCount = Math.ceil(duration * sampleRate);
     const offline = new OfflineAudioContext(2, frameCount, sampleRate);
+    await prepareDspContext(offline); // v1.3 DSP
     const bus = offline.createGain();
 
     let offRevBus = null;
@@ -1022,9 +1051,14 @@ export class AudioEngine {
       }
     }
 
+    // v1.3 MIXER: stems include trim/polarity/width/VCA and, when routed, the track's group bus
+    if (typeof this._renderStemWithMixer === "function" && this._stemNeedsMixer && this._stemNeedsMixer(track)) {
+      return this._renderStemWithMixer(track, opts, offline, bus, offRevBus, offDlyBus);
+    }
     const nodes = this._buildOfflineTrack(offline, track, bus, offRevBus, offDlyBus);
-    applyOfflineAutomation(this, offline, [{ track, nodes }], null, { duration }); // v1.3 AUTOMATION
     bus.connect(offline.destination);
+    await eqRuntime.prepareContext(offline); // v1.3 EQ: ready before automation & rendering
+    applyOfflineAutomation(this, offline, [{ track, nodes }], null, { duration }); // v1.3 AUTOMATION
     return offline.startRendering();
   }
 
@@ -1087,6 +1121,20 @@ export class AudioEngine {
       const blob = encodeWavBlob(buf, bitDepth, { dither });
       results.push({ trackId: tr.id, name: tr.name, blob });
     }
+    // v1.3 MIXER: optionally append one stem per subgroup bus (members summed through the bus)
+    if (opts.includeGroups && typeof this.renderGroupStems === "function") {
+      results.push(...await this.renderGroupStems({ bitDepth, dither }));
+    }
     return results;
   }
 }
+
+// v1.3 MIXER: expose the private insert factory to the offline mixer renderer (groups.js)
+setOfflineInsertFactory((offline, slot) => {
+  const proc = createInsertProcessor(offline, slot.type, typeof slot.processor.getState === "function" ? slot.processor.getState() : null);
+  if (!slot.enabled) {
+    if (typeof proc.setBypass === "function") proc.setBypass(true);
+    else if (typeof proc.setParams === "function") proc.setParams({ bypass: true });
+  }
+  return proc;
+});

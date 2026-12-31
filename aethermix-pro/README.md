@@ -18,8 +18,7 @@ Click **Demo Session** to load three synthesized stems, or drop WAV, MP3, FLAC o
 ## Test
 
 ```bash
-node --test                                   # DOM-free DSP unit tests (57 tests)
-for f in src/*.js src/worklets/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
+
 
 # Scripted headless-Chrome smoke test (needs google-chrome and a server on :8765)
 python3 -m http.server 8765 &
@@ -74,6 +73,30 @@ node tools/browser-check.mjs http://localhost:8765/ docs/screenshot.png
 - **Compressed audio export** via `MediaRecorder` (WebM/Opus or OGG/Opus where supported, with graceful feature detection).
 - **Stems export**: render and download one WAV file per track.
 
+## v1.3: Interactive & Dynamic EQ
+
+The master EQ and every per-track EQ insert now use a Pro-Q style interactive editor.
+
+- **Canvas nodes**: drag a node to change frequency (x, log scale) and gain (y). The mouse wheel or Alt+drag changes Q, and Shift gives fine control. Double-click empty space to add a band (double-click a node to reset its gain). Right-click a node, or select it and press Delete, to remove it. Hovering a node shows its frequency, gain, Q, type and dynamic offset. Arrow keys nudge the selected band. Mouse, pen and touch all work through pointer events.
+- **Filter types per band**: Bell, Low Shelf, High Shelf, Low Cut and High Cut (12/24/48 dB/oct, built from cascaded Butterworth biquads), Notch and Band Pass. Each band has its own bypass and a Solo button that auditions the band as a band-pass.
+- **Display**: the live spectrum sits behind the curves, each band's response is drawn faintly in its own colour, and the summed response is a bold curve. The display range can be switched between ±12, ±18 and ±30 dB.
+- **Dynamic EQ**: any bell or shelf band can be made dynamic, with threshold, ratio, attack, release and a signed range (negative cuts when the band gets loud, positive boosts). A side-chain band-pass detector drives the band, and the moving gain is drawn on the curve in real time, with a dotted line showing the full range. Processing runs in an AudioWorklet (`src/worklets/dynamic-eq-processor.js`) and falls back to a ScriptProcessorNode running the same DSP core.
+- **Integration**: edits are undoable through the snapshot history, saved in presets and sessions (v1.0–v1.2 sessions still load), and rendered in offline WAV, compressed and stem exports.
+- **Track EQ**: each track strip has an **EQ Editor** button that opens the same editor for that track's EQ insert.
+
+New files: `src/eq-dsp.js` (RBJ coefficients, cascades, analytic responses, dynamic gain computer, real-time core), `src/dynamic-eq.js` (upgrades `ParametricEQ` instances and hosts the worklet or fallback), `src/worklets/dynamic-eq-processor.js`, `src/eq-interactive.js` and `src/eq-interactive.css`.
+
+
+**Analysis Lab (v1.3, analysis stream)**
+- Full-width **Analysis Lab** panel (built by `src/analysis/analysis-panel.js`, styled by `src/analysis/analysis.css`) with Spectrogram, Track Report, Masking, Smart Assistant and References views.
+- **Spectrogram**: offline STFT colormap with logarithmic frequency (20 Hz - 20 kHz) for the master render and the reference, three colour maps (magma, viridis, ice), hover readout of time/frequency/level, and a live scrolling mode fed by the monitor bus (follows A/B).
+- **Whole-file analysis** of every track (post-insert stem) and the master: BS.1770 loudness history, RMS, crest factor, PLR and PSR, spectral centroid/spread/rolloff/flatness/tilt, stereo width per Bark band, low-end mono check, sample clipping, 4x inter-sample-over detection, DC offset, and spectral-flux onset/tempo estimates.
+- **Masking detection** between tracks on Bark (24) or ERB (40) critical bands with Schroeder-style spreading: pair matrix, conflict frequency ranges, suggested cuts on the masked track, and masking of each track by the rest of the mix.
+- **Smart Assistant**: ranked, explained suggestions combining the above with genre curves and platform targets (Spotify -14, Apple Music -16, YouTube -14, EBU R128 -23, ATSC A/85 -24 LKFS), including auto gain staging to -18 dBFS RMS, track EQ cuts for masking, limiter ceiling and loudness moves. Every Apply is one undo step.
+- **Mastering Assistant** mode proposes a full master chain (EQ, multiband, saturator, imager, limiter) from the genre target, the platform and the reference(s).
+- **Reference upgrades**: multiple references, loudness-matched before power-domain averaging, plus a spectral / dynamics / stereo difference report. References (primary + extras) are saved with named sessions and the autosave in a separate IndexedDB database (`aethermix-pro-references-v13`).
+- Heavy analysis runs in a module **Web Worker** (`src/analysis/analysis-worker.js`) with a main-thread fallback.
+
 ## Layout
 
 ```
@@ -99,11 +122,15 @@ src/
   automation.css                   v1.3 automation panel styles
   ui.js                            Main UI controller, track insert racks, aux buses, export controls
   panels.js                        Wires history, presets, sessions/autosave, assistant and reference panels
+  analysis/                        v1.3 Analysis Lab: DSP core, rhythm, whole-file analysis, spectrogram, masking, smart assistant, references, worker
   styles.css                       Dark theme
-tests/                             Node unit tests (node --test)
-tools/browser-check.mjs            Headless Chrome smoke test (37 checks)
+tests/                             Node unit & Pristine tests (170 total: 166 pass, 4 skip)
+tools/browser-check.mjs            Headless Chrome smoke test (77 checks)
 docs/screenshot.png                Latest screenshot of the running app
 docs/screenshot-automation.png     v1.3 automation lanes panel
+
+docs/screenshot.png                Latest screenshot of the running app
+docs/screenshot-analysis.png       Analysis Lab (spectrogram) screenshot
 ```
 
 ![AetherMix Pro screenshot](docs/screenshot.png)

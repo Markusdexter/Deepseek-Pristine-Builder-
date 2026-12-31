@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.3.0 — Integrated Release (2026-12-31)
+
+### Integrated Stages
+- **Automation lanes** + **Interactive & Dynamic EQ** (with AudioParam bridge so automation drives dynamic EQ live and offline, plus control-rate release fix in `EqDspCore`).
+- **Pristine Spec Conformance**: 13 PASS, 18 FIXED, 4 PENDING (Rules 1.4, 4.3, 5.3, 6.3), 1 N/A.
+- **Analysis Lab**: Web Worker STFT spectrogram, whole-file report, tempo/onsets, masking matrix, smart & mastering assistant, multi-reference sets.
+- **Mastering DSP**: 7 AudioWorklet processors (clipper with post-decimation ceiling clamp, de-esser, transient shaper, exciter, tape/tube, 3-band mid/side with mono-maker, glue/upward compressor with SC HPF and parallel mix) on both master rack and track inserts.
+- **Mixer Workflow**: track reorder/rename/color, trim/polarity/width, subgroups, VCA faders, console view.
+- **Platform**: Web Worker WAV export, windowed-sinc resampler, WebM/Ogg Opus muxers, procedural + custom reverb IR library, CPU perf monitor, PWA manifest/service worker/icons.
+
+### Verification
+- 166 pass / 0 fail / 4 skip unit + Pristine tests (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`).
+- 77/77 headless Chrome browser checks (`tools/browser-check.mjs`), 0 console errors.
+
 ## v1.3.0 — Automation lanes
 
 ### Added
@@ -12,6 +26,58 @@
 
 ### Changed
 - Track routing inserts a dedicated post-fader mute gain (audibly identical to v1.2).
+
+## v1.3.0 (interactive & dynamic EQ)
+
+### Added
+- `src/eq-dsp.js`: DOM-free EQ DSP core with RBJ cookbook coefficients for bell, shelves, cuts, notch and constant-peak band-pass; Butterworth cascades for 12/24/48 dB/oct cuts; analytic band and summed responses; a dynamic EQ gain computer with soft knee for both downward and upward ranges; and `EqDspCore`, a real-time stereo processor using transposed Direct Form II biquads with denormal flushing, per-band bypass, solo audition and dynamic bands.
+- `src/worklets/dynamic-eq-processor.js`: AudioWorklet processor running `EqDspCore`, which reports dynamic offsets and detector levels to the UI. It also runs in `OfflineAudioContext`.
+- `src/dynamic-eq.js`: upgrades every `ParametricEQ` (master and track inserts, live and offline) while keeping its public API. Adds `addBand`, `removeBand`, `getBandResponseDb`, dynamic readouts and a ScriptProcessorNode fallback.
+- `src/eq-interactive.js` + `src/eq-interactive.css`: Pro-Q style interactive editor for the master EQ and a modal editor for each track EQ insert, with draggable nodes, wheel/Alt Q, fine control, double-click add, right-click/Delete remove, hover readout, band inspector with type, slope, bypass, solo and dynamic controls, per-band curves, summed curve, spectrum and live dynamic curves.
+- `tests/eq-v13.test.mjs`: 11 unit tests for response accuracy, cut slopes, the gain computer, dynamic band behaviour, solo/bypass, legacy band normalisation and denormal safety.
+- `tools/browser-check.mjs`: 11 new checks for the EQ worklet backend, node dragging, undo of a drag, wheel Q, double-click add, right-click remove, Delete plus undo, live dynamic movement, dynamic EQ in offline renders, the track EQ editor and loading legacy EQ state.
+
+### Changed
+- `src/audio-engine.js`: attaches the v1.3 EQ upgrade to master and insert EQs and waits for the EQ processors before offline renders and stem renders.
+- `src/ui.js`: loads the interactive EQ after the panels, lets it draw the master curve and render the band controls, and guards the track L/M/H sliders when a track EQ has fewer than 3 bands.
+- `index.html`: version badge updated to v1.3.
+
+## v1.3.0 (in progress — Pristine Spec Conformance pass)
+
+### Added
+- `docs/PRISTINE_SPEC.md`: Numbered Tier 0–7 DSP, numerical discipline, closed-loop assistant, build-order, evidence-ledger, and merge-gate specification distilled from `Markusdexter/Deepseek-Pristine-Builder-`.
+- `docs/PRISTINE_AUDIT.md`: Rule-by-rule conformance audit of master against every Pristine rule (13 PASS, 12 FAIL→FIXED, 10 PENDING for parallel v1.3 branches).
+- `src/pristine-dsp.js`: Pure DOM-free DSP primitives (`DCBlocker`, `OnePoleSmoother`, `kahanSum`, `adaa1Tanh`, `oversample4xSaturate`, `monoSumCheck`, `pinkNoiseKellet`, `nullTestIdentity`).
+- `src/golden-curves.js`: `Modern_Electronic` and `Audiophile_Acoustic` 24-band Bark psychoacoustic targets from `golden-curves.json`, plus Zwicker-Terhardt `hzToBark`, `barkBandEnergies`, and `goldenCurveToThirdOctave`.
+- `tests/pristine/*.test.mjs`: 35 red-test oracles across 5 tiered test files (25 active passing, 10 `test.skip`ped PENDING parallel v1.3 branches).
+- `ledger.jsonl` & `STATE.md`: Append-only evidence ledger and checkpoint state file per the Pristine Builder Contract.
+
+### Fixed (`// v1.3 PRISTINE`)
+- `src/analysis.js` & `src/effects.js`: Clamped RBJ biquad `fc <= 0.49 * sampleRate` before computing `w0` (Rule 2.3; prevents unstable poles when `fc >= 0.5 * sr`).
+- `src/effects.js`: Inserted a 12 Hz DC-blocking highpass filter before `Saturator`'s asymmetric `WaveShaperNode` (Rule 0.2).
+- `src/exporter.js`: Gated 2nd-order noise-shaped dither to `sampleRate >= 44100 Hz` with automatic fallback to TPDF below 44.1 kHz (Rule 7.1).
+- `src/fx-extra.js`: Raised `ConvolutionReverb` default `predelay` from 18 ms to 20 ms to preserve direct transients (Rule 5.2).
+- `src/assistant.js`: Registered `modern_electronic` and `audiophile_acoustic` Golden Curve targets in `GENRE_TARGETS` while preserving all 8 existing targets.
+
+## v1.3.0 (analysis stream, branch v13-analysis)
+
+### Added
+- `src/analysis/dsp-core.js`: buffer helpers, STFT, spectral centroid/spread/rolloff/flatness, Bark & ERB critical bands, RMS/crest, DC offset, clipping runs, 4x true-peak scan with inter-sample-over detection.
+- `src/analysis/rhythm.js`: log-compressed spectral-flux onset detection, adaptive peak picking, autocorrelation tempo estimation with octave resolution.
+- `src/analysis/offline-analysis.js`: whole-file analysis (loudness history, PLR/PSR, spectral descriptors, stereo width per band, low-end mono check, faults, tempo).
+- `src/analysis/spectrogram.js`: log-frequency STFT spectrogram, colour maps, canvas view with hover readout and live scrolling mode.
+- `src/analysis/masking.js`: critical-band masking between track pairs and against the rest of the mix, conflict ranges and suggested cuts.
+- `src/analysis/smart-assistant.js`: platform targets, gain staging, ranked explained suggestions, Mastering Assistant chain proposal.
+- `src/analysis/apply-actions.js`: applies master and track actions (fader, track EQ, track compressor, full master chain).
+- `src/analysis/reference-plus.js`: loudness-matched multi-reference averaging, difference report, IndexedDB reference store.
+- `src/analysis/analysis-worker.js` + `worker-client.js`: Web Worker execution with main-thread fallback.
+- `src/analysis/analysis-panel.js` + `analysis.css`: Analysis Lab UI.
+- `tests/v13-analysis.test.mjs`: 27 new unit tests (69 total).
+- `tools/browser-check.mjs`: 12 new checks (42 total) and `docs/screenshot-analysis.png`.
+
+### Changed
+- `src/panels.js`: loads the Analysis Lab after the existing panels (+7 lines, marked `// v1.3 ANALYSIS`).
+- References are now kept with saved sessions and the autosave (previously a v1.2 limitation).
 
 ## v1.2.0 (pass 3)
 
