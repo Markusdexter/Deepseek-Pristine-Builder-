@@ -170,6 +170,17 @@ const CONTROLS = {
     { key: "diffusion", label: "Diffusion", kind: "range", min: 0.1, max: 0.85, step: 0.01, fmt: pct },
     { key: "wet", label: "Wet", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
   ],
+  linphaseeq: [
+    { key: "taps", label: "FIR Taps", kind: "select", options: [["63", "63 (31 smp)"], ["127", "127 (63 smp)"], ["255", "255 (127 smp)"]] },
+    { key: "lowGainDb", label: "Low Gain", kind: "range", min: -12, max: 12, step: 0.25, fmt: db },
+    { key: "lowFreqHz", label: "Low Freq", kind: "range", min: 40, max: 400, step: 5, fmt: hz },
+    { key: "midGainDb", label: "Mid Gain", kind: "range", min: -12, max: 12, step: 0.25, fmt: db },
+    { key: "midFreqHz", label: "Mid Freq", kind: "range", min: 200, max: 6000, step: 20, fmt: hz },
+    { key: "midQ", label: "Mid Q", kind: "range", min: 0.3, max: 8, step: 0.1, fmt: (v) => v.toFixed(1) },
+    { key: "highGainDb", label: "High Gain", kind: "range", min: -12, max: 12, step: 0.25, fmt: db },
+    { key: "highFreqHz", label: "High Freq", kind: "range", min: 2000, max: 14000, step: 100, fmt: hz },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
   moorer: [
     { key: "predelayMs", label: "Pre-Delay", kind: "range", min: 0, max: 80, step: 1, fmt: ms },
     { key: "decay", label: "Decay", kind: "range", min: 0.1, max: 0.95, step: 0.01, fmt: pct },
