@@ -601,6 +601,18 @@ export class MasterDspRack {
     }
   }
 
+  /** Algo #89 — Total reported latency across active stages in samples. */
+  getTotalLatencySamples() {
+    let total = 0;
+    for (const type of MASTER_DSP_ORDER) {
+      const st = this.stages[type];
+      if (!st || st.params?.bypass) continue;
+      const lat = Number(st.latencySamples ?? st.meter?.latencySamples ?? 0);
+      if (Number.isFinite(lat) && lat > 0) total += Math.round(lat);
+    }
+    return total;
+  }
+
   /** Reset all stages to the bypassed defaults (used when loading older sessions). */
   resetToDefaults() {
     for (const type of MASTER_DSP_ORDER) {

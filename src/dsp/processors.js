@@ -46,6 +46,7 @@ import { TptSvf, LinearPhaseFir, TiltEqKernel } from "./algorithms-v14.js";
 import { UpwardExpanderKernel } from "./spectral-delivery-v14.js";
 import { WavefolderKernel, WAVEFOLDER_DEFAULTS, ChorusFlangerKernel, CHORUS_DEFAULTS } from "./modulation-wavefolder.js";
 import { HaasWidenerKernel, HAAS_DEFAULTS, AllpassPhaseRotatorKernel, PHASEROT_DEFAULTS } from "./spatial-spectral-v15.js";
+import { SchroederReverbKernel, MoorerReverbKernel } from "./reverbs-alignment-v15.js";
 
 
 const MAX_BLOCK = 128;
@@ -1242,13 +1243,76 @@ export class AllpassPhaseRotatorProcessor extends KernelBase {
   processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
 }
 
+
+/* ================================================================== *
+ * 17. Schroeder Reverb (Algo #44) & 18. Moorer Reverb (Algo #45)
+ * ================================================================== */
+
+export const SCHROEDER_DEFAULTS = Object.freeze({
+  decay: 0.42,
+  diffusion: 0.65,
+  wet: 0.35,
+  dry: 1.0,
+  bypass: false,
+});
+
+export class SchroederReverbProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this._k = new SchroederReverbKernel(sampleRate);
+    this.setParams(SCHROEDER_DEFAULTS);
+  }
+  setParams(p) {
+    if (!p) return;
+    if (p.bypass !== undefined) this.setBypass(p.bypass);
+    this._k.setParams({ ...p, bypass: false });
+  }
+  getParams() {
+    return { ...this._k.p, bypass: this.bypass };
+  }
+  processActive(channels, n) {
+    this._k.process(channels, n);
+  }
+  reset() { this._k.reset(); }
+}
+
+export const MOORER_DEFAULTS = Object.freeze({
+  predelayMs: 22,
+  decay: 0.42,
+  damping: 0.45,
+  erMix: 0.45,
+  wet: 0.35,
+  dry: 1.0,
+  bypass: false,
+});
+
+export class MoorerReverbProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this._k = new MoorerReverbKernel(sampleRate);
+    this.setParams(MOORER_DEFAULTS);
+  }
+  setParams(p) {
+    if (!p) return;
+    if (p.bypass !== undefined) this.setBypass(p.bypass);
+    this._k.setParams({ ...p, bypass: false });
+  }
+  getParams() {
+    return { ...this._k.p, bypass: this.bypass };
+  }
+  processActive(channels, n) {
+    this._k.process(channels, n);
+  }
+  reset() { this._k.reset(); }
+}
+
 /* ================================================================== *
  * Registry
  * ================================================================== */
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1267,7 +1331,9 @@ export const DSP_LABELS = Object.freeze({
   wavefolder: "ADAA Wavefolder",
   chorus: "Chorus / Flanger",
   haas: "Haas Widener",
-  phaserot: "Phase Rotator"
+  phaserot: "Phase Rotator",
+  schroeder: "Schroeder Reverb",
+  moorer: "Moorer Reverb"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1288,6 +1354,8 @@ export function createKernel(type, sampleRate) {
     case "chorus": return new ChorusFlangerProcessor(sampleRate);
     case "haas": return new HaasWidenerProcessor(sampleRate);
     case "phaserot": return new AllpassPhaseRotatorProcessor(sampleRate);
+    case "schroeder": return new SchroederReverbProcessor(sampleRate);
+    case "moorer": return new MoorerReverbProcessor(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1310,6 +1378,8 @@ export function defaultsFor(type) {
     case "chorus": return { ...CHORUS_DEFAULTS };
     case "haas": return { ...HAAS_DEFAULTS };
     case "phaserot": return { ...PHASEROT_DEFAULTS };
+    case "schroeder": return { ...SCHROEDER_DEFAULTS };
+    case "moorer": return { ...MOORER_DEFAULTS };
     default: return {};
   }
 }

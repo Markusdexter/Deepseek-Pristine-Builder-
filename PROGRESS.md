@@ -202,3 +202,5 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.5 Milestone 3 — Algo #55 Haas, #56 Phase Rotation, #57 LR4 All-Pass Comp & #91 STFT Spectral Ducking (2026-12-31)
 - Added RBJ `allpass` to `Biquad` in `src/dsp/kernels.js`, created `src/dsp/spatial-spectral-v15.js` + `tests/spatial-spectral-v15.test.mjs`; wired `haas` and `phaserot` as live AudioWorklet inserts.
 - Unit tests: **215 PASS / 0 FAIL / 0 SKIP**.
+
+- **2026-12-31 (v1.5 Milestone 4)**: Implemented & wired #44 Schroeder reverb, #45 Moorer reverb, #89 host latency reporting/compensation, #100 universal bypass null-test (all 18 live AudioWorklet processors), and BP-2 0.1-sample fractional delay alignment. Suite: **220 pass / 0 fail / 0 skip**.

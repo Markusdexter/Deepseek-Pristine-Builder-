@@ -153,8 +153,8 @@ Status Legend:
 | 41 | Fractional delay line (linear & cubic Hermite interpolation) | **DONE** | `src/dsp/kernels.js` (`FractionalDelay`) |
 | 42 | Feedback delay with one-pole loop LPF | **DONE** | `src/fx-extra.js` (`StereoDelay`) |
 | 43 | Chorus / Flanger modulated delay | **DONE** | `src/dsp/modulation-wavefolder.js` (`ChorusFlangerKernel`), live insert `chorus`, `tests/wavefolder-chorus.test.mjs` |
-| 44 | Schroeder reverb (4 parallel combs + 2 series allpasses) | **PARTIAL** | Procedural IR generator uses comb/allpass; no real-time Schroeder node |
-| 45 | Moorer reverb (early reflections + damped combs) | **PARTIAL** | Procedural IR in `src/ir-library.js` models ER + damped tail |
+| 44 | Schroeder reverb (4 parallel combs + 2 series allpasses) | **DONE** | `SchroederReverbKernel` + live `schroeder` AudioWorklet insert (`src/dsp/reverbs-alignment-v15.js`, `tests/reverbs-alignment-v15.test.mjs`) |
+| 45 | Moorer reverb (early reflections + damped combs) | **DONE** | `MoorerReverbKernel` (pre-delay >= 20 ms, ER < 80 ms, 6 HF-damped combs) + live `moorer` AudioWorklet insert (`src/dsp/reverbs-alignment-v15.js`) |
 | 46 | Freeverb (8 combs + 4 allpasses per channel) | **N/A** | Superseded by FDN (#47) + Convolution (#49) per spec recommendation |
 | 47 | FDN algorithmic reverb (Hadamard feedback matrix, smooth decay) | **DONE** | `src/dsp/fdn-reverb.js` (`FdnReverbKernel`, `hadamard8`), `tests/fdn-reverb.test.mjs` |
 | 48 | Allpass diffusion control (`g = MAXALLPASS * Diffusion/100`) | **DONE** | `src/dsp/fdn-reverb.js` (`MAX_ALLPASS_G`, 4-stage Schroeder allpass diffusers) |
@@ -214,7 +214,7 @@ Status Legend:
 | 86 | Coefficient caching (recompute only on parameter change) | **DONE** | `src/dsp/kernels.js`, `src/eq-dsp.js` |
 | 87 | Full state serialization for preset recall & deterministic replay | **DONE** | `src/presets.js`, `src/storage.js`, `tests/history-presets.test.mjs` |
 | 88 | Deterministic PRNG (no `Math.random()` in DSP) | **DONE** | `src/export-worker.js` (`mulberry32`), `src/ir-library.js` |
-| 89 | Latency reporting & compensation metadata | **PARTIAL** | Worklets report fixed lookahead; add explicit host latency sum API |
+| 89 | Latency reporting & compensation metadata | **DONE** | `computeChainLatencySamples`, `LatencyCompensator`, & `MasterDspRack.getTotalLatencySamples()` (`src/dsp/reverbs-alignment-v15.js`, `src/dsp/dsp-host.js`) |
 | 90 | Offline render parity (same DSP path as real-time) | **DONE** | `src/audio-engine.js`, `src/dsp/dsp-host.js` (`createOfflineMasterDsp`), `tests/v12-features.test.mjs` |
 
 ### 91–100 · Advanced / Secret / Experimental
@@ -229,7 +229,7 @@ Status Legend:
 | 97 | Dynamic resonance suppression (STFT narrow-peak auto-notch) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`suppressDynamicResonances`), `tests/spectral-delivery-v14.test.mjs` |
 | 98 | Synthesized IRs from offline FDN → convolution | **DONE** | `src/dsp/fdn-reverb.js` (`synthesizeFdnImpulseResponse`), `tests/fdn-reverb.test.mjs` |
 | 99 | Neural amp / compressor model insert | **N/A** | Spec explicitly requires deterministic chain first; neural inference models exceed zero-dependency pure-JS scope |
-| 100 | Null-test everything (sample-identical bypass + zero-CPU off) | **PARTIAL** | Bypass null-tests exist for v1.3 DSP kernels (`tests/dsp-kernels.test.mjs`); expand to all new v1.4 kernels |
+| 100 | Null-test everything (sample-identical bypass + zero-CPU off) | **DONE** | Universal latency-aligned sample-identical bypass null-test across all 18 `DSP_INSERT_TYPES` (`tests/reverbs-alignment-v15.test.mjs`) |
 
 ---
 
@@ -241,7 +241,7 @@ Status Legend:
 | **CL-2** | `text 8.txt` (`headroom`), `text 7.txt` (`oXygen`) | Bounded specialist routing (EQ, Dynamics, Stereo, Loudness): route largest error to 1 bounded edit, re-render offline from source, re-measure, stop inside tolerance | **DONE** | `src/analysis/closed-loop-master.js` (`runClosedLoopMaster`, `renderMasterChainOffline`), `tests/closed-loop-master.test.mjs` |
 | **CL-3** | `text 7.txt` (`oXygen`), `golden-curves.json` | Level-invariant reference comparison & Golden Curve target modes (`Modern_Electronic`, `Audiophile_Acoustic`, streaming presets, custom reference) | **DONE** | `src/analysis/closed-loop-master.js` (`buildTargetFromReference`, `MASTERING_TARGETS`), `src/analysis/closed-loop-ui.js` |
 | **BP-1** | `universal_ai_daw_blueprint.md` | STFT/ISTFT Hann 75% overlap identity (<-120 dBFS error) & spectral repair (de-click / de-clip) | **PENDING** | Matches Algorithm #62 + spectral repair utility |
-| **BP-2** | `universal_ai_daw_blueprint.md` | Cross-correlation & fractional delay alignment (0.1 sample accuracy) | **PENDING** | Phase/time alignment utility |
+| **BP-2** | `universal_ai_daw_blueprint.md` | Cross-correlation & fractional delay alignment (0.1 sample accuracy) | **DONE** | `estimateSubsampleDelay` + 4-pt Lagrange `alignBufferFractionalDelay` (< 0.1 sample accuracy, `src/dsp/reverbs-alignment-v15.js`) |
 | **BP-3** | `universal_ai_daw_blueprint.md` | Neural vocoder / VQ-VAE / Diffusion / Transformer audio synthesis | **N/A** | Requires GPU/PyTorch ML runtime; outside pure-JS browser mixing/mastering suite |
 | **EL-1** | `ELITE_v2.md`, `State.md.md` | Red-first tests, 3× Correct Gate, `ledger.jsonl` evidence log, `STATE.md` checkpointing | **DONE** | Active in `ledger.jsonl`, `STATE.md`, `tests/pristine/*.test.mjs` |
 | **FL-1** | `FLOW_BROWSER_BUILD_128_TASK_ENVELOPE_V16.md` | Browser OS Vault / Agent Envelope / Cloud-off-by-default security protocol | **N/A** | Pertains to Flow Browser OS shell, not AetherMix Pro Web Audio DSP |
