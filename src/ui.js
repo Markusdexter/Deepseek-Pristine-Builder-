@@ -1028,3 +1028,5 @@ window.addEventListener("DOMContentLoaded", async () => {
     console.error("AetherMix: interactive EQ failed to initialise", err);
   }
 });
+
+import "./dsp/dsp-ui.js"; // v1.3 DSP: mastering DSP panel + insert editors
