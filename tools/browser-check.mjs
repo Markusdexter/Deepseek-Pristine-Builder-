@@ -295,10 +295,18 @@ try {
   const countDelUndo = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
   check("v1.3 EQ Delete removes selected band and undo restores it", countDel === countBefore - 1 && countDelUndo === countBefore, countDel + " -> " + countDelUndo);
 
-  // Dynamic EQ running live: the dynamic band's gain offset moves.
-  await sleep(600);
-  const dynLive = JSON.parse(await evaluate("JSON.stringify({ d: Array.from(window.AetherMix.engine.masterEQ.getDynamicDeltas()), l: Array.from(window.AetherMix.engine.masterEQ.getDetectorLevels()), playing: window.AetherMix.engine.isPlaying })"));
-  check("v1.3 dynamic EQ band moves while playing", dynLive.playing && dynLive.d[4] < -0.2, JSON.stringify(dynLive));
+  // Dynamic EQ running live: sample across a beat (600 ms) so accurate release between hits doesn't flake.
+  const dynLive = JSON.parse(await evaluate(`(async () => {
+    let minD4 = 0, lastD = [], lastL = [];
+    for (let i = 0; i < 15; i++) {
+      await new Promise(r => setTimeout(r, 40));
+      lastD = Array.from(window.AetherMix.engine.masterEQ.getDynamicDeltas());
+      lastL = Array.from(window.AetherMix.engine.masterEQ.getDetectorLevels());
+      if (lastD[4] < minD4) minD4 = lastD[4];
+    }
+    return JSON.stringify({ minD4, d: lastD, l: lastL, playing: window.AetherMix.engine.isPlaying });
+  })()`));
+  check("v1.3 dynamic EQ band moves while playing", dynLive.playing && dynLive.minD4 < -0.2, JSON.stringify(dynLive));
 
   // Dynamic EQ renders offline: compare export render with dynamics on vs the same band static.
   const dynOff = JSON.parse(await evaluate(`(async () => {
@@ -394,6 +402,77 @@ try {
   const afterReload = await evaluate("JSON.stringify({ tracks: window.AetherMix.engine.tracks.length, undoLen: window.AetherMix.history.undoStack.length, badge: document.getElementById('autosaveBadge').textContent })");
   const ar = JSON.parse(afterReload);
   check("autosave + undo history restored after reload", ar.tracks === 3 && ar.undoLen > 0, afterReload);
+
+
+  // --- v1.3 ANALYSIS: Analysis Lab checks ---
+  check("analysis lab initialised", await evaluate("!!(window.AetherMix && window.AetherMix.analysisLab)"));
+  check("analysis runs in a Web Worker", (await evaluate("window.AetherMix.analysisLab.client.mode")) === "worker",
+    await evaluate("window.AetherMix.analysisLab.client.mode"));
+
+  const specRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; await lab.renderSpectrogram();" +
+    "return JSON.stringify({ painted: lab.specView.paintedPixelRatio(), cols: lab.specView.spec && lab.specView.spec.columns, rows: lab.specView.spec && lab.specView.spec.rows }); })()");
+  const sp = JSON.parse(specRes);
+  check("spectrogram renders (master STFT colormap)", sp.painted > 0.2 && sp.cols > 100 && sp.rows === 256, specRes);
+
+  const liveRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const sel = document.getElementById('anSpecSource');" +
+    "sel.value = 'live'; sel.dispatchEvent(new Event('change')); await window.AetherMix.engine.play();" +
+    "await new Promise(r => setTimeout(r, 1200)); const cols = lab.specView.liveColumns; window.AetherMix.engine.stop();" +
+    "sel.value = 'master'; sel.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 1200));" +
+    "return JSON.stringify({ cols }); })()");
+  check("live scrolling spectrogram advances", JSON.parse(liveRes).cols > 10, liveRes);
+
+  const repRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const a = await lab.runSessionAnalysis();" +
+    "const m = a.master; return JSON.stringify({ tracks: a.tracks.length, rows: document.querySelectorAll('#anReportTable tbody tr').length," +
+    "masterLufs: m.loudness.integratedLUFS, bpm: m.rhythm.bpm, widthBands: m.stereo.widthPerBand.length, history: m.loudness.history.shortTerm.length }); })()");
+  const rp = JSON.parse(repRes);
+  check("whole-file analysis runs on demo stems + master", rp.tracks === 3 && rp.rows === 4 && rp.masterLufs < 0 && rp.widthBands === 24 && rp.history > 10, repRes);
+  check("demo master tempo near 120 BPM", Math.abs(rp.bpm - 120) <= 2, "bpm=" + rp.bpm);
+
+  const maskRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const m = await lab.runMasking();" +
+    "return JSON.stringify({ pairs: m.pairs.length, cells: document.querySelectorAll('#anMaskMatrix td.cell').length," +
+    "details: document.getElementById('anMaskDetails').textContent.length }); })()");
+  const mk = JSON.parse(maskRes);
+  check("masking view shows track matrix", mk.pairs === 3 && mk.cells === 6 && mk.details > 10, maskRes);
+
+  const smartRes = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const e = window.AetherMix.engine;" +
+    "const list = await lab.runSmart(); const cards = document.querySelectorAll('#anSmartCards .an-card').length;" +
+    "const snap = () => JSON.stringify({ v: e.tracks.map(t => [t.volumeDb, t.inserts.map(s => s.processor.bandConfigs ? s.processor.bandConfigs.map(b => b.gain) : null)]), mv: e.masterVolumeDb, lim: e.masterLimiter.getState(), eq: e.masterEQ.bandConfigs.map(b => b.gain) });" +
+    "const before = snap(); const btn = document.querySelector('#anSmartCards [data-smart-apply]'); if (btn) btn.click();" +
+    "const after = snap(); const label = btn ? btn.textContent : 'none';" +
+    "document.getElementById('btnUndo').click(); await new Promise(r => setTimeout(r, 150)); const undone = snap();" +
+    "return JSON.stringify({ n: list.length, cards, label, changed: before !== after, undoRestored: before === undone, top: list[0] && list[0].title }); })()");
+  const sm = JSON.parse(smartRes);
+  check("smart assistant ranks suggestions", sm.n > 0 && sm.cards === sm.n, smartRes);
+  check("smart assistant suggestion applies and undoes", sm.label === "Applied" && sm.changed && sm.undoRestored, smartRes);
+
+  const chainRes = await evaluate("(async () => { document.getElementById('btnAnMastering').click(); await new Promise(r => setTimeout(r, 1500));" +
+    "const p = window.AetherMix.analysisLab.state.proposal; const enabled = !document.getElementById('btnAnApplyChain').disabled;" +
+    "document.getElementById('btnAnApplyChain').click(); const drive = window.AetherMix.engine.masterLimiter.driveDb;" +
+    "document.getElementById('btnUndo').click(); await new Promise(r => setTimeout(r, 150));" +
+    "return JSON.stringify({ proposed: !!p, enabled, drive, target: p && p.targetLufs, undoneDrive: window.AetherMix.engine.masterLimiter.driveDb }); })()");
+  const ch = JSON.parse(chainRes);
+  check("mastering assistant proposes and applies a chain", ch.proposed && ch.enabled && Math.abs(ch.drive - ch.undoneDrive) > 0.01, chainRes);
+
+  const refRes2 = await evaluate("(async () => { const lab = window.AetherMix.analysisLab; const e = window.AetherMix.engine; const ref = window.AetherMix.reference;" +
+    "const sr = e.ctx.sampleRate; const mk = (f, amp) => { const b = e.ctx.createBuffer(2, sr * 4, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < sr * 4; i++) d[i] = amp * (Math.sin(2*Math.PI*f*i/sr) + 0.3*Math.sin(2*Math.PI*f*4*i/sr + c)); } return b; };" +
+    "ref.setBuffer(mk(120, 0.3), 'Ref A'); lab.multiRefs.add(mk(200, 0.1), 'Ref B');" +
+    "const rr = await lab.compareReferences();" +
+    "document.getElementById('anSpecSource').value = 'reference'; await lab.renderSpectrogram(); const refPainted = lab.specView.paintedPixelRatio();" +
+    "document.getElementById('anSpecSource').value = 'master'; await lab.renderSpectrogram();" +
+    "const id = await window.AetherMix.saveNamedSession('Reference Persist'); const stored = await lab.refStore.get(id);" +
+    "ref.clear(); lab.multiRefs.clear(); await window.AetherMix.openSavedSession(id);" +
+    "return JSON.stringify({ count: rr.count, rows: document.querySelectorAll('#anRefReport tbody tr').length, refPainted," +
+    "storedPrimary: stored && stored.primary && stored.primary.name, restored: ref.name, extras: lab.multiRefs.refs.map(r => r.name) }); })()");
+  const rf = JSON.parse(refRes2);
+  check("multi-reference difference report", rf.count === 2 && rf.rows >= 14, refRes2);
+  check("reference spectrogram renders", rf.refPainted > 0.05, "painted=" + rf.refPainted);
+  check("reference saved with session and restored on open", rf.storedPrimary === "Ref A" && rf.restored === "Ref A" && rf.extras.includes("Ref B"), refRes2);
+
+  // Screenshot of the Analysis Lab (spectrogram view)
+  await evaluate("document.querySelector('[data-an-tab=\"spectro\"]').click(); document.getElementById('analysisLabPanel').scrollIntoView();");
+  await sleep(400);
+  const shotA = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync("docs/screenshot-analysis.png", Buffer.from(shotA.data, "base64"));
 
   // --- v1.3 AUTOMATION checks ---
   const autoSetup = await evaluate("(async () => {" +

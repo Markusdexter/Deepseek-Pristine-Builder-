@@ -21,6 +21,9 @@ Click **Demo Session** to load three synthesized stems, or drop WAV, MP3, FLAC o
 node --test                                   # DOM-free DSP unit tests (57 tests)
 for f in src/*.js src/worklets/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
 
+node --test                                   # DOM-free DSP unit tests (69 tests)
+for f in src/*.js src/analysis/*.js src/worklets/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
+
 # Scripted headless-Chrome smoke test (needs google-chrome and a server on :8765)
 python3 -m http.server 8765 &
 node tools/browser-check.mjs http://localhost:8765/ docs/screenshot.png
@@ -87,6 +90,17 @@ The master EQ and every per-track EQ insert now use a Pro-Q style interactive ed
 
 New files: `src/eq-dsp.js` (RBJ coefficients, cascades, analytic responses, dynamic gain computer, real-time core), `src/dynamic-eq.js` (upgrades `ParametricEQ` instances and hosts the worklet or fallback), `src/worklets/dynamic-eq-processor.js`, `src/eq-interactive.js` and `src/eq-interactive.css`.
 
+
+**Analysis Lab (v1.3, analysis stream)**
+- Full-width **Analysis Lab** panel (built by `src/analysis/analysis-panel.js`, styled by `src/analysis/analysis.css`) with Spectrogram, Track Report, Masking, Smart Assistant and References views.
+- **Spectrogram**: offline STFT colormap with logarithmic frequency (20 Hz - 20 kHz) for the master render and the reference, three colour maps (magma, viridis, ice), hover readout of time/frequency/level, and a live scrolling mode fed by the monitor bus (follows A/B).
+- **Whole-file analysis** of every track (post-insert stem) and the master: BS.1770 loudness history, RMS, crest factor, PLR and PSR, spectral centroid/spread/rolloff/flatness/tilt, stereo width per Bark band, low-end mono check, sample clipping, 4x inter-sample-over detection, DC offset, and spectral-flux onset/tempo estimates.
+- **Masking detection** between tracks on Bark (24) or ERB (40) critical bands with Schroeder-style spreading: pair matrix, conflict frequency ranges, suggested cuts on the masked track, and masking of each track by the rest of the mix.
+- **Smart Assistant**: ranked, explained suggestions combining the above with genre curves and platform targets (Spotify -14, Apple Music -16, YouTube -14, EBU R128 -23, ATSC A/85 -24 LKFS), including auto gain staging to -18 dBFS RMS, track EQ cuts for masking, limiter ceiling and loudness moves. Every Apply is one undo step.
+- **Mastering Assistant** mode proposes a full master chain (EQ, multiband, saturator, imager, limiter) from the genre target, the platform and the reference(s).
+- **Reference upgrades**: multiple references, loudness-matched before power-domain averaging, plus a spectral / dynamics / stereo difference report. References (primary + extras) are saved with named sessions and the autosave in a separate IndexedDB database (`aethermix-pro-references-v13`).
+- Heavy analysis runs in a module **Web Worker** (`src/analysis/analysis-worker.js`) with a main-thread fallback.
+
 ## Layout
 
 ```
@@ -112,11 +126,16 @@ src/
   automation.css                   v1.3 automation panel styles
   ui.js                            Main UI controller, track insert racks, aux buses, export controls
   panels.js                        Wires history, presets, sessions/autosave, assistant and reference panels
+  analysis/                        v1.3 Analysis Lab: DSP core, rhythm, whole-file analysis, spectrogram, masking, smart assistant, references, worker
   styles.css                       Dark theme
 tests/                             Node unit tests (node --test)
 tools/browser-check.mjs            Headless Chrome smoke test (37 checks)
 docs/screenshot.png                Latest screenshot of the running app
 docs/screenshot-automation.png     v1.3 automation lanes panel
+
+tools/browser-check.mjs            Headless Chrome smoke test (42 checks)
+docs/screenshot.png                Latest screenshot of the running app
+docs/screenshot-analysis.png       Analysis Lab (spectrogram) screenshot
 ```
 
 ![AetherMix Pro screenshot](docs/screenshot.png)

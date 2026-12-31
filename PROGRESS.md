@@ -25,6 +25,37 @@ Built on top of v1.2 (8,335 app lines) without disrupting parallel v1.3 feature 
 
 ---
 
+## v1.3 analysis stream (branch v13-analysis)
+
+Adds the Analysis Lab: spectrogram, whole-file analysis, masking detection, smart & mastering assistant,
+multi-reference averaging and reference persistence. App code is now **12,108 lines** (v1.2: 8,335), i.e. **3,773 new app lines**.
+69/69 `node --test` tests pass (27 new), 42/42 browser checks pass (12 new), 0 console errors.
+
+| File | Lines |
+|---|---:|
+| src/analysis/analysis-panel.js | 858 |
+| src/analysis/smart-assistant.js | 522 |
+| src/analysis/dsp-core.js | 466 |
+| src/analysis/spectrogram.js | 402 |
+| src/analysis/offline-analysis.js | 326 |
+| src/analysis/reference-plus.js | 309 |
+| src/analysis/masking.js | 291 |
+| src/analysis/rhythm.js | 221 |
+| src/analysis/worker-client.js | 152 |
+| src/analysis/apply-actions.js | 107 |
+| src/analysis/analysis-worker.js | 65 |
+| src/analysis/analysis.css | 47 |
+| src/panels.js (shared, +7) | 585 |
+| tests/v13-analysis.test.mjs | 359 |
+| tools/browser-check.mjs (+70) | 327 |
+
+### Limitations
+- Track analysis uses post-insert stems without aux sends; float stems above 0 dBFS (e.g. hot reverb inserts) are reported as clipping.
+- Tempo estimation can still choose half/double tempo for music with strong subdivisions.
+- Masking uses a simplified spreading model, not a full Zwicker/MPEG psychoacoustic model.
+- Reference persistence uses a separate IndexedDB database keyed by session id; deleting browser data removes it.
+
+
 ## Current status: v1.2 (pass 3) complete
 
 The app is **8,335 lines** across 18 HTML, CSS and JS files, up from 5,740 in v1.1 (and 2,558 in v1.0).
