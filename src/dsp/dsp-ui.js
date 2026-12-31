@@ -170,6 +170,13 @@ const CONTROLS = {
     { key: "diffusion", label: "Diffusion", kind: "range", min: 0.1, max: 0.85, step: 0.01, fmt: pct },
     { key: "wet", label: "Wet", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
   ],
+  subsynth: [
+    { key: "centerHz", label: "Bass Freq", kind: "range", min: 50, max: 150, step: 2, fmt: hz },
+    { key: "subAmount", label: "Sub -1 Oct", kind: "range", min: 0, max: 1, step: 0.02, fmt: pct },
+    { key: "upperHarmAmount", label: "Upper Harm", kind: "range", min: 0, max: 1, step: 0.02, fmt: pct },
+    { key: "monoSub", label: "Mono Sub", kind: "check" },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
   consolebus: [
     { key: "model", label: "Console", kind: "select", options: [["neve", "British Neve"], ["ssl", "Modern SSL"], ["api", "American API"], ["tube", "Tube Bus"]] },
     { key: "driveDb", label: "Drive", kind: "range", min: -6, max: 18, step: 0.5, fmt: db },

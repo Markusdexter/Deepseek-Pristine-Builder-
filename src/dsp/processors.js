@@ -1,3 +1,4 @@
+import { SubHarmonicEnhancerKernel, SUBSYNTH_DEFAULTS } from "./sub-enhancer-v18.js";
 import { ConsoleBusKernel, CONSOLEBUS_DEFAULTS } from "./console-bus-v18.js";
 import { BinauralCrossfeedKernel, CROSSFEED_DEFAULTS } from "./crossfeed-v18.js";
 import { RealtimeSpectralProcessorKernel, SPECPROC_DEFAULTS } from "./realtime-stft-v17.js";
@@ -1321,7 +1322,7 @@ export class MoorerReverbProcessor extends KernelBase {
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus", "subsynth"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1346,7 +1347,8 @@ export const DSP_LABELS = Object.freeze({
   linphaseeq: "Linear-Phase FIR EQ (#20)",
   specproc: "Live STFT Spectral Duck/Res (#91/#93)",
   crossfeed: "Binaural Headphone Crossfeed",
-  consolebus: "Analog Console / Transformer Bus"
+  consolebus: "Analog Console / Transformer Bus",
+  subsynth: "Sub-Harmonic Bass Enhancer"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1373,6 +1375,7 @@ export function createKernel(type, sampleRate) {
     case "specproc": return new RealtimeSpectralProcessorKernel(sampleRate);
     case "crossfeed": return new BinauralCrossfeedKernel(sampleRate);
     case "consolebus": return new ConsoleBusKernel(sampleRate);
+    case "subsynth": return new SubHarmonicEnhancerKernel(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1401,6 +1404,7 @@ export function defaultsFor(type) {
     case "specproc": return { ...SPECPROC_DEFAULTS };
     case "crossfeed": return { ...CROSSFEED_DEFAULTS };
     case "consolebus": return { ...CONSOLEBUS_DEFAULTS };
+    case "subsynth": return { ...SUBSYNTH_DEFAULTS };
     default: return {};
   }
 }
