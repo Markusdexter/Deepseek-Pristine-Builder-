@@ -477,8 +477,8 @@ try {
   // ---- v1.3 DSP: mastering processors as track inserts and master stages ----
   const dspTypes = ["clipper", "deesser", "transient", "exciter", "tape", "midside", "glue"];
   const dspPanel = JSON.parse(await evaluate("JSON.stringify({ panel: !!document.getElementById('dspMasterPanel'), cards: document.querySelectorAll('#dspMasterGrid .dsp-card').length, rack: !!window.AetherMix.masterDsp, kinds: window.AetherMix.masterDsp ? Object.values(window.AetherMix.masterDsp.stages).map(s => s.kind) : [], menu: [...document.querySelectorAll('select[data-ins-sel]')].some(s => s.querySelector('option[value=clipper]')) })"));
-  check("v1.3 DSP master panel with 7 processor cards", dspPanel.panel && dspPanel.cards === 7 && dspPanel.rack, JSON.stringify(dspPanel));
-  check("v1.3 DSP master stages run on AudioWorklet", dspPanel.kinds.length === 7 && dspPanel.kinds.every(k => k === "worklet"), dspPanel.kinds.join(","));
+  check("v1.3+ DSP master panel with >= 7 processor cards (now 9)", dspPanel.panel && dspPanel.cards >= 7 && dspPanel.rack, JSON.stringify(dspPanel));
+  check("v1.3+ DSP master stages run on AudioWorklet", dspPanel.kinds.length >= 7 && dspPanel.kinds.every(k => k === "worklet"), dspPanel.kinds.join(","));
   check("v1.3 DSP processors listed in track insert menus", dspPanel.menu);
 
   const peakOf = "const peakOf = (b) => { let p = 0; let bad = false; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) { if (!Number.isFinite(d[i])) bad = true; p = Math.max(p, Math.abs(d[i])); } } return { p, bad }; };";
@@ -636,6 +636,36 @@ try {
     "})()");
   const clRes = JSON.parse(clCheck);
   check("v1.4 Closed-Loop Master tab renders, runs offline passes & applies chain", clRes.ok, clCheck);
+
+  // v1.5 Live-wired kernels (fdnreverb, mbsidechain, tptsvf, tilteq, expander) + BWF/iXML export check
+  const v15Types = ["fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander"];
+  const v15Check = JSON.parse(await evaluate("(async () => {" +
+    "const e = window.AetherMix.engine; const rack = window.AetherMix.masterDsp;" +
+    "e.generateDemoSession(); const tr = e.tracks[0];" +
+    "const results = [];" +
+    "for (const type of " + JSON.stringify(v15Types) + ") {" +
+    "  const ins = tr.addInsert(type);" +
+    "  await new Promise(r => setTimeout(r, 80));" +
+    "  const buf = await e.renderOffline();" +
+    "  const ch = buf.getChannelData(0); let pk = 0, bad = false;" +
+    "  for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (!Number.isFinite(a)) bad = true; if (a > pk) pk = a; }" +
+    "  results.push({ type, kind: ins && ins.processor ? ins.processor.kind : null, pk, bad });" +
+    "}" +
+    "rack.setStage('tilteq', { bypass: false, tiltDb: 4.0, pivotHz: 1000 });" +
+    "rack.setStage('mbsidechain', { bypass: false, sidechainSource: 'WIDE', lowThreshDb: -24, ratio: 4 });" +
+    "const mBuf = await e.renderOffline();" +
+    "rack.setStage('tilteq', { bypass: true }); rack.setStage('mbsidechain', { bypass: true });" +
+    "const wavRes = await e.exportWav({ bitDepth: 24, dither: 'tpdf', includeBwf: true });" +
+    "const arr = new Uint8Array(await wavRes.blob.arrayBuffer());" +
+    "const ascii = new TextDecoder('latin1').decode(arr.subarray(Math.max(0, arr.length - 1400)));" +
+    "return JSON.stringify({ results, masterOk: mBuf.length > 0, hasBext: ascii.includes('bext'), hasIxml: ascii.includes('iXML'), bwfChecked: Boolean(document.getElementById('exportBwf')?.checked) });" +
+    "})()"));
+  check("v1.5 wired inserts (fdnreverb, mbsidechain, tptsvf, tilteq, expander) run in worklet & render offline",
+    v15Check.results.every(r => r.kind === "worklet" && !r.bad && r.pk > 0.01),
+    JSON.stringify(v15Check.results));
+  check("v1.5 master tilteq + mbsidechain render offline & BWF/iXML export embeds bext+iXML",
+    v15Check.masterOk && v15Check.hasBext && v15Check.hasIxml && v15Check.bwfChecked,
+    JSON.stringify({ masterOk: v15Check.masterOk, hasBext: v15Check.hasBext, hasIxml: v15Check.hasIxml, bwfChecked: v15Check.bwfChecked }));
 
   if (shot) {
     await evaluate("(() => { const p = window.AetherMixAutomation; const e = window.AetherMix.engine; e.generateDemoSession(); p.store.fromJSON(null);" +

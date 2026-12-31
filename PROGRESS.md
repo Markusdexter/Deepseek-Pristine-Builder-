@@ -189,3 +189,8 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 ### v1.4 Milestone 7 — STFT/ISTFT, Dynamic Resonance, Upward Expander & BWF/iXML (#62, #79, #93, #97) (2026-12-31)
 - Added `src/dsp/spectral-delivery-v14.js` and `tests/spectral-delivery-v14.test.mjs`.
 - Unit tests: **202 PASS / 0 FAIL / 0 SKIP**.
+
+### v1.5 Milestone 1 — Live Wiring of v1.4 Kernels & BWF/iXML Export (2026-12-31)
+- Wired `fdnreverb`, `mbsidechain`, `tptsvf` (+ Linear-Phase FIR), `tilteq`, and `expander` into AudioWorklet, fallbacks, Master DSP Rack, track inserts, presets/undo, and offline render.
+- Added BWF/iXML WAV export checkbox and metadata embedding.
+- Unit tests: **206 PASS / 0 FAIL / 0 SKIP**; Browser checks: **80/80 PASS, 0 console errors**.

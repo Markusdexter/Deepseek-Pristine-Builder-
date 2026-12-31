@@ -1079,7 +1079,15 @@ export class AudioEngine {
       ceilingDb: typeof cfg.ceilingDb === "number" ? cfg.ceilingDb : (this.masterLimiter ? this.masterLimiter.ceilingDb : -1.0),
       enforceCeiling: cfg.enforceCeiling !== false
     });
-    const blob = encodeWavBlob(verification.buffer, bitDepth, { dither });
+    const includeBwf = Boolean(cfg.includeBwf);
+    const bwfMetadata = includeBwf ? {
+      description: cfg.description || "AetherMix Pro Master",
+      originator: "AetherMix Pro v1.5",
+      integratedLufs: verification.finalLUFS,
+      loudnessRangeLu: verification.lraLU,
+      maxTruePeakDbTp: verification.verifiedTruePeakDb,
+    } : null;
+    const blob = encodeWavBlob(verification.buffer, bitDepth, { dither, includeBwf, bwfMetadata });
     return { blob, buffer: verification.buffer, verification };
   }
 

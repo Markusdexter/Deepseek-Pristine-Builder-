@@ -309,6 +309,62 @@ class PassthroughFallback extends FallbackBase {
   update() {}
 }
 
+class TiltFallback {
+  constructor(ctx, params) {
+    this.input = ctx.createGain();
+    this.ls = ctx.createBiquadFilter(); this.ls.type = "lowshelf";
+    this.hs = ctx.createBiquadFilter(); this.hs.type = "highshelf";
+    this.output = ctx.createGain();
+    this.input.connect(this.ls); this.ls.connect(this.hs); this.hs.connect(this.output);
+    this.update(params);
+  }
+  update(p) {
+    const pivot = p.pivotHz || 1000;
+    const half = (p.tiltDb || 0) * 0.5;
+    this.ls.frequency.value = pivot; this.ls.gain.value = -half;
+    this.hs.frequency.value = pivot; this.hs.gain.value = +half;
+  }
+  dispose() { try { this.input.disconnect(); this.ls.disconnect(); this.hs.disconnect(); } catch {} }
+}
+
+class SvfFallback {
+  constructor(ctx, params) {
+    this.input = ctx.createGain();
+    this.filt = ctx.createBiquadFilter();
+    this.output = ctx.createGain();
+    this.input.connect(this.filt); this.filt.connect(this.output);
+    this.update(params);
+  }
+  update(p) {
+    const map = { lp: "lowpass", hp: "highpass", bp: "bandpass", notch: "notch", linphase_lp: "lowpass", linphase_hp: "highpass" };
+    this.filt.type = map[p.mode] || "lowpass";
+    this.filt.frequency.value = p.cutoffHz || 2000;
+    this.filt.Q.value = p.q || 0.707;
+  }
+  dispose() { try { this.input.disconnect(); this.filt.disconnect(); } catch {} }
+}
+
+class MultibandFallback {
+  constructor(ctx, params) {
+    this.input = ctx.createGain();
+    this.comp = ctx.createDynamicsCompressor();
+    this.makeup = ctx.createGain();
+    this.output = ctx.createGain();
+    this.input.connect(this.comp); this.comp.connect(this.makeup); this.makeup.connect(this.output);
+    this.update(params);
+  }
+  update(p = {}) {
+    const thr = Number.isFinite(p.midThreshDb) ? p.midThreshDb : -18;
+    this.comp.threshold.value = Math.max(-100, Math.min(0, thr));
+    this.comp.ratio.value = Math.max(1, Math.min(20, Number.isFinite(p.ratio) ? p.ratio : 2.5));
+    this.comp.knee.value = Math.max(0, Math.min(40, Number.isFinite(p.kneeDb) ? p.kneeDb : 6));
+    this.comp.attack.value = Math.max(0.001, Math.min(1, (Number.isFinite(p.attackMs) ? p.attackMs : 10) / 1000));
+    this.comp.release.value = Math.max(0.01, Math.min(1, (Number.isFinite(p.releaseMs) ? p.releaseMs : 100) / 1000));
+    this.makeup.gain.value = dbToGain(Number.isFinite(p.makeupDb) ? p.makeupDb : 0);
+  }
+  dispose() { try { this.input.disconnect(); this.comp.disconnect(); this.makeup.disconnect(); } catch {} }
+}
+
 function createFallback(ctx, type, params) {
   switch (type) {
     case "clipper": return new ClipperFallback(ctx, params);
@@ -317,6 +373,9 @@ function createFallback(ctx, type, params) {
     case "deesser": return new CompressorFallback(ctx, params, "deesser");
     case "glue": return new CompressorFallback(ctx, params, "glue");
     case "midside": return new MidSideFallback(ctx, params);
+    case "tilteq": return new TiltFallback(ctx, params);
+    case "tptsvf": return new SvfFallback(ctx, params);
+    case "mbsidechain": return new MultibandFallback(ctx, params);
     default: return new PassthroughFallback(ctx);
   }
 }
@@ -479,10 +538,12 @@ export class DspInsert {
  * Master stage order. The clipper is last so it feeds the true-peak limiter directly.
  */
 export const MASTER_DSP_ORDER = Object.freeze([
-  "glue", "deesser", "transient", "tape", "exciter", "midside", "clipper"
+  "tilteq", "glue", "mbsidechain", "deesser", "transient", "tape", "exciter", "midside", "clipper"
 ]);
 
 export const MASTER_DSP_DEFAULTS = Object.freeze({
+  tilteq: { bypass: true, tiltDb: 0, pivotHz: 1000 },
+  mbsidechain: { bypass: true, lowCrossoverHz: 150, highCrossoverHz: 3000, sidechainSource: "BAND", mode: "downward", lowThreshDb: -16, midThreshDb: -18, highThreshDb: -20, ratio: 2.5, kneeDb: 6, attackMs: 10, releaseMs: 100, scHpfHz: 0, makeupDb: 0 },
   glue: { bypass: true, mode: "glue", thresholdDb: -16, ratio: 2, attackMs: 30, releaseMs: 300, kneeDb: 6, scHpfHz: 90, makeupDb: 0, mix: 1 },
   deesser: { bypass: true, frequency: 7000, thresholdDb: -32, ratio: 4, rangeDb: 8 },
   transient: { bypass: true, attack: 0, sustain: 0 },

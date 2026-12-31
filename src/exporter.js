@@ -1,3 +1,4 @@
+import { appendBwfAndIxmlChunks } from "./dsp/spectral-delivery-v14.js";
 /**
  * AetherMix Pro — Advanced Export Engine (v1.2)
  *
@@ -266,6 +267,9 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
     }
   }
 
+  if (platOpts && platOpts.includeBwf) {
+    return appendBwfAndIxmlChunks(arrayBuffer, platOpts.bwfMetadata || {});
+  }
   return arrayBuffer;
 }
 

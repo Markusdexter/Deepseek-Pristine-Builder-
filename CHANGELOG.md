@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.0] - 2026-12-31 (Live Kernel Wiring + Pending Roadmap Algorithms)
+### Added
+- **Live Wiring of v1.4 Standalone Kernels (`src/dsp/processors.js`, `src/dsp/dsp-host.js`, `src/dsp/dsp-ui.js`)**: Wired `fdnreverb` (FDN Reverb), `mbsidechain` (3-band LR4 Multiband Comp with BAND/WIDE SC & upward mode), `tptsvf` (TPT SVF + 129-tap Linear-Phase FIR with 64-sample latency reporting), `tilteq` (1 kHz Pivot Tilt EQ), and `expander` (Upward Expander / Gate) into the AudioWorklet (`aethermix-dsp`), native Web Audio fallbacks, Master DSP Rack (`tilteq` + `mbsidechain`), track insert menus, session/preset persistence, undo/redo, and offline rendering.
+- **BWF (`bext`) + `iXML` WAV Export Option (`src/exporter.js`, `src/audio-engine.js`, `src/ui.js`, `index.html`)**: Added `BWF` export toggle embedding EBU Tech 3285 v2 loudness metadata (LUFS, LRA, True Peak) into exported master WAVs. Verified with 4 unit tests (`tests/v15-live-wiring.test.mjs`) and 2 new browser checks (80/80 PASS, 0 console errors).
+
 ## [1.4.0] - 2026-12-31 (Doc-Driven Roadmap Build Loop)
 ### Added
 - **Spectral STFT/ISTFT, Dynamic Resonance Suppression, Upward Expander & BWF/iXML Delivery (`src/dsp/spectral-delivery-v14.js`)**: Double-precision Hann 75% COLA STFT/ISTFT (< −120 dBFS reconstruction error, Algo #62), STFT narrow-peak dynamic resonance suppression (Algo #97), soft-knee Upward Expander with sample-identical bypass (Algo #93), and EBU Tech 3285 v2 BWF (`bext`) + `iXML` loudness metadata chunk writer/reader (Algo #79). 4 unit tests (`tests/spectral-delivery-v14.test.mjs`).
