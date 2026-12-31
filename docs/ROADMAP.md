@@ -138,7 +138,7 @@ Status Legend:
 |---:|---|---|---|
 | 31 | Hard clip (only at 4×+ oversampling or final ceiling) | **DONE** | `src/dsp/processors.js` (`ClipperKernel`) |
 | 32 | Soft clip `tanh(g·x)/tanh(g)` & algebraic | **DONE** | `src/dsp/kernels.js`, `src/dsp/processors.js` |
-| 33 | Wavefolder (`sin(π·x)` / triangle fold with ADAA) | **PENDING** | Add wavefolder primitive + ADAA anti-aliasing |
+| 33 | Wavefolder (`sin(π·x)` / triangle fold with ADAA) | **DONE** | `src/dsp/modulation-wavefolder.js` (`wavefoldSinAdaa2`, `WavefolderKernel`), live insert `wavefolder`, `tests/wavefolder-chorus.test.mjs` |
 | 34 | ADAA1 first-order antiderivative anti-aliasing | **DONE** | `src/pristine-dsp.js` (`adaa1Tanh`) |
 | 35 | ADAA2 second-order antiderivative anti-aliasing + crossover | **DONE** | `src/pristine-dsp.js` (`adaa2Tanh`, `Adaa2Saturator`, `measureSaturationCrossoverSweep`), `tests/adaa2-saturation.test.mjs` |
 | 36 | 4× / 8× polyphase FIR oversampling (Kaiser β 8) | **DONE** | `src/dsp/kernels.js` (`Oversampler`), `src/pristine-dsp.js` |
@@ -152,7 +152,7 @@ Status Legend:
 |---:|---|---|---|
 | 41 | Fractional delay line (linear & cubic Hermite interpolation) | **DONE** | `src/dsp/kernels.js` (`FractionalDelay`) |
 | 42 | Feedback delay with one-pole loop LPF | **DONE** | `src/fx-extra.js` (`StereoDelay`) |
-| 43 | Chorus / Flanger modulated delay | **PENDING** | Modulated fractional delay insert (chorus/flanger) |
+| 43 | Chorus / Flanger modulated delay | **DONE** | `src/dsp/modulation-wavefolder.js` (`ChorusFlangerKernel`), live insert `chorus`, `tests/wavefolder-chorus.test.mjs` |
 | 44 | Schroeder reverb (4 parallel combs + 2 series allpasses) | **PARTIAL** | Procedural IR generator uses comb/allpass; no real-time Schroeder node |
 | 45 | Moorer reverb (early reflections + damped combs) | **PARTIAL** | Procedural IR in `src/ir-library.js` models ER + damped tail |
 | 46 | Freeverb (8 combs + 4 allpasses per channel) | **N/A** | Superseded by FDN (#47) + Convolution (#49) per spec recommendation |
@@ -253,9 +253,9 @@ Status Legend:
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 85 | 3 | 9 | 3 | 100 |
+| Part 2 — 1–100 Algorithms in Build Order | 87 | 3 | 7 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 4 | 0 | 2 | 2 | 8 |
-| **Total Roadmap Items** | **124** | **3** | **11** | **5** | **143** |
+| **Total Roadmap Items** | **126** | **3** | **9** | **5** | **143** |
 
 ---
 

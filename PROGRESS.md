@@ -194,3 +194,7 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 - Wired `fdnreverb`, `mbsidechain`, `tptsvf` (+ Linear-Phase FIR), `tilteq`, and `expander` into AudioWorklet, fallbacks, Master DSP Rack, track inserts, presets/undo, and offline render.
 - Added BWF/iXML WAV export checkbox and metadata embedding.
 - Unit tests: **206 PASS / 0 FAIL / 0 SKIP**; Browser checks: **80/80 PASS, 0 console errors**.
+
+### v1.5 Milestone 2 — Algo #33 ADAA2 Wavefolder & Algo #43 Chorus/Flanger (2026-12-31)
+- Added `src/dsp/modulation-wavefolder.js` + `tests/wavefolder-chorus.test.mjs`; wired `wavefolder` and `chorus` into live AudioWorklet inserts & UI.
+- Unit tests: **210 PASS / 0 FAIL / 0 SKIP**.

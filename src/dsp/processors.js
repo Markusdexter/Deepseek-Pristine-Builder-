@@ -44,6 +44,7 @@ import { FdnReverbKernel, FDN_DEFAULTS } from "./fdn-reverb.js";
 import { MultibandSidechainKernel, SIDECHAIN_SOURCES } from "./multiband-sidechain.js";
 import { TptSvf, LinearPhaseFir, TiltEqKernel } from "./algorithms-v14.js";
 import { UpwardExpanderKernel } from "./spectral-delivery-v14.js";
+import { WavefolderKernel, WAVEFOLDER_DEFAULTS, ChorusFlangerKernel, CHORUS_DEFAULTS } from "./modulation-wavefolder.js";
 
 
 const MAX_BLOCK = 128;
@@ -1160,13 +1161,55 @@ export class UpwardExpanderProcessor extends KernelBase {
   }
 }
 
+export class WavefolderProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...WAVEFOLDER_DEFAULTS };
+    this.core = new WavefolderKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.shape = pick(patch.shape, ["sine", "triangle"], p.shape);
+    p.drive = clamp(num(patch.drive, p.drive), 0.25, 8.0);
+    p.symmetry = clamp(num(patch.symmetry, p.symmetry), -0.5, 0.5);
+    p.mix = clamp(num(patch.mix, p.mix), 0, 1);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
+}
+
+export class ChorusFlangerProcessor extends KernelBase {
+  constructor(sampleRate) {
+    super(sampleRate);
+    this.p = { ...CHORUS_DEFAULTS };
+    this.core = new ChorusFlangerKernel(sampleRate);
+  }
+  setParams(patch = {}) {
+    const p = this.p;
+    p.mode = pick(patch.mode, ["chorus", "flanger"], p.mode);
+    p.baseDelayMs = clamp(num(patch.baseDelayMs, p.baseDelayMs), 0.5, 45);
+    p.depthMs = clamp(num(patch.depthMs, p.depthMs), 0, 20);
+    p.rateHz = clamp(num(patch.rateHz, p.rateHz), 0.05, 8.0);
+    p.feedback = clamp(num(patch.feedback, p.feedback), -0.9, 0.9);
+    p.mix = clamp(num(patch.mix, p.mix), 0, 1);
+    if (typeof patch.bypass === "boolean") this.setBypass(patch.bypass);
+    this.core.setParams({ ...p, bypass: false });
+  }
+  getParams() { return { ...this.p, bypass: this.bypass }; }
+  reset() { this.core.reset(); }
+  processActive(channels, n) { this.core.process(channels, n); this.meter.grDb = 0; }
+}
+
 /* ================================================================== *
  * Registry
  * ================================================================== */
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1181,7 +1224,9 @@ export const DSP_LABELS = Object.freeze({
   mbsidechain: "Multiband Comp",
   tptsvf: "TPT SVF / LinPhase",
   tilteq: "Tilt EQ",
-  expander: "Expander / Gate"
+  expander: "Expander / Gate",
+  wavefolder: "ADAA Wavefolder",
+  chorus: "Chorus / Flanger"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1198,6 +1243,8 @@ export function createKernel(type, sampleRate) {
     case "tptsvf": return new TptSvfProcessor(sampleRate);
     case "tilteq": return new TiltEqProcessor(sampleRate);
     case "expander": return new UpwardExpanderProcessor(sampleRate);
+    case "wavefolder": return new WavefolderProcessor(sampleRate);
+    case "chorus": return new ChorusFlangerProcessor(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1216,6 +1263,8 @@ export function defaultsFor(type) {
     case "tptsvf": return { ...TPTSVF_DEFAULTS };
     case "tilteq": return { ...TILTEQ_PROC_DEFAULTS };
     case "expander": return { ...EXPANDER_PROC_DEFAULTS };
+    case "wavefolder": return { ...WAVEFOLDER_DEFAULTS };
+    case "chorus": return { ...CHORUS_DEFAULTS };
     default: return {};
   }
 }
