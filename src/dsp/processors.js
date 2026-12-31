@@ -1,3 +1,4 @@
+import { ConsoleBusKernel, CONSOLEBUS_DEFAULTS } from "./console-bus-v18.js";
 import { BinauralCrossfeedKernel, CROSSFEED_DEFAULTS } from "./crossfeed-v18.js";
 import { RealtimeSpectralProcessorKernel, SPECPROC_DEFAULTS } from "./realtime-stft-v17.js";
 import { LinearPhaseFirEqKernel, LINPHASEEQ_DEFAULTS } from "./linear-phase-eq-v17.js";
@@ -1320,7 +1321,7 @@ export class MoorerReverbProcessor extends KernelBase {
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1344,7 +1345,8 @@ export const DSP_LABELS = Object.freeze({
   moorer: "Moorer Reverb",
   linphaseeq: "Linear-Phase FIR EQ (#20)",
   specproc: "Live STFT Spectral Duck/Res (#91/#93)",
-  crossfeed: "Binaural Headphone Crossfeed"
+  crossfeed: "Binaural Headphone Crossfeed",
+  consolebus: "Analog Console / Transformer Bus"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1370,6 +1372,7 @@ export function createKernel(type, sampleRate) {
     case "linphaseeq": return new LinearPhaseFirEqKernel(sampleRate);
     case "specproc": return new RealtimeSpectralProcessorKernel(sampleRate);
     case "crossfeed": return new BinauralCrossfeedKernel(sampleRate);
+    case "consolebus": return new ConsoleBusKernel(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1397,6 +1400,7 @@ export function defaultsFor(type) {
     case "linphaseeq": return { ...LINPHASEEQ_DEFAULTS };
     case "specproc": return { ...SPECPROC_DEFAULTS };
     case "crossfeed": return { ...CROSSFEED_DEFAULTS };
+    case "consolebus": return { ...CONSOLEBUS_DEFAULTS };
     default: return {};
   }
 }

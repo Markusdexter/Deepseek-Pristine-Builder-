@@ -170,6 +170,15 @@ const CONTROLS = {
     { key: "diffusion", label: "Diffusion", kind: "range", min: 0.1, max: 0.85, step: 0.01, fmt: pct },
     { key: "wet", label: "Wet", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
   ],
+  consolebus: [
+    { key: "model", label: "Console", kind: "select", options: [["neve", "British Neve"], ["ssl", "Modern SSL"], ["api", "American API"], ["tube", "Tube Bus"]] },
+    { key: "driveDb", label: "Drive", kind: "range", min: -6, max: 18, step: 0.5, fmt: db },
+    { key: "asymmetry", label: "Even Harm", kind: "range", min: 0, max: 1, step: 0.02, fmt: pct },
+    { key: "hysteresis", label: "Hysteresis", kind: "range", min: 0, max: 1, step: 0.02, fmt: pct },
+    { key: "crosstalkDb", label: "Crosstalk", kind: "range", min: -90, max: -24, step: 1, fmt: db },
+    { key: "hfRolloffHz", label: "HF Roll", kind: "range", min: 8000, max: 22000, step: 250, fmt: hz },
+    { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
   crossfeed: [
     { key: "preset", label: "Model", kind: "select", options: [["bauer", "Bauer (1961)"], ["cmoy", "CMoy"], ["janmeier", "Jan Meier"], ["studio_nearfield", "Studio Nearfield"]] },
     { key: "cutoffHz", label: "Head Shadow", kind: "range", min: 300, max: 2000, step: 10, fmt: hz },
