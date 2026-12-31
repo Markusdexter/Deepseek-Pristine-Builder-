@@ -125,7 +125,7 @@ src/
   analysis/                        v1.3 Analysis Lab: DSP core, rhythm, whole-file analysis, spectrogram, masking, smart assistant, references, worker
   styles.css                       Dark theme
 tests/                             Node unit & Pristine tests (170 total: 166 pass, 4 skip)
-tools/browser-check.mjs            Headless Chrome smoke test (77 checks)
+tools/browser-check.mjs            Headless Chrome smoke test (95 checks)
 docs/screenshot.png                Latest screenshot of the running app
 docs/screenshot-automation.png     v1.3 automation lanes panel
 

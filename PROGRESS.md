@@ -204,3 +204,11 @@ With tests (628 lines), browser-check tool (257 lines) and docs, the repository 
 - Unit tests: **215 PASS / 0 FAIL / 0 SKIP**.
 
 - **2026-12-31 (v1.5 Milestone 4)**: Implemented & wired #44 Schroeder reverb, #45 Moorer reverb, #89 host latency reporting/compensation, #100 universal bypass null-test (all 18 live AudioWorklet processors), and BP-2 0.1-sample fractional delay alignment. Suite: **220 pass / 0 fail / 0 skip**.
+
+### v1.5 Milestone 5 — Repair, Time-Stretch, Session Restore Fix & Final Verification (2026-12-31)
+- Added BP-1 de-click, de-clip and STFT identity verification and #63 phase-vocoder time-stretch as offline utilities.
+- Fixed duplicate insert IDs after restoring sessions, which froze the browser when another DSP insert was added.
+- Added matching UI controls for all 11 v1.5 inserts, individual browser checks for those controls, master-rack control checks and browser-check timeouts.
+- Unit tests: **228 PASS / 0 FAIL / 0 SKIP**; browser checks: **95/95 PASS, 0 console errors**.
+- Roadmap: **138 DONE / 0 PARTIAL / 0 PENDING / 5 N/A** (143 items).
+- App lines: **18627** core; **29347** full.

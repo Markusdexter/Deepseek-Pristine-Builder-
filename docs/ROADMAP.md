@@ -180,7 +180,7 @@ Status Legend:
 |---:|---|---|---|
 | 61 | FFT with Hann window, 50% overlap (display) | **DONE** | `src/analysis/dsp-core.js`, `src/analysis/spectrogram.js` |
 | 62 | STFT + overlap-add ISTFT (2048–4096 frame, Hann, <-120 dB COLA error) | **DONE** | `src/dsp/spectral-delivery-v14.js` (`stftForward`, `stftInverse`), `tests/spectral-delivery-v14.test.mjs` |
-| 63 | Phase vocoder / Griffin-Lim time-stretch | **PENDING** | Optional experimental phase-vocoder utility |
+| 63 | Phase vocoder / Griffin-Lim time-stretch | **DONE** | `phaseVocoderTimeStretch` (STFT + Laroche-Dolson identity phase-locking, `src/dsp/repair-vocoder-v15.js`, `tests/repair-vocoder-v15.test.mjs`) |
 | 64 | 4× oversampled true-peak meter (Kaiser β 8) | **DONE** | `src/metering.js` (`computeTruePeak4x`), `tests/lufs-truepeak.test.mjs` |
 | 65 | BS.1770-4 integrated LUFS (400 ms, 75% overlap, −70/−10 LU gates) | **DONE** | `src/metering.js` (`computeLufs`), `tests/lufs-truepeak.test.mjs` |
 | 66 | Short-term LUFS (3 s window) & Momentary (400 ms) | **DONE** | `src/metering.js`, `src/worklets/meter-processor.js` |
@@ -240,7 +240,7 @@ Status Legend:
 | **CL-1** | `text 8.txt` (`headroom`), `PRISTINE_SPEC §6` | Closed-loop mastering assistant: measure multi-dimensional physics (LUFS, true peak, LRA, crest, PLR, 24-band Bark / 7-band spectral balance, stereo correlation, bass mono) | **DONE** | `src/analysis/closed-loop-master.js` (`measureMasterState`), `tests/closed-loop-master.test.mjs` |
 | **CL-2** | `text 8.txt` (`headroom`), `text 7.txt` (`oXygen`) | Bounded specialist routing (EQ, Dynamics, Stereo, Loudness): route largest error to 1 bounded edit, re-render offline from source, re-measure, stop inside tolerance | **DONE** | `src/analysis/closed-loop-master.js` (`runClosedLoopMaster`, `renderMasterChainOffline`), `tests/closed-loop-master.test.mjs` |
 | **CL-3** | `text 7.txt` (`oXygen`), `golden-curves.json` | Level-invariant reference comparison & Golden Curve target modes (`Modern_Electronic`, `Audiophile_Acoustic`, streaming presets, custom reference) | **DONE** | `src/analysis/closed-loop-master.js` (`buildTargetFromReference`, `MASTERING_TARGETS`), `src/analysis/closed-loop-ui.js` |
-| **BP-1** | `universal_ai_daw_blueprint.md` | STFT/ISTFT Hann 75% overlap identity (<-120 dBFS error) & spectral repair (de-click / de-clip) | **PENDING** | Matches Algorithm #62 + spectral repair utility |
+| **BP-1** | `universal_ai_daw_blueprint.md` | STFT/ISTFT Hann 75% overlap identity (<-120 dBFS error) & spectral repair (de-click / de-clip) | **DONE** | `verifyStftIdentity` (< -120 dBFS), `deClick` (> 25 dB SNR), & `deClip` (C1 cubic Hermite, `src/dsp/repair-vocoder-v15.js`) |
 | **BP-2** | `universal_ai_daw_blueprint.md` | Cross-correlation & fractional delay alignment (0.1 sample accuracy) | **DONE** | `estimateSubsampleDelay` + 4-pt Lagrange `alignBufferFractionalDelay` (< 0.1 sample accuracy, `src/dsp/reverbs-alignment-v15.js`) |
 | **BP-3** | `universal_ai_daw_blueprint.md` | Neural vocoder / VQ-VAE / Diffusion / Transformer audio synthesis | **N/A** | Requires GPU/PyTorch ML runtime; outside pure-JS browser mixing/mastering suite |
 | **EL-1** | `ELITE_v2.md`, `State.md.md` | Red-first tests, 3× Correct Gate, `ledger.jsonl` evidence log, `STATE.md` checkpointing | **DONE** | Active in `ledger.jsonl`, `STATE.md`, `tests/pristine/*.test.mjs` |
@@ -253,13 +253,11 @@ Status Legend:
 | Section | DONE | PARTIAL | PENDING | N/A | Total |
 |---|---:|---:|---:|---:|---:|
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
-| Part 2 — 1–100 Algorithms in Build Order | 91 | 3 | 3 | 3 | 100 |
-| Part 3 — Closed-Loop Assistant, Blueprint & Process | 4 | 0 | 2 | 2 | 8 |
-| **Total Roadmap Items** | **130** | **3** | **5** | **5** | **143** |
+| Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
+| Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
+| **Total Roadmap Items** | **138** | **0** | **0** | **5** | **143** |
 
----
-
-## Stage B Ordered Execution Queue (v1.4 Loop)
+## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
 1. **Rule 1.4** — Long-term 10–30 s room resonance detector (peak frequency + Q estimation + un-skip oracle)
 2. **Rule 4.3 / Algo #6 & #35** — ADAA2 saturator mode + ADAA1 vs ADAA2 vs trivial amplitude crossover sweep (un-skip oracle)
@@ -268,3 +266,13 @@ Status Legend:
 5. **CL-1 / CL-2 / CL-3** — Closed-loop mastering assistant (`headroom` / `oXygen` architecture): multi-dimension measurement, bounded specialist routing (EQ / Dynamics / Stereo / Loudness), pure-JS offline master chain re-render & re-measure loop, level-invariant reference & Golden Curve targets, deterministic run cassette, and dark FabFilter/iZotope-style UI panel + browser check
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
+
+## v1.6 Integration Follow-ups
+
+All applicable entries in the original 143-item roadmap are implemented and tested. Some processors remain standalone modules; these integration follow-ups are additional work and are not counted as separate original roadmap items.
+
+1. Expose LR4 all-pass phase compensation (#57) in the live multiband parallel/bypass path.
+2. Add a live or clip-level UI and offline-chain control for STFT spectral ducking (#91).
+3. Add automatic delay compensation across live and offline tracks using the #89 latency API and BP-2 alignment.
+4. Add clip/track UI for BP-1 de-click and de-clip repair.
+5. Add a clip time-stretch UI for the phase vocoder (#63).

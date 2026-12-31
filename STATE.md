@@ -1,23 +1,31 @@
 # AetherMix Pro — Build State
 
-- **Branch**: `master` (packaged on `push-v14`)
-- **Version**: v1.4 (Doc-Driven Roadmap Build Loop — Stage A + 7 Stage B Milestones COMPLETE)
-- **Last Checkpoint**: Stage B Complete — All 4 skipped Pristine oracles GREEN, Closed-Loop Mastering Assistant + UI, and 11 additional 1–100 Algorithms implemented & verified
-- **Ledger Tail**: `PR-0014`
-- **Updated**: 2026-12-31T12:55:00.000Z
+- **Branch**: master (packaged on push-v15)
+- **Version**: v1.5.0
+- **Last Checkpoint**: v1.5 complete, including restored-session insert ID fix 4cf4863
+- **Ledger Tail**: PR-0020
+- **Updated**: 2026-12-31T14:32:54+01:00
 
 ## Final Verification Status
-- **Unit Tests** (`node --test tests/*.test.mjs tests/pristine/*.test.mjs`): **202 PASS / 0 FAIL / 0 SKIP** (up from 166 pass / 0 fail / 4 skip)
-- **Browser Smoke Check** (`tools/browser-check.mjs`): **78/78 PASS**, **0 console errors** (includes v1.4 Closed-Loop Master UI tab & offline pass verification)
+- **Unit Tests** (node --test tests/*.test.mjs tests/pristine/*.test.mjs): **228 PASS / 0 FAIL / 0 SKIP**
+- **Browser Smoke Check** (tools/browser-check.mjs): **95/95 PASS**, **0 console errors**
 - **App Line Counts**:
-  - Core (`src/*.js src/worklets/*.js src/*.css index.html`): **18594 lines**
-  - Full app (`src/**` + `index.html`): **27506 total**
-- **Roadmap Summary** (`docs/ROADMAP.md`): **124 DONE / 3 PARTIAL / 11 PENDING / 5 N/A** (143 items; 35/35 Tier 0–7 Pristine rules DONE)
-- **Bundle**: `/workspace/aethermix-pro-v14-bundle.tar.gz` (wrapping `/workspace/aethermix-pro-v14.bundle` from branch `push-v14`)
+  - Core (src/*.js src/worklets/*.js src/*.css index.html): **18627 lines**
+  - Full app (all src JS and CSS + index.html): **29347 lines**
+- **Roadmap Summary** (docs/ROADMAP.md): **138 DONE / 0 PARTIAL / 0 PENDING / 5 N/A** (143 items); 35/35 Pristine rules DONE
+- **Bundle**: /workspace/aethermix-pro-v15-bundle.tar.gz (wrapping /workspace/aethermix-pro-v15.bundle from branch push-v15)
 
-## Next Top 5 Pending Roadmap Items
-1. Algo #33 — Wavefolder (`sin(π·x)` / triangle fold with ADAA)
-2. Algo #43 — Chorus / Flanger modulated fractional delay insert
-3. Algo #55 & #56 — Haas widening (5–30 ms with comb warning) & All-pass phase rotation (200–800 Hz)
-4. Algo #57 — LR4 all-pass phase compensation on parallel/bypass multiband path
-5. Algo #91 — STFT Spectral Ducking (per-bin sidechain dynamic EQ)
+## Current Features
+- **Live AudioWorklet DSP Processors**: 18 registered in DSP_INSERT_TYPES (clipper, deesser, transient, exciter, tape, midside, glue, fdnreverb, mbsidechain, tptsvf, tilteq, expander, wavefolder, chorus, haas, phaserot, schroeder, moorer)
+- **Master DSP Rack**: 9 serial stages (tilteq, glue, mbsidechain, deesser, transient, tape, exciter, midside, clipper) + getTotalLatencySamples()
+- **Export**: WAV export with dither and selectable BWF (bext) and iXML metadata
+- **Utilities without dedicated UI**: Lr4PhaseCompensatedBlender (#57), LatencyCompensator (#89), spectralDucking (#91), BP-2 alignment, BP-1 repair and #63 phase vocoder
+- **N/A roadmap items**: #46 Freeverb, #82 native C++/WASM SIMD, #99 neural amp/compressor, BP-3 neural audio synthesis, FL-1 Flow Browser OS protocol
+
+## Next Work
+There are no pending or partial items in the original roadmap. Next integration follow-ups:
+1. Expose LR4 all-pass phase compensation (#57) in the live multiband parallel/bypass path.
+2. Add a live or clip-level UI and offline-chain control for STFT spectral ducking (#91).
+3. Add automatic delay compensation across live and offline tracks using the #89 latency API and BP-2 alignment.
+4. Add clip/track UI for BP-1 de-click and de-clip repair.
+5. Add a clip time-stretch UI for the phase vocoder (#63).

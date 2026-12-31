@@ -1,11 +1,24 @@
 # Changelog
 
 ## [1.5.0] - 2026-12-31 (Live Kernel Wiring + Pending Roadmap Algorithms)
+
 ### Added
-- **Algo #55 Haas Widener, #56 All-Pass Phase Rotator, #57 LR4 All-Pass Compensation & #91 STFT Spectral Ducking (`src/dsp/spatial-spectral-v15.js`, `src/dsp/kernels.js`)**: Added exact RBJ `allpass` mode to `Biquad`, Haas 5–30 ms widener with mono comb-filtering notch warning, unity-magnitude RBJ all-pass phase rotator (1–4 stages), LR4 phase-compensated parallel blender (±0.1 dB flat blend), and zero-phase per-bin STFT spectral ducking. Wired `haas` & `phaserot` as live AudioWorklet track inserts. 5 unit tests (`tests/spatial-spectral-v15.test.mjs`).
-- **Algo #33 ADAA2 Wavefolder & Algo #43 Stereo Chorus/Flanger (`src/dsp/modulation-wavefolder.js`)**: Exact `sin(π·x)` ADAA2 wavefolder (`F1 = -cos(πx)/π`, `F2 = -sin(πx)/π²`, ≥ 10 dB aliasing reduction + post-asymmetry DC blocker) & triangle wavefolder, plus quadrature-LFO cubic Hermite Stereo Chorus/Flanger, wired as live AudioWorklet track inserts (`wavefolder`, `chorus`). 4 unit tests (`tests/wavefolder-chorus.test.mjs`).
-- **Live Wiring of v1.4 Standalone Kernels (`src/dsp/processors.js`, `src/dsp/dsp-host.js`, `src/dsp/dsp-ui.js`)**: Wired `fdnreverb` (FDN Reverb), `mbsidechain` (3-band LR4 Multiband Comp with BAND/WIDE SC & upward mode), `tptsvf` (TPT SVF + 129-tap Linear-Phase FIR with 64-sample latency reporting), `tilteq` (1 kHz Pivot Tilt EQ), and `expander` (Upward Expander / Gate) into the AudioWorklet (`aethermix-dsp`), native Web Audio fallbacks, Master DSP Rack (`tilteq` + `mbsidechain`), track insert menus, session/preset persistence, undo/redo, and offline rendering.
-- **BWF (`bext`) + `iXML` WAV Export Option (`src/exporter.js`, `src/audio-engine.js`, `src/ui.js`, `index.html`)**: Added `BWF` export toggle embedding EBU Tech 3285 v2 loudness metadata (LUFS, LRA, True Peak) into exported master WAVs. Verified with 4 unit tests (`tests/v15-live-wiring.test.mjs`) and 2 new browser checks (80/80 PASS, 0 console errors).
+- **Live wiring of v1.4 kernels**: FDN reverb, multiband sidechain, TPT SVF / linear-phase FIR, tilt EQ and expander are available in live AudioWorklet processing and offline rendering; WAV export embeds selectable BWF (bext) and iXML metadata.
+- **#33 ADAA2 wavefolder and #43 chorus/flanger**: live track inserts.
+- **#55 Haas widening and #56 all-pass phase rotation**: live track inserts, with Haas mono comb-filtering telemetry.
+- **#57 LR4 all-pass phase compensation and #91 STFT spectral ducking**: tested processing utilities.
+- **#44 Schroeder and #45 Moorer reverbs**: live track inserts.
+- **#89 latency reporting and compensation**: MasterDspRack.getTotalLatencySamples(), chain latency calculation and parallel-track compensation utility.
+- **#100 universal bypass null-test**: covers all 18 registered AudioWorklet DSP processors.
+- **BP-2 sub-sample alignment**: cross-correlation delay estimation and fractional-delay alignment.
+- **BP-1 audio repair and #63 phase-vocoder time-stretch**: tested offline utilities for de-clicking, de-clipping, STFT identity verification and time stretching.
+- **Processor controls**: every v1.5 insert now exposes controls matching its DSP parameters, including the chorus/flanger selector and BAND/WIDE/EXT multiband sidechain sources.
+
+### Fixed
+- Restoring a saved session no longer causes newly added track or group inserts to reuse existing insert IDs. Duplicate IDs could freeze the browser through an infinite DSP UI update loop. Duplicate IDs already present in saved track sessions are repaired on restore.
+
+### Verification
+- Unit tests: **228 PASS / 0 FAIL / 0 SKIP**. Browser checks: **95/95 PASS**, **0 console errors**. Browser checks now stream progress, use an automatically assigned DevTools port and fail with a diagnostic after 60 seconds without progress (configurable with AETHERMIX_CHECK_TIMEOUT_MS).
 
 ## [1.4.0] - 2026-12-31 (Doc-Driven Roadmap Build Loop)
 ### Added
