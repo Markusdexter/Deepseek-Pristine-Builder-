@@ -1039,6 +1039,7 @@ import "./pdc-ui.js"; // v1.6 M3: Automatic PDC (#89) & BP-2 phase alignment UI
 import "./dsp/track-tools-ui.js"; // v1.6 M4/M5: Track Repair (BP-1) & Time/Pitch (#63) UI
 import "./v16-studio-ux.js"; // v1.6 M6: Master A/B, Markers & Zoom, Shortcuts Overlay, Delivery & BP-4 Audit
 import "./stem-ref-ui.js"; // v1.7 M4: Multi-track stem batch ZIP export & loudness-matched A/B reference
+import "./midi-ui.js"; // v1.7 M5: WebMIDI hardware controller CC mapping & MIDI learn
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
