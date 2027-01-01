@@ -1,5 +1,9 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.8.0 (2027-01-01) — Pitch Auto-Tuner, HPSS Stem Separation, RIAA/Tape, CRDT Collab Merge & Golden DSP CI
+- Completed **V28-1..V28-5** + **M0 Reproducible Metrics** (`tools/metrics.mjs`, `docs/METRICS.md`).
+- **450/450 unit tests PASS** (up from 438 in v2.7.0); **6/6 Golden DSP benchmarks PASS**; **166/166 browser checks PASS, 0 console errors** (up from 162 in v2.7.0).
+
 ## v2.7.0 (2027-01-01) — Musical Intelligence, Spatial Objects, Broadcast Auto-Fix & UI/UX Coherence
 - Completed **V27-1..V27-5** + **M6 UI/UX Coherence Pass** (39 panels organized into Dark Pro 5-tab Studio Suite with 0 overlaps & verified screenshot `docs/screenshot-v27-studio.png`).
 - **438/438 unit tests PASS** (up from 423 in v2.6.0); **162/162 browser checks PASS, 0 console errors** (up from 156 in v2.6.0).

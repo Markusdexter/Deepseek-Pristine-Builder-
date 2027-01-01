@@ -1,3 +1,16 @@
+## [2.8.0] - 2027-01-01
+### Added
+- **M0 Reproducible Codebase Metrics** (`tools/metrics.mjs`, `docs/METRICS.md`): Single source of truth for all line counts strictly excluding binary assets so counts are apples-to-apples and monotonic.
+- **V28-1 Scale-Locked Vocal Pitch Correction & Formant Auto-Tuner** (`src/dsp/pitch-autotuner.js`, `src/dsp/pitch-autotuner-ui.js`): Pure-DSP YIN CMNDF fundamental pitch tracker, 7 musical scales, and formant-preserving TD-PSOLA pitch synthesis.
+- **V28-2 Automatic Stem Separation — HPSS + Mid-Side Vocal-Center Extractor** (`src/dsp/stem-separator.js`, `src/dsp/stem-separator-ui.js`): Fitzgerald 2010 median-filtered Wiener-mask HPSS (> 30 dB reconstruction SNR) combined with Mid-Side 200 Hz–5.5 kHz vocal-center extraction.
+- **V28-3 Loudness-Matched Vinyl & Cassette Mastering Pre-Emphasis + RIAA / Lathe Simulation** (`src/dsp/analog-media-master.js`, `src/dsp/analog-media-master-ui.js`): Exact IEC 60098 RIAA pre/de-emphasis (3180 µs / 318 µs / 75 µs, < 0.3 dB round-trip error), elliptical LF mono-maker, lathe pinch limiter, and IEC Type I/II cassette tape simulation.
+- **V28-4 Multi-User Collaborative Session Merge & Conflict-Free Mix-Note Diffing** (`src/collab-session-merge.js`, `src/collab-session-merge-ui.js`): Commutative/idempotent LWW-Element-Set CRDT note merge + 3-way session parameter merger with structured conflict reporting.
+- **V28-5 Automated Regression Benchmark Suite & Continuous DSP Audio-Quality Golden CI** (`tools/dsp-golden-bench.mjs`, `tools/ci.mjs`, `docs/ci-workflow.example.yml`): 6 deterministic golden DSP checks, single-command local/CI runner (`node tools/ci.mjs [--with-browser]`), and documentation-only GitHub Actions workflow reference under `docs/`.
+### Verification
+- Unit tests: **450 PASS / 0 FAIL / 0 SKIP** (up from 438 in v2.7.0).
+- Golden DSP benchmarks: **6/6 PASS**.
+- Headless browser checks: **166/166 PASS**, **0 console errors** (up from 162 in v2.7.0).
+
 ## [2.7.0] - 2027-01-01
 ### Added
 - **V27-1 Polyphonic Chord & Key/Scale Progression Detector + Harmonic Mix-Clash Warnings** (`src/analysis/chord-key-detector.js`, `src/analysis/chord-key-detector-ui.js`): 8192-pt FFT parabolic-interpolated 12-bin chromagram, Krumhansl-Schmuckler major/minor key correlation, windowed chord progression tracker, and 2-track minor-2nd/tritone clash warnings.
