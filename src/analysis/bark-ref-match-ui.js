@@ -4,7 +4,7 @@
  */
 
 import { engine } from "../ui.js";
-import { computeBarkSpectralMatch, BlindABSession } from "./bark-ref-match.js";
+import { computeBarkSpectralMatch, BlindABSession, BlindABTransportAdapter } from "./bark-ref-match.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -83,6 +83,7 @@ function mountBarkRefBlindPanel() {
   const expose = () => {
     if (!window.AetherMix) return false;
     window.AetherMix.barkRefBlind = apiObj;
+    mountReferenceBlindTransport();
     return true;
   };
   if (!expose()) {
@@ -94,4 +95,52 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => setTimeout(mountBarkRefBlindPanel, 0));
 } else {
   setTimeout(mountBarkRefBlindPanel, 0);
+}
+
+
+function mountReferenceBlindTransport() {
+  const refPanel = document.getElementById("referencePanel");
+  if (!refPanel || document.getElementById("v22RefBlindWrap")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "v22RefBlindWrap";
+  wrap.style.cssText = "margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;";
+  wrap.innerHTML = [
+    '<div class="muted-label" style="margin-bottom:4px;color:#38bdf8;">Blind A/B Live Transport (v2.2)</div>',
+    '<div class="tool-group">',
+    '  <button id="btnRefBlindStart">Start Blind</button>',
+    '  <button id="btnRefBlindA">Slot A</button>',
+    '  <button id="btnRefBlindB">Slot B</button>',
+    '  <button id="btnRefBlindReveal">Reveal</button>',
+    '</div>',
+    '<div id="refBlindTransportStatus" class="muted-label" role="status" aria-live="polite" style="margin-top:4px;">Idle (real-time dual-buffer A/B ready).</div>',
+  ].join("\n");
+  refPanel.appendChild(wrap);
+
+  let adapter = null;
+  const getAdapter = () => {
+    if (!adapter) adapter = new BlindABTransportAdapter(window.AetherMix?.reference || null, { seed: 2027 });
+    else if (!adapter.ref && window.AetherMix?.reference) adapter.ref = window.AetherMix.reference;
+    return adapter;
+  };
+  const setS = (m) => { const el = document.getElementById("refBlindTransportStatus"); if (el) el.textContent = m; };
+
+  document.getElementById("btnRefBlindStart")?.addEventListener("click", () => {
+    const a = getAdapter();
+    const r = a.startBlindRound();
+    setS(`Blind Round #${r.roundNumber} live (loudness-matched): monitoring Slot ${r.activeSlot}.`);
+  });
+  document.getElementById("btnRefBlindA")?.addEventListener("click", () => {
+    getAdapter().auditionSlot("A");
+    setS("Blind live transport: monitoring Slot A.");
+  });
+  document.getElementById("btnRefBlindB")?.addEventListener("click", () => {
+    getAdapter().auditionSlot("B");
+    setS("Blind live transport: monitoring Slot B.");
+  });
+  document.getElementById("btnRefBlindReveal")?.addEventListener("click", () => {
+    const a = getAdapter();
+    const { record, summary } = a.revealAndVote(a.session.activeSlot);
+    setS(`Revealed: Slot ${record.preferredSlot} was ${record.preferredSource.toUpperCase()} (Mix ${summary.mixPreferred}/${summary.rounds}, p=${summary.pValue}).`);
+  });
+  if (window.AetherMix?.barkRefBlind) window.AetherMix.barkRefBlind.getTransportAdapter = getAdapter;
 }

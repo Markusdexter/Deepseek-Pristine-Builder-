@@ -180,3 +180,48 @@ export class BlindABSession {
     };
   }
 }
+
+/**
+ * Real-time dual-buffer transport adapter connecting BlindABSession to the live ReferenceController
+ * so switching Blind Slot A / Slot B switches real-time audio transport between Mix and Reference
+ * with level matching forced on.
+ */
+export class BlindABTransportAdapter {
+  constructor(referenceController, opts = {}) {
+    this.ref = referenceController;
+    this.session = new BlindABSession(opts);
+    this.active = false;
+  }
+
+  _applyMonitor(slot) {
+    if (!this.ref) return;
+    const map = this.session.getHiddenMapping();
+    const targetMon = map[slot] === "ref" ? "B" : "A";
+    if (typeof this.ref.setMonitor === "function") {
+      this.ref.setMonitor(targetMon);
+    } else if (this.ref.monitor !== targetMon && typeof this.ref.toggleAB === "function") {
+      this.ref.toggleAB();
+    }
+  }
+
+  startBlindRound() {
+    if (this.ref) this.ref.levelMatch = true;
+    this.active = true;
+    const round = this.session.startRound();
+    this._applyMonitor(round.activeSlot);
+    return round;
+  }
+
+  auditionSlot(slot) {
+    const res = this.session.selectSlot(slot);
+    this._applyMonitor(slot);
+    return res;
+  }
+
+  revealAndVote(preferredSlot, mixSlotGuess = null) {
+    const record = this.session.submitGuess({ preferredSlot, mixSlotGuess: mixSlotGuess || preferredSlot });
+    const summary = this.session.getSummary();
+    this.active = false;
+    return { record, summary };
+  }
+}
