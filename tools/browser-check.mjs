@@ -2423,6 +2423,71 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v29M5.panelOk && v29M5.idOk && v29M5.htmlOk,
     JSON.stringify(v29M5));
 
+
+  // ===== v3.0 Browser Checks (V30-1..V30-5) =====
+  const v30M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixConvWorklet.runCheck();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30ConvWorkletPanel')?.getAttribute('role') === 'region',
+      zeroLat: r.latencySamples === 0,
+      finite: Number.isFinite(r.firstSample)
+    });
+  })()`));
+  check("v3.0 M1 (V30-1): Zero-Latency Non-Uniform Convolution Worklet Kernel reports 0-smp PDC in browser",
+    v30M1.panelOk && v30M1.zeroLat && v30M1.finite,
+    JSON.stringify(v30M1));
+
+  const v30M2 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixDeesser.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30DeesserPanel')?.getAttribute('role') === 'region',
+      len: r.output?.length || 0,
+      finite: Number.isFinite(r.maxGainReductionDb)
+    });
+  })()`));
+  check("v3.0 M2 (V30-2): Dynamic Spectral De-Esser runs split-band sibilance reduction in browser",
+    v30M2.panelOk && v30M2.len > 0 && v30M2.finite,
+    JSON.stringify(v30M2));
+
+  const v30M3 = JSON.parse(await evaluate(`(() => {
+    const otio = JSON.parse(window.AetherMixInterchange.exportOtio());
+    const xml = window.AetherMixInterchange.exportDawp();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30InterchangePanel')?.getAttribute('role') === 'region',
+      otioOk: otio.OTIO_SCHEMA === 'Timeline.1',
+      dawpOk: xml.includes('<Project version="1.0">')
+    });
+  })()`));
+  check("v3.0 M3 (V30-3): OpenTimelineIO (.otio) & DAWproject v1.0 XML exporters run in browser",
+    v30M3.panelOk && v30M3.otioOk && v30M3.dawpOk,
+    JSON.stringify(v30M3));
+
+  const v30M4 = JSON.parse(await evaluate(`(() => {
+    const cur = window.AetherMixRefPlaylist.next();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30RefPlaylistPanel')?.getAttribute('role') === 'region',
+      hasTrim: Number.isFinite(cur?.trimDb),
+      hasTarget: Boolean(cur?.recommendedTarget?.targetId)
+    });
+  })()`));
+  check("v3.0 M4 (V30-4): Reference Playlist Manager & Genre Target Auto-Classifier cycle references in browser",
+    v30M4.panelOk && v30M4.hasTrim && v30M4.hasTarget,
+    JSON.stringify(v30M4));
+
+  const v30M5 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixReleaseBundle.build();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30ReleaseBundlePanel')?.getAttribute('role') === 'region',
+      zipMagic: r.zipBytes?.[0] === 0x50 && r.zipBytes?.[1] === 0x4B,
+      count: r.manifest?.length || 0,
+      admOk: r.admVerification?.valid === true,
+      flacOk: r.flacMagic === 'fLaC'
+    });
+  })()`));
+  check("v3.0 M5 (V30-5): One-Click Release Bundle Generator builds 5-artifact WAV+FLAC+ADM+Cert+QC ZIP in browser",
+    v30M5.panelOk && v30M5.zipMagic && v30M5.count === 5 && v30M5.admOk && v30M5.flacOk,
+    JSON.stringify(v30M5));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);
