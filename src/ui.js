@@ -1069,6 +1069,7 @@ import "./session-diff-ui.js"; // v2.4 M5: Session Diff & Project Snapshot Histo
 import "./dsp/multiband-limiter-ui.js"; // v2.5 M1: True-Peak Lookahead 4-Band Multiband Limiter
 import "./rf64-export-ui.js"; // v2.5 M2: RF64/W64 (>4GB) & 5.1 Surround Export
 import "./analysis/translation-sim-ui.js"; // v2.5 M3: Automated Mix-Bus Translation Simulator
+import "./dsp/modulation-matrix-ui.js"; // v2.5 M4: Tempo-Synced LFO & Envelope Modulation Matrix
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
