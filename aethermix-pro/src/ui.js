@@ -1056,6 +1056,11 @@ import "./analysis/phase-sub-ui.js"; // v2.2 M2: Dynamic Phase-Alignment & Sub-B
 import "./session-templates-ui.js"; // v2.2 M3: Session Template Library & Genre Mastering Chains
 import "./delivery-verifier-ui.js"; // v2.2 M4: Streaming FLAC Download & Delivery Metadata Verifier
 import "./analysis/mix-readiness-ui.js"; // v2.2 M5: Pre-Master Mix-Readiness Checklist & 1-Click Fixes
+import "./dsp/ms-imager-ui.js"; // v2.3 M1: M/S Dynamic EQ & Band-Split Imager + Goniometer
+import "./low-latency-ui.js"; // v2.3 M2: Zero-Latency / Low-Latency Live Monitoring Mode
+import "./multi-platform-batch-ui.js"; // v2.3 M3: Multi-Platform Batch Master Renderer
+import "./analysis/abc-comparator-ui.js"; // v2.3 M4: 3-Way A/B/C Master Comparator & Bark Diff
+import "./workspace-presets-ui.js"; // v2.3 M5: Keyboard Studio Navigation & Collapsible Workspace Presets
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {

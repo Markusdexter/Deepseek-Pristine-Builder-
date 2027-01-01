@@ -1,5 +1,14 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.3.0 — 2027-01-01 (v23 -> master)
+- **M1 (V23-1)**: M/S Dynamic EQ & LR4 Band-Split Stereo Imager (`msdynimager`, 30th kernel) + Goniometer UI.
+- **M2 (V23-2)**: Zero-Latency / Low-Latency Live Monitoring Mode with exact state restoration.
+- **M3 (V23-3)**: Multi-Platform Batch Master Renderer (Spotify/Apple/Club/EBU) with BS.1770 + 4x TP ceilings.
+- **M4 (V23-4)**: Loudness-Normalized 3-Way A/B/C Master Comparator & 24-Band Bark Spectral Diff UI.
+- **M5 (V23-5)**: Keyboard Studio Navigation (`Alt+0..3`, `Alt+[/]`) & Collapsible Mix/Master/QC Workspace Presets.
+- **M6 (V23-6)**: ES Module Web Worker export offload (progress + cancellation) + 36-bit > 1 hour (61-min) FLAC stream verification.
+- **Checks**: **370/370 unit tests PASS**, **142/142 browser checks PASS**, **0 console errors**.
+
 ## v2.2.0 — 2027-01-01 (v22 -> master)
 - **M0**: Hardened live dynamic EQ browser check against timing flakes without weakening threshold.
 - **M1 (V22-1)**: True-Peak Stem Bus Limiter (`stembuslim`, 29th kernel) + Headroom Budget Visualizer UI.

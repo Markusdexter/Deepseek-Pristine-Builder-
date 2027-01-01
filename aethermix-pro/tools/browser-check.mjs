@@ -1913,6 +1913,93 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v22M6.mountedInRefPanel && v22M6.roundNum >= 1 && v22M6.revealed,
     JSON.stringify(v22M6));
 
+
+  // ── v2.3 Browser Checks ────────────────────────────────────────────────────
+  const v23M1 = JSON.parse(await evaluate(`(async () => {
+    const ms = window.AetherMix.msImager;
+    const g = await ms.scanGoniometer();
+    const armed = ms.armImager();
+    await new Promise(r => setTimeout(r, 60));
+    const buf = await window.AetherMix.engine.renderOffline();
+    const pk = Math.max(...buf.getChannelData(0).slice(0, 4096).map(Math.abs));
+    if (armed.slotId) window.AetherMix.engine.tracks[0].removeInsert(armed.slotId);
+    return JSON.stringify({
+      panelOk: document.getElementById('v23MsImagerPanel')?.getAttribute('role') === 'region',
+      pts: g.points.length,
+      armedOk: armed.ok && !!armed.slotId,
+      finite: Number.isFinite(pk) && pk > 0.005,
+    });
+  })()`));
+  check("v2.3 M1 (V23-1): M/S Dynamic Imager (msdynimager) & Goniometer canvas work in browser",
+    v23M1.panelOk && v23M1.pts > 64 && v23M1.armedOk && v23M1.finite,
+    JSON.stringify(v23M1));
+
+  const v23M2 = JSON.parse(await evaluate(`(async () => {
+    const tr = window.AetherMix.engine.tracks[0];
+    const fir = tr.addInsert('linphaseeq');
+    await new Promise(r => setTimeout(r, 60));
+    const on = window.AetherMix.lowLatency.toggle();
+    const off = window.AetherMix.lowLatency.toggle();
+    tr.removeInsert(fir.id);
+    return JSON.stringify({
+      panelOk: document.getElementById('v23LowLatencyPanel')?.getAttribute('role') === 'region',
+      bypassed: on.enabled === true && on.bypassedCount >= 1,
+      restored: off.enabled === false && off.restoredCount >= 1,
+    });
+  })()`));
+  check("v2.3 M2 (V23-2): Low-Latency Mode bypasses high-latency FIR insert & restores exact state",
+    v23M2.panelOk && v23M2.bypassed && v23M2.restored,
+    JSON.stringify(v23M2));
+
+  const v23M3 = JSON.parse(await evaluate(`(async () => {
+    const batch = await window.AetherMix.multiPlatformBatch.runBatch({ download: false, formatOverride: 'wav' });
+    return JSON.stringify({
+      panelOk: document.getElementById('v23BatchMasterPanel')?.getAttribute('role') === 'region',
+      count: batch.results.length,
+      zipMagic: batch.zipBytes[0] === 0x50 && batch.zipBytes[1] === 0x4b,
+      allCeilOk: batch.results.every(r => r.ceilingPassed),
+    });
+  })()`));
+  check("v2.3 M3+M6 (V23-3/Worker): Multi-Platform 4-target batch renderer executes in ES Module Web Worker & builds valid ZIP",
+    v23M3.panelOk && v23M3.count === 4 && v23M3.zipMagic && v23M3.allCeilOk,
+    JSON.stringify(v23M3));
+
+  const v23M4 = JSON.parse(await evaluate(`(async () => {
+    const abc = window.AetherMix.abcComparator;
+    await abc.saveSlot('A');
+    await abc.saveSlot('B');
+    const sel = abc.monitorSlot('B');
+    const diff = abc.comparator.computeBarkDiff('A', 'B');
+    return JSON.stringify({
+      panelOk: document.getElementById('v23AbcPanel')?.getAttribute('role') === 'region',
+      slot: sel.activeSlot,
+      trimFinite: Number.isFinite(sel.loudnessTrimDb),
+      bands: diff.deltaDb.length,
+    });
+  })()`));
+  check("v2.3 M4 (V23-4): 3-Way A/B/C Master Comparator captures slots & computes 24-band Bark diff",
+    v23M4.panelOk && v23M4.slot === 'B' && v23M4.trimFinite && v23M4.bands === 24,
+    JSON.stringify(v23M4));
+
+  const v23M5 = JSON.parse(await evaluate(`(async () => {
+    const ws = window.AetherMix.workspace;
+    const qc = ws.setPreset('qc');
+    const qcHidden = document.getElementById('clipEditPanel')?.style.display === 'none';
+    const mix = ws.setPreset('mix');
+    const focused = ws.cycleRackFocus(1);
+    const all = ws.setPreset('all');
+    return JSON.stringify({
+      barOk: document.getElementById('v23WorkspaceBar')?.getAttribute('role') === 'navigation',
+      qcCollapsedSome: qc.collapsed > 0 && qcHidden,
+      mixActive: mix.preset === 'mix',
+      focusedId: !!focused,
+      allRestored: all.preset === 'all' && all.collapsed === 0,
+    });
+  })()`));
+  check("v2.3 M5 (V23-5): Workspace presets (Mix/Master/QC/All) & keyboard rack navigation work cleanly",
+    v23M5.barOk && v23M5.qcCollapsedSome && v23M5.mixActive && v23M5.focusedId && v23M5.allRestored,
+    JSON.stringify(v23M5));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

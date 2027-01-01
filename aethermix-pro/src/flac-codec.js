@@ -575,7 +575,8 @@ export function encodeFlacInt(intChannels, sampleRate = 48000, bitsPerSample = 2
   bw.writeBits(sampleRate, 20);
   bw.writeBits(numCh - 1, 3);
   bw.writeBits(bitsPerSample - 1, 5);
-  bw.writeBits(totalSamples, 36);
+  bw.writeBits(Math.floor(totalSamples / 0x100000000), 4);
+  bw.writeBits(totalSamples >>> 0, 32);
   bw.writeBytes(md5);
 
   const bpsCode = bitsPerSample === 16 ? 4 : 6;
@@ -1073,4 +1074,114 @@ export function* encodeFlacStream(intChannels, sampleRate = 48000, bitsPerSample
     if (typeof opts.onChunk === "function") opts.onChunk(frameChunk, frameIdx);
     yield frameChunk;
   }
+}
+
+/**
+ * Incremental O(blockSize)-memory RFC 9639 FLAC stream encoder (V23-6).
+ * Supports full 36-bit totalSamples (> 16 days @ 48 kHz) and multi-byte UTF-8 frame numbers
+ * so long-form renders (> 1 hour) stream with zero duration caps or memory blow-up.
+ */
+export function createIncrementalFlacEncoder({
+  sampleRate = 48000,
+  channels = 2,
+  bitsPerSample = 24,
+  blockSize = 4096,
+  totalSamples = 0,
+  useLpc = true,
+  lpcOrders = [4, 8, 12],
+  maxPartitionOrder = 4,
+  md5 = null,
+} = {}) {
+  const numCh = Math.max(1, Math.min(8, Math.round(channels)));
+  const bps = bitsPerSample === 16 ? 16 : 24;
+  const bs = Math.max(16, Math.min(65535, Math.round(blockSize)));
+  const stdSrCode = STD_SAMPLE_RATES.get(sampleRate) ?? 0;
+  const bpsCode = bps === 16 ? 4 : 6;
+  const md5Bytes = md5 && md5.length === 16 ? md5 : new Uint8Array(16);
+
+  let frameIdx = 0;
+  let samplesEncoded = 0;
+
+  return {
+    get framesEncoded() { return frameIdx; },
+    get samplesEncoded() { return samplesEncoded; },
+
+    headerChunk() {
+      const hdr = new BitWriter(64);
+      hdr.writeBytes(new Uint8Array([0x66, 0x4c, 0x61, 0x43]));
+      hdr.writeBits(1, 1);
+      hdr.writeBits(0, 7);
+      hdr.writeBits(34, 24);
+      hdr.writeBits(bs, 16);
+      hdr.writeBits(bs, 16);
+      hdr.writeBits(0, 24);
+      hdr.writeBits(0, 24);
+      hdr.writeBits(sampleRate, 20);
+      hdr.writeBits(numCh - 1, 3);
+      hdr.writeBits(bps - 1, 5);
+      hdr.writeBits(Math.floor(totalSamples / 0x100000000), 4);
+      hdr.writeBits(totalSamples >>> 0, 32);
+      hdr.writeBytes(md5Bytes);
+      return hdr.toUint8Array();
+    },
+
+    encodeBlock(blockChannels) {
+      const len = blockChannels[0].length;
+      const fbw = new BitWriter(Math.max(512, len * numCh * 4));
+      const bsCode = STD_BLOCK_SIZES.get(len) ?? (len <= 256 ? 6 : 7);
+
+      fbw.writeBits(0x3ffe, 14);
+      fbw.writeBits(0, 1);
+      fbw.writeBits(0, 1);
+      fbw.writeBits(bsCode, 4);
+      let srCode = stdSrCode;
+      if (srCode === 0) srCode = (sampleRate % 1000 === 0 && sampleRate / 1000 < 256) ? 12 : (sampleRate < 65536 ? 13 : 14);
+      fbw.writeBits(srCode, 4);
+
+      let chAssign = numCh - 1;
+      let subInputs, subBps;
+      if (numCh === 2) {
+        const L = blockChannels[0], R = blockChannels[1];
+        const M = new Int32Array(len), S = new Int32Array(len);
+        let lrAbs = 0, msAbs = 0;
+        for (let i = 0; i < len; i++) {
+          const l = L[i], r = R[i];
+          const m = Math.floor((l + r) / 2);
+          const s = l - r;
+          M[i] = m; S[i] = s;
+          lrAbs += Math.abs(l) + Math.abs(r);
+          msAbs += Math.abs(m) + Math.abs(s);
+        }
+        if (msAbs < lrAbs) { chAssign = 10; subInputs = [M, S]; subBps = [bps, bps + 1]; }
+        else { chAssign = 1; subInputs = [L, R]; subBps = [bps, bps]; }
+      } else {
+        subInputs = blockChannels;
+        subBps = new Array(numCh).fill(bps);
+      }
+
+      fbw.writeBits(chAssign, 4);
+      fbw.writeBits(bpsCode, 3);
+      fbw.writeBits(0, 1);
+      writeUtf8FrameNumber(fbw, frameIdx);
+      if (bsCode === 6) fbw.writeBits(len - 1, 8);
+      else if (bsCode === 7) fbw.writeBits(len - 1, 16);
+      if (srCode === 12) fbw.writeBits(sampleRate / 1000, 8);
+      else if (srCode === 13) fbw.writeBits(sampleRate, 16);
+      else if (srCode === 14) fbw.writeBits(Math.round(sampleRate / 10), 16);
+
+      const hCrc = flacCrc8(fbw.buf, 0, fbw.byteLen);
+      fbw.writeBits(hCrc, 8);
+
+      for (let c = 0; c < numCh; c++) {
+        encodeSubframe(fbw, subInputs[c], subBps[c], useLpc, lpcOrders, maxPartitionOrder);
+      }
+      fbw.alignToByte();
+      const fCrc = flacCrc16(fbw.buf, 0, fbw.byteLen);
+      fbw.writeBits(fCrc, 16);
+
+      frameIdx++;
+      samplesEncoded += len;
+      return fbw.toUint8Array();
+    },
+  };
 }

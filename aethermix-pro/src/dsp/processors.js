@@ -4,6 +4,7 @@ import { ChebyshevShaperKernel, CHEBYSHAPER_DEFAULTS, HilbertWidenerKernel, HILB
 import { Sub80ParallelKernel, SUB80BUS_DEFAULTS } from "../analysis/bark-psychoacoustics.js";
 import { HarmonicNotchKernel, HARMNOTCH_DEFAULTS } from "./harmonic-notch-v20.js";
 import { StemBusLimiterKernel, STEMBUSLIM_DEFAULTS } from "./stem-bus-limiter-v22.js";
+import { MidSideDynImagerKernel, MSDYNIMAGER_DEFAULTS } from "./ms-dyn-imager-v23.js";
 import { ConsoleBusKernel, CONSOLEBUS_DEFAULTS } from "./console-bus-v18.js";
 import { BinauralCrossfeedKernel, CROSSFEED_DEFAULTS } from "./crossfeed-v18.js";
 import { RealtimeSpectralProcessorKernel, SPECPROC_DEFAULTS } from "./realtime-stft-v17.js";
@@ -1327,7 +1328,7 @@ export class MoorerReverbProcessor extends KernelBase {
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus", "subsynth", "stereofield", "chebyshaper", "hilbertwide", "sub80bus", "harmnotch", "stembuslim"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus", "subsynth", "stereofield", "chebyshaper", "hilbertwide", "sub80bus", "harmnotch", "stembuslim", "msdynimager"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1359,7 +1360,8 @@ export const DSP_LABELS = Object.freeze({
   hilbertwide: "Hilbert Mono-Safe Widener",
   sub80bus: "Sub-80 Hz Parallel Engine",
   harmnotch: "Harmonic Notch Filterbank",
-  stembuslim: "Stem Bus True-Peak Limiter"
+  stembuslim: "Stem Bus True-Peak Limiter",
+  msdynimager: "M/S Dynamic EQ & Band-Split Imager"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1393,6 +1395,7 @@ export function createKernel(type, sampleRate) {
     case "sub80bus": return new Sub80ParallelKernel(sampleRate);
     case "harmnotch": return new HarmonicNotchKernel(sampleRate);
     case "stembuslim": return new StemBusLimiterKernel(sampleRate);
+    case "msdynimager": return new MidSideDynImagerKernel(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1428,6 +1431,7 @@ export function defaultsFor(type) {
     case "sub80bus": return { ...SUB80BUS_DEFAULTS };
     case "harmnotch": return { ...HARMNOTCH_DEFAULTS };
     case "stembuslim": return { ...STEMBUSLIM_DEFAULTS };
+    case "msdynimager": return { ...MSDYNIMAGER_DEFAULTS };
     default: return {};
   }
 }

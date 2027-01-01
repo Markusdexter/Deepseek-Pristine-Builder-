@@ -233,6 +233,13 @@ const CONTROLS = {
     { key: "releaseMs", label: "Release", kind: "range", min: 10, max: 500, step: 5, fmt: ms },
     { key: "linkStereo", label: "Stereo Link", kind: "checkbox" }
   ],
+  msdynimager: [
+    { key: "lowWidth", label: "Low Width", kind: "range", min: 0, max: 2, step: 0.05, fmt: pct },
+    { key: "midWidth", label: "Mid Width", kind: "range", min: 0, max: 2, step: 0.05, fmt: pct },
+    { key: "highWidth", label: "High Width", kind: "range", min: 0, max: 2, step: 0.05, fmt: pct },
+    { key: "sideDynThresholdDb", label: "Side Dyn Thresh", kind: "range", min: -48, max: 0, step: 1, fmt: db },
+    { key: "sideDynMaxCutDb", label: "Side Max Cut", kind: "range", min: 0, max: 18, step: 0.5, fmt: db }
+  ],
   moorer: [
     { key: "predelayMs", label: "Pre-Delay", kind: "range", min: 0, max: 80, step: 1, fmt: ms },
     { key: "decay", label: "Decay", kind: "range", min: 0.1, max: 0.95, step: 0.01, fmt: pct },
