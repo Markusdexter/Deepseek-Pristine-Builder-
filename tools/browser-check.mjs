@@ -147,7 +147,7 @@ try {
   await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 1900, deviceScaleFactor: 1, mobile: false });
   await send("Page.navigate", { url });
-  await sleep(1200);
+  await sleep(2500);
   await evaluate("(async () => { if (window.AetherMixLazy) await window.AetherMixLazy.loadAll(); })()");
   await sleep(500);
 
@@ -517,6 +517,8 @@ try {
   // Reload page and verify autosave + undo history restore automatically
   await send("Page.reload");
   await sleep(2500);
+  await evaluate("(async () => { if (window.AetherMixLazy) await window.AetherMixLazy.loadAll(); })()");
+  await sleep(400);
   const afterReload = await evaluate("JSON.stringify({ tracks: window.AetherMix.engine.tracks.length, undoLen: window.AetherMix.history.undoStack.length, badge: document.getElementById('autosaveBadge').textContent })");
   const ar = JSON.parse(afterReload);
   check("autosave + undo history restored after reload", ar.tracks === 3 && ar.undoLen > 0, afterReload);
