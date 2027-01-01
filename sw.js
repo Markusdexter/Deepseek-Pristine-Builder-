@@ -34,6 +34,7 @@ const SHELL = [
   "./src/audio-assert.js",
   "./src/analysis/bark-cmaes-ui-core.js",
   "./src/analysis/bark-cmaes-ui.js",
+  "./src/dsp/resonance-notch-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
