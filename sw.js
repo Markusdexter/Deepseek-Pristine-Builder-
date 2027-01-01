@@ -97,6 +97,8 @@ const SHELL = [
   "./src/mix-notes-ui.js",
   "./src/dsp/pitch-autotuner.js",
   "./src/dsp/pitch-autotuner-ui.js",
+  "./src/dsp/stem-separator.js",
+  "./src/dsp/stem-separator-ui.js",
   "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",

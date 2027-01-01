@@ -1081,6 +1081,7 @@ import "./dsp/spatial-object-panner-ui.js"; // v2.7 M3: Loudness-Normalized 3D S
 import "./broadcast-compliance-ui.js"; // v2.7 M4: Broadcast Loudness Compliance Auto-Fixer
 import "./mix-notes-ui.js"; // v2.7 M5: Interactive Mix Notes & JSON Review Pack
 import "./dsp/pitch-autotuner-ui.js"; // v2.8 M1: Scale-Locked Vocal Pitch & Formant Auto-Tuner
+import "./dsp/stem-separator-ui.js"; // v2.8 M2: HPSS + Mid-Side Vocal-Center Stem Separator
 import "./ui-coherence.js"; // v2.7 M6: Dark Pro Tabbed Studio Drawer & UI/UX Coherence Pass
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
