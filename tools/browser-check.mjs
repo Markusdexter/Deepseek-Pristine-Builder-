@@ -1508,6 +1508,133 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v18EqDispose.hasDispose && v18EqDispose.hadNode && v18EqDispose.disposedMsg && v18EqDispose.nodeCleared,
     JSON.stringify(v18EqDispose));
 
+
+  // --- v1.9 Feature & QA Checks ---
+  const v19Ddp = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const oldNoDl = window.__AETHERMIX_NO_DOWNLOAD;
+    window.__AETHERMIX_NO_DOWNLOAD = true;
+    api.lastDdpImageSet = null;
+    document.getElementById('btnAlbDdp').click();
+    await new Promise(r => setTimeout(r, 150));
+    window.__AETHERMIX_NO_DOWNLOAD = oldNoDl;
+    const ddp = api.lastDdpImageSet;
+    const parsed = ddp ? api.albumSequencer.parseDdpImageSet(ddp.zipBytes) : null;
+    const status = document.getElementById('albStatus').textContent;
+    return JSON.stringify({
+      ok: !!ddp && !!parsed && parsed.ddpVersion === 'DDP 2.00' && ddp.imageDatBytes.length % 2352 === 0 && parsed.tracks.length >= 2,
+      sectors: ddp ? ddp.totalSectors : 0,
+      tracks: parsed ? parsed.tracks.length : 0,
+      status
+    });
+  })()`));
+  check("v1.9 M1 (V19-1): Album sequencer DDP 2.00 export produces sector-aligned DDPID/DDPMS/DDPPQ/IMAGE.DAT ZIP",
+    v19Ddp.ok, JSON.stringify(v19Ddp));
+
+  const v19Flac = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const oldNoDl = window.__AETHERMIX_NO_DOWNLOAD;
+    window.__AETHERMIX_NO_DOWNLOAD = true;
+    const sel = document.getElementById('paAudioFormat');
+    const status = document.getElementById('paStatus');
+    sel.value = 'flac';
+    api.lastProjectArchive = null;
+    document.getElementById('btnPaExport').click();
+    for (let i = 0; i < 200; i++) {
+      if (api.lastProjectArchive || status.textContent.startsWith('Export error')) break;
+      await new Promise(r => setTimeout(r, 25));
+    }
+    const flacBytes = api.lastProjectArchive;
+    sel.value = 'wav';
+    window.__AETHERMIX_NO_DOWNLOAD = oldNoDl;
+    const unpacked = flacBytes ? api.projectArchive.unpackProjectArchive(flacBytes) : null;
+    const firstKey = unpacked ? [...unpacked.audioFiles.keys()][0] : null;
+    const firstData = firstKey ? unpacked.audioFiles.get(firstKey) : null;
+    const magic = firstData ? String.fromCharCode(...firstData.subarray(0, 4)) : '';
+    return JSON.stringify({
+      ok: !!unpacked && unpacked.meta.audioFormat === 'flac' && magic === 'fLaC',
+      audioFormat: unpacked?.meta?.audioFormat,
+      firstKey,
+      magic,
+      bytes: flacBytes ? flacBytes.length : 0
+    });
+  })()`));
+  check("v1.9 M2 (V19-2): .aethermix UI exports lossless pure-JS FLAC stems with valid fLaC bitstream",
+    v19Flac.ok, JSON.stringify(v19Flac));
+
+  const v19Fades = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const ov = document.getElementById('waveformFadeOverlay');
+    const hasOverlay = !!ov && ov.getAttribute('role') === 'slider' && ov.tabIndex === 0;
+    const beforeIn = Number(document.getElementById('ceFadeIn').value);
+    ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await new Promise(r => setTimeout(r, 60));
+    const afterIn = Number(document.getElementById('ceFadeIn').value);
+    const t0 = api.engine.tracks[0];
+    const hasOrig = api.clipEditing.controller.hasOriginal(t0.id);
+    if (hasOrig) api.clipEditing.controller.revert(t0.id);
+    return JSON.stringify({ hasOverlay, beforeIn, afterIn, increased: afterIn > beforeIn, hasOrig });
+  })()`));
+  check("v1.9 M3 (V19-3): Draggable timeline fade overlay is mounted, keyboard-accessible & applies clip fades",
+    v19Fades.hasOverlay && v19Fades.increased && v19Fades.hasOrig, JSON.stringify(v19Fades));
+
+  const v19Qa = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const e = api.engine;
+    const panelIds = ['sidechainRouterPanel', 'albumSequencerPanel', 'clipEditPanel', 'projectArchivePanel', 'qcReportPanel'];
+    const regionsOk = panelIds.every(id => {
+      const el = document.getElementById(id);
+      return el && el.getAttribute('role') === 'region' && !!el.getAttribute('aria-label');
+    });
+    const statusIds = ['scStatus', 'albStatus', 'ceStatus', 'paStatus', 'qcStatus'];
+    const liveOk = statusIds.every(id => {
+      const el = document.getElementById(id);
+      return el && el.getAttribute('role') === 'status' && el.getAttribute('aria-live') === 'polite';
+    });
+    const router = api.sidechainRouter;
+    router.clearAll();
+    const src = e.tracks[0], tgt = e.tracks[1];
+    const sc = tgt.addInsert('specproc');
+    await new Promise(r => setTimeout(r, 100));
+    const res = router.connectWithHistory(src.id, tgt.id, sc.id, api.history);
+    const afterConnect = router.listRoutes().length;
+    api.history.undo();
+    const afterUndo = router.listRoutes().length;
+    api.history.redo();
+    const afterRedo = router.listRoutes().length;
+    router.disconnect(tgt.id, sc.id);
+    tgt.removeInsert(sc.id);
+    return JSON.stringify({ regionsOk, liveOk, connectOk: res.ok, afterConnect, afterUndo, afterRedo });
+  })()`));
+  check("v1.9 M4 (V19-4): All 5 v1.8 panels have ARIA regions/live status & sidechain routing supports undo/redo",
+    v19Qa.regionsOk && v19Qa.liveOk && v19Qa.connectOk && v19Qa.afterConnect === 1 && v19Qa.afterUndo === 0 && v19Qa.afterRedo === 1,
+    JSON.stringify(v19Qa));
+
+  const v19Dsp = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    const t = e.tracks[0];
+    const out = [];
+    for (const type of ['chebyshaper', 'hilbertwide']) {
+      const slot = t.addInsert(type);
+      await new Promise(r => setTimeout(r, 60));
+      const kind = slot.processor.kind || 'worklet';
+      const buf = await e.renderOffline();
+      const ch0 = buf.getChannelData(0);
+      let pk = 0, bad = false;
+      for (let i = 0; i < ch0.length; i++) {
+        if (!Number.isFinite(ch0[i])) { bad = true; break; }
+        const a = Math.abs(ch0[i]);
+        if (a > pk) pk = a;
+      }
+      t.removeInsert(slot.id);
+      out.push({ type, kind, pk: Number(pk.toFixed(4)), bad });
+    }
+    return JSON.stringify(out);
+  })()`));
+  check("v1.9 M5 (V19-5): chebyshaper & hilbertwide run in AudioWorklet & render offline cleanly",
+    v19Dsp.length === 2 && v19Dsp.every(r => r.kind === 'worklet' && !r.bad && r.pk > 0.01),
+    JSON.stringify(v19Dsp));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

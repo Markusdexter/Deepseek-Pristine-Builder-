@@ -250,3 +250,90 @@ function mountTimelineFadeHandles() {
       try { ov.setPointerCapture(ev.pointerId); } catch {}
       drawFadeOverlay();
     } else {
+      // Forward click-to-seek to the timeline
+      const frac = Math.max(0, Math.min(1, pt.x / ov.width));
+      if (typeof engine.seek === "function") engine.seek(frac * engine.getDuration());
+    }
+  });
+
+  ov.addEventListener("pointermove", (ev) => {
+    const tr = getActiveTrack();
+    if (!tr || !tr.buffer) return;
+    const dur = tr.buffer.duration || (tr.buffer.length / (tr.buffer.sampleRate || 48000));
+    const pt = toCanvasCoords(ev);
+    if (!activeDrag) {
+      const fp = getOverlayFadeParams(tr);
+      const hit = hitTestFadeHandle(pt.x, pt.y, ov.width, ov.height, dur, fp.fadeInSec, fp.fadeOutSec, 18);
+      ov.style.cursor = hit ? "ew-resize" : "crosshair";
+      return;
+    }
+    const other = activeDrag === "in" ? previewFade.fadeOutSec : previewFade.fadeInSec;
+    const sec = dragFadeHandleToSec(activeDrag, pt.x, ov.width, dur, other);
+    if (activeDrag === "in") {
+      previewFade.fadeInSec = sec;
+      if ($("ceFadeIn")) $("ceFadeIn").value = String(sec);
+    } else {
+      previewFade.fadeOutSec = sec;
+      if ($("ceFadeOut")) $("ceFadeOut").value = String(sec);
+    }
+    drawFadeOverlay();
+  });
+
+  const finishDrag = (ev) => {
+    if (!activeDrag || !previewFade) return;
+    const tr = getActiveTrack();
+    const applied = { ...previewFade };
+    activeDrag = null;
+    previewFade = null;
+    try { ov.releasePointerCapture(ev.pointerId); } catch {}
+    if (tr && fadeCtrl) {
+      const res = fadeCtrl.apply(tr.id, applied);
+      if ($("ceStatus")) $("ceStatus").textContent = res.ok ? ("Dragged fades (" + res.fadeInSec + "s / " + res.fadeOutSec + "s).") : res.error;
+      if ($("btnCeRevert")) $("btnCeRevert").disabled = !fadeCtrl.hasOriginal(tr.id);
+    }
+    drawFadeOverlay();
+  };
+  ov.addEventListener("pointerup", finishDrag);
+  ov.addEventListener("pointercancel", finishDrag);
+
+  ov.addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    const tr = getActiveTrack();
+    if (!tr || !tr.buffer) return;
+    ev.preventDefault();
+    const delta = ev.key === "ArrowRight" ? 0.05 : -0.05;
+    const fp = getOverlayFadeParams(tr);
+    const dur = tr.buffer.duration || 1;
+    const next = { ...fp };
+    if (ev.shiftKey) {
+      next.fadeOutSec = Number(Math.max(0, Math.min(Math.min(5, dur - next.fadeInSec), next.fadeOutSec + delta)).toFixed(3));
+      if ($("ceFadeOut")) $("ceFadeOut").value = String(next.fadeOutSec);
+    } else {
+      next.fadeInSec = Number(Math.max(0, Math.min(Math.min(5, dur - next.fadeOutSec), next.fadeInSec + delta)).toFixed(3));
+      if ($("ceFadeIn")) $("ceFadeIn").value = String(next.fadeInSec);
+    }
+    const res = fadeCtrl.apply(tr.id, next);
+    if ($("ceStatus")) $("ceStatus").textContent = res.ok ? ("Adjusted fades (" + res.fadeInSec + "s / " + res.fadeOutSec + "s).") : res.error;
+    if ($("btnCeRevert")) $("btnCeRevert").disabled = !fadeCtrl.hasOriginal(tr.id);
+    drawFadeOverlay();
+  });
+
+  drawFadeOverlay();
+}
+
+function boot() {
+  fadeCtrl = new ClipFadeController(engine);
+  buildPanel();
+  mountTimelineFadeHandles();
+  engine.onChange(() => { syncTracks(); drawFadeOverlay(); });
+  const expose = () => {
+    if (!window.AetherMix) return false;
+    window.AetherMix.clipEditing = { controller: fadeCtrl, snapTimeToBeatGrid, drawFadeOverlay, computeFadeHandleGeometry, hitTestFadeHandle, dragFadeHandleToSec };
+    return true;
+  };
+  if (!expose()) {
+    const t = setInterval(() => { if (expose()) clearInterval(t); }, 100);
+  }
+}
+
+setTimeout(boot, 0);

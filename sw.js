@@ -118,3 +118,11 @@ self.addEventListener("fetch", (event) => {
       if (res && res.ok && res.type === "basic") cache.put(req, res.clone()).catch(() => {});
       return res;
     }).catch(() => null);
+    if (cached) {
+      event.waitUntil(network);
+      return cached;
+    }
+    const res = await network;
+    return res || Response.error();
+  })());
+});
