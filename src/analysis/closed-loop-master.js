@@ -247,9 +247,17 @@ export function measureMasterState(buffer) {
     return 10 * Math.log10(Math.max(1e-24, sum / Math.max(1, cnt)));
   });
 
-  // Reference anchor mean over 100 Hz - 8 kHz (bands 1, 2, 3) -> strictly volume-invariant
-  const anchorMean = (rawBandDb[1] + rawBandDb[2] + rawBandDb[3]) / 3;
-  const bandOffsetsDb = rawBandDb.map((v) => v - anchorMean);
+  // Reference anchor mean over populated midrange bands (100 Hz - 5.5 kHz: bands 1, 2, 3)
+  // Ignore near-silent bins (>30 dB below peak band) so sparse harmonic mixes never skew the anchor
+  const maxRawBand = Math.max(...rawBandDb);
+  const anchorVals = [rawBandDb[1], rawBandDb[2], rawBandDb[3]].filter((v) => v >= maxRawBand - 30);
+  const anchorMean = anchorVals.length > 0
+    ? anchorVals.reduce((a, b) => a + b, 0) / anchorVals.length
+    : (rawBandDb[1] + rawBandDb[2] + rawBandDb[3]) / 3;
+  // Mark bands active only when energy is within 28 dB of the midrange anchor (avoids boosting empty noise floor)
+  const bandActive = rawBandDb.map((v) => v >= anchorMean - 28);
+  // Clamp level-invariant offsets to physically meaningful [-18, +18] dB bounds (prevents -67 dB empty-band artifacts)
+  const bandOffsetsDb = rawBandDb.map((v) => clamp(v - anchorMean, -18, 18));
 
   return {
     lufs,
@@ -263,6 +271,7 @@ export function measureMasterState(buffer) {
     monoEnergyLossDb: monoCheck.energyLossDb,
     barkDb,
     bandOffsetsDb,
+    bandActive,
   };
 }
 
@@ -428,7 +437,8 @@ function evaluateErrors(metrics, target, tolerances) {
   let worstBandIdx = 0;
   let worstBandDelta = 0;
   for (let b = 0; b < 5; b++) {
-    const delta = target.bandOffsetsDb[b] - metrics.bandOffsetsDb[b];
+    if (metrics.bandActive && !metrics.bandActive[b]) continue;
+    const delta = clamp(target.bandOffsetsDb[b] - metrics.bandOffsetsDb[b], -18, 18);
     if (Math.abs(delta) > Math.abs(worstBandDelta)) {
       worstBandDelta = delta;
       worstBandIdx = b;
@@ -512,16 +522,19 @@ export function runClosedLoopMaster(sourceBuffer, options = {}) {
   const iterations = [];
   let converged = false;
 
+  // Signal-flow ordering: shape Stereo / EQ / Dynamics first, reserve final pass(es) for Loudness + True-Peak ceiling
+  const nonLoudnessBudget = Math.max(0, maxIterations - 1);
+  let dynDone = false;
+  let stereoDone = false;
+
   for (let iter = 1; iter <= maxIterations; iter++) {
-    // Rank the 4 bounded specialists by normalized error
-    const candidates = [
+    const inFinalLoudnessPhase = iter > nonLoudnessBudget;
+
+    const nonLoudCandidates = inFinalLoudnessPhase ? [] : [
       { name: "Stereo",   norm: errs.stereo.norm },
       { name: "EQ",       norm: errs.eq.norm },
       { name: "Dynamics", norm: errs.dynamics.norm },
-      { name: "Loudness", norm: errs.loudness.norm },
-    ];
-    // Filter out specialists that are already pinned at their safety bounds
-    const actionable = candidates.filter((c) => {
+    ].filter((c) => {
       if (c.norm <= 1.0) return false;
       if (c.name === "EQ") {
         const cur = chainParams.eqGainsDb[errs.eq.worstBandIdx];
@@ -529,99 +542,150 @@ export function runClosedLoopMaster(sourceBuffer, options = {}) {
         if (errs.eq.worstBandDelta < 0 && cur <= -4.45) return false;
       }
       if (c.name === "Stereo") {
-        if (errs.stereo.bassCorrDeficit > 0 && chainParams.stereo.monoBelowHz >= 120) {
-          if (errs.stereo.corrErr <= 0) return false;
-        }
+        if (stereoDone) return false;
+        if (errs.stereo.bassCorrDeficit > 0 && chainParams.stereo.monoBelowHz >= 120 && errs.stereo.corrErr <= 0) return false;
       }
       if (c.name === "Dynamics") {
+        if (dynDone) return false;
         if (errs.dynamics.crestDelta < 0 && !chainParams.dynamics.enabled) return false;
         if (errs.dynamics.crestDelta > 0 && chainParams.dynamics.ratio >= 4.5) return false;
       }
       return true;
     });
 
-    if (actionable.length === 0) {
+    let chosen = null;
+    if (nonLoudCandidates.length > 0) {
+      nonLoudCandidates.sort((a, b) => b.norm - a.norm);
+      chosen = nonLoudCandidates[0].name;
+    } else if (errs.loudness.lufsErr > 0.45 || errs.loudness.tpOver > 0.02 || errs.loudness.norm > 0.85) {
+      chosen = "Loudness";
+    } else {
       converged = true;
       break;
     }
 
-    actionable.sort((a, b) => b.norm - a.norm);
-    const chosen = actionable[0].name;
     const beforeError = errs.totalError;
-    const nextParams = cloneChainParams(chainParams);
-    let reason = "";
-    let patch = {};
 
-    if (chosen === "Stereo") {
-      if (errs.stereo.bassCorrDeficit > 0 && nextParams.stereo.monoBelowHz < 120) {
-        nextParams.stereo.monoBelowHz = 120;
-        patch = { monoBelowHz: 120 };
-        reason = `Sub-120 Hz correlation is ${currentMetrics.bassCorrelation.toFixed(2)} (< ${target.minBassCorrelation.toFixed(2)}); engaged 120 Hz bass-mono.`;
+    // Build candidate patch with optional damping factor (1.0 full step, 0.5 damped backoff)
+    const buildCandidate = (damp) => {
+      const nextParams = cloneChainParams(chainParams);
+      let reason = "";
+      let patch = {};
+      if (chosen === "Stereo") {
+        if (errs.stereo.bassCorrDeficit > 0 && nextParams.stereo.monoBelowHz < 120) {
+          nextParams.stereo.monoBelowHz = 120;
+          patch = { monoBelowHz: 120 };
+          reason = `Sub-120 Hz correlation is ${currentMetrics.bassCorrelation.toFixed(2)} (< ${target.minBassCorrelation.toFixed(2)}); engaged 120 Hz bass-mono.`;
+        } else {
+          const [cMin, cMax] = target.correlationRange || [0.25, 0.95];
+          const step = (currentMetrics.correlation < cMin ? -0.2 : 0.15) * damp;
+          nextParams.stereo.width = clamp(nextParams.stereo.width + step, 0.4, 2.0);
+          patch = { width: Math.round(nextParams.stereo.width * 100) / 100 };
+          reason = `Stereo correlation is ${currentMetrics.correlation.toFixed(2)}; adjusted width to ${patch.width.toFixed(2)}x.`;
+        }
+        // Keep stereo imaging level-invariant so bass-mono/width edits don't shift LUFS
+        const stProbe = measureMasterState(renderMasterChainOffline(sourceBuffer, nextParams));
+        const stLufsShift = currentMetrics.lufs - stProbe.lufs;
+        if (Number.isFinite(stLufsShift) && Math.abs(stLufsShift) > 0.1) {
+          nextParams.loudness.gainDb = Math.round(clamp(nextParams.loudness.gainDb + stLufsShift, -18, 24) * 100) / 100;
+        }
+      } else if (chosen === "EQ") {
+        const bIdx = errs.eq.worstBandIdx;
+        const band = MASTER_EQ_BANDS[bIdx];
+        const stepDb = clamp(errs.eq.worstBandDelta * 0.75 * damp, -3.0, 3.0);
+        const newGain = Math.round(clamp(nextParams.eqGainsDb[bIdx] + stepDb, -4.5, 4.5) * 100) / 100;
+        nextParams.eqGainsDb[bIdx] = newGain;
+        // Compensate loudness shift from tonal EQ so EQ remains level-invariant and never worsens loudness error
+        const eqProbe = measureMasterState(renderMasterChainOffline(sourceBuffer, nextParams));
+        const eqLufsShift = currentMetrics.lufs - eqProbe.lufs;
+        if (Number.isFinite(eqLufsShift) && Math.abs(eqLufsShift) > 0.1) {
+          nextParams.loudness.gainDb = Math.round(clamp(nextParams.loudness.gainDb + eqLufsShift, -18, 24) * 100) / 100;
+        }
+        patch = { band: band.id, freqHz: band.freq, gainDb: newGain };
+        reason = `${band.label} level-invariant offset is ${errs.eq.worstBandDelta > 0 ? "below" : "above"} target by ${Math.abs(errs.eq.worstBandDelta).toFixed(1)} dB; set ${band.id} EQ to ${newGain > 0 ? "+" : ""}${newGain.toFixed(2)} dB.`;
+      } else if (chosen === "Dynamics") {
+        if (errs.dynamics.crestDelta > 0) {
+          nextParams.dynamics.enabled = true;
+          nextParams.dynamics.ratio = Math.round(clamp((nextParams.dynamics.ratio || 1.3) + 0.5 * damp, 1.3, 4.0) * 100) / 100;
+          nextParams.dynamics.thresholdDb = Math.round(clamp(currentMetrics.rmsDb - 1.5, -28, -8) * 10) / 10;
+          // Auto-compensate makeup gain so glue compression does not cause loudness oscillation
+          const probe = renderMasterChainOffline(sourceBuffer, nextParams);
+          const probeM = measureMasterState(probe);
+          const grDelta = currentMetrics.lufs - probeM.lufs;
+          if (Number.isFinite(grDelta) && Math.abs(grDelta) > 0.2) {
+            nextParams.loudness.gainDb = Math.round(clamp(nextParams.loudness.gainDb + grDelta, -18, 24) * 100) / 100;
+          }
+          patch = { enabled: true, thresholdDb: nextParams.dynamics.thresholdDb, ratio: nextParams.dynamics.ratio };
+          reason = `Crest factor is ${currentMetrics.crestDb.toFixed(1)} dB (target ${target.crestDb.toFixed(1)} dB); applied bounded glue compression (${nextParams.dynamics.ratio}:1 @ ${nextParams.dynamics.thresholdDb} dB, loudness-compensated).`;
+        } else {
+          nextParams.dynamics.enabled = false;
+          nextParams.dynamics.ratio = 1.0;
+          patch = { enabled: false };
+          reason = `Crest factor is ${currentMetrics.crestDb.toFixed(1)} dB (below target ${target.crestDb.toFixed(1)} dB); bypassed master compression to preserve transients.`;
+        }
       } else {
-        const [cMin, cMax] = target.correlationRange || [0.25, 0.95];
-        const step = currentMetrics.correlation < cMin ? -0.2 : 0.15;
-        nextParams.stereo.width = clamp(nextParams.stereo.width + step, 0.4, 2.0);
-        patch = { width: Math.round(nextParams.stereo.width * 100) / 100 };
-        reason = `Stereo correlation is ${currentMetrics.correlation.toFixed(2)}; adjusted width to ${patch.width.toFixed(2)}x.`;
+        // Loudness specialist (always final stage): exact bounded makeup gain + lookahead true-peak ceiling
+        const stepGain = clamp(errs.loudness.deltaLufs * damp, -12, 14);
+        nextParams.loudness.gainDb = Math.round(clamp(nextParams.loudness.gainDb + stepGain, -18, 24) * 100) / 100;
+        nextParams.loudness.limiterEnabled = true;
+        nextParams.loudness.ceilingDb = target.ceilingDb ?? -1.0;
+        patch = { gainDb: nextParams.loudness.gainDb, ceilingDb: nextParams.loudness.ceilingDb, limiterEnabled: true };
+        reason = `Integrated loudness is ${currentMetrics.lufs.toFixed(1)} LUFS (target ${target.lufs.toFixed(1)} LUFS, TP ${currentMetrics.truePeakDb.toFixed(2)} dBTP); set gain ${nextParams.loudness.gainDb >= 0 ? "+" : ""}${nextParams.loudness.gainDb.toFixed(2)} dB with ${nextParams.loudness.ceilingDb.toFixed(1)} dBTP limiter.`;
       }
-    } else if (chosen === "EQ") {
-      const bIdx = errs.eq.worstBandIdx;
-      const band = MASTER_EQ_BANDS[bIdx];
-      // Bounded step: 75% of delta, max ±3.0 dB per move, cumulative clamped ±4.5 dB
-      const stepDb = clamp(errs.eq.worstBandDelta * 0.75, -3.0, 3.0);
-      const newGain = Math.round(clamp(nextParams.eqGainsDb[bIdx] + stepDb, -4.5, 4.5) * 100) / 100;
-      nextParams.eqGainsDb[bIdx] = newGain;
-      patch = { band: band.id, freqHz: band.freq, gainDb: newGain };
-      reason = `${band.label} level-invariant offset is ${errs.eq.worstBandDelta > 0 ? "below" : "above"} target by ${Math.abs(errs.eq.worstBandDelta).toFixed(1)} dB; set ${band.id} EQ to ${newGain > 0 ? "+" : ""}${newGain.toFixed(2)} dB.`;
-    } else if (chosen === "Dynamics") {
-      if (errs.dynamics.crestDelta > 0) {
-        // Mix is more dynamic than target -> apply gentle bounded glue compression
-        nextParams.dynamics.enabled = true;
-        nextParams.dynamics.ratio = Math.round(clamp((nextParams.dynamics.ratio || 1.5) + 0.6, 1.5, 4.5) * 100) / 100;
-        nextParams.dynamics.thresholdDb = Math.round(clamp(currentMetrics.rmsDb - 2.0, -30, -8) * 10) / 10;
-        patch = { enabled: true, thresholdDb: nextParams.dynamics.thresholdDb, ratio: nextParams.dynamics.ratio };
-        reason = `Crest factor is ${currentMetrics.crestDb.toFixed(1)} dB (target ${target.crestDb.toFixed(1)} dB); applied bounded glue compression (${nextParams.dynamics.ratio}:1 @ ${nextParams.dynamics.thresholdDb} dB).`;
-      } else {
-        // Mix is over-compressed -> back off dynamics
-        nextParams.dynamics.enabled = false;
-        nextParams.dynamics.ratio = 1.0;
-        patch = { enabled: false };
-        reason = `Crest factor is ${currentMetrics.crestDb.toFixed(1)} dB (below target ${target.crestDb.toFixed(1)} dB); bypassed master compression to preserve transients.`;
+      const nextBuffer = renderMasterChainOffline(sourceBuffer, nextParams);
+      const nextMetrics = measureMasterState(nextBuffer);
+      const nextErrs = evaluateErrors(nextMetrics, target, tolerances);
+      return { nextParams, nextBuffer, nextMetrics, nextErrs, reason, patch };
+    };
+
+    // Monotonic acceptance gate with damped backoff (1.0 -> 0.5)
+    let accepted = null;
+    for (const damp of [1.0, 0.5]) {
+      const cand = buildCandidate(damp);
+      if (cand.nextErrs.totalError < beforeError - 1e-4) {
+        accepted = cand;
+        break;
       }
-    } else {
-      // Loudness specialist: bounded makeup gain + lookahead true-peak limiter
-      const stepGain = clamp(errs.loudness.deltaLufs, -12, 14);
-      nextParams.loudness.gainDb = Math.round(clamp(nextParams.loudness.gainDb + stepGain, -18, 24) * 100) / 100;
-      nextParams.loudness.limiterEnabled = true;
-      nextParams.loudness.ceilingDb = target.ceilingDb ?? -1.0;
-      patch = { gainDb: nextParams.loudness.gainDb, ceilingDb: nextParams.loudness.ceilingDb, limiterEnabled: true };
-      reason = `Integrated loudness is ${currentMetrics.lufs.toFixed(1)} LUFS (target ${target.lufs.toFixed(1)} LUFS, TP ${currentMetrics.truePeakDb.toFixed(2)} dBTP); set gain ${nextParams.loudness.gainDb >= 0 ? "+" : ""}${nextParams.loudness.gainDb.toFixed(2)} dB with ${nextParams.loudness.ceilingDb.toFixed(1)} dBTP limiter.`;
     }
 
-    // Re-render offline from unmodified sourceBuffer and re-measure
-    const nextBuffer = renderMasterChainOffline(sourceBuffer, nextParams);
-    const nextMetrics = measureMasterState(nextBuffer);
-    const nextErrs = evaluateErrors(nextMetrics, target, tolerances);
+    if (!accepted) {
+      if (chosen === "Dynamics") { dynDone = true; continue; }
+      if (chosen === "Stereo") { stereoDone = true; continue; }
+      if (chosen === "Loudness") break;
+      // Skip un-improvable non-loudness specialist and move to Loudness
+      if (chosen === "EQ") {
+        // Prevent re-picking this same band if damped step couldn't reduce total error
+        chainParams.eqGainsDb[errs.eq.worstBandIdx] = errs.eq.worstBandDelta > 0 ? 4.5 : -4.5;
+        continue;
+      }
+      break;
+    }
 
-    chainParams = nextParams;
-    currentBuffer = nextBuffer;
-    currentMetrics = nextMetrics;
-    errs = nextErrs;
+    chainParams = accepted.nextParams;
+    currentBuffer = accepted.nextBuffer;
+    currentMetrics = accepted.nextMetrics;
+    errs = accepted.nextErrs;
 
     iterations.push({
-      iteration: iter,
+      iteration: iterations.length + 1,
       specialist: chosen,
-      reason,
-      patch,
+      reason: accepted.reason,
+      patch: accepted.patch,
       beforeError,
       afterError: errs.totalError,
-      metrics: nextMetrics,
+      metrics: currentMetrics,
     });
 
-    if (errs.loudness.norm <= 1.0 && errs.eq.norm <= 1.0 && errs.stereo.norm <= 1.0 && errs.dynamics.norm <= 1.0) {
+    if (errs.loudness.lufsErr <= 0.5 && errs.loudness.tpOver <= 0.05 &&
+        errs.eq.norm <= 1.0 && errs.stereo.norm <= 1.0 && errs.dynamics.norm <= 1.0) {
       converged = true;
       break;
     }
+  }
+
+  // Final convergence check: if loudness is within ±0.5 LU, TP <= ceiling, and no actionable specialist can reduce error further
+  if (!converged && errs.loudness.lufsErr <= 0.5 && errs.loudness.tpOver <= 0.05 && errs.stereo.norm <= 1.0 && errs.eq.norm <= 1.0) {
+    converged = true;
   }
 
   return {
