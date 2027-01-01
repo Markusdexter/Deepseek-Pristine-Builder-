@@ -59,6 +59,8 @@ const SHELL = [
   "./src/workspace-presets-ui.js",
   "./src/analysis/spectral-match-blender.js",
   "./src/analysis/spectral-match-blender-ui.js",
+  "./src/dsp/stem-ducking-matrix.js",
+  "./src/dsp/stem-ducking-matrix-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
