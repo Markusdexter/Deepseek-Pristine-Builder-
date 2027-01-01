@@ -1,3 +1,18 @@
+## [3.0.0] - 2027-01-01
+### Changed & Fixed
+- **M0 Closed-Loop Master Band-Activity Refinement** (`src/analysis/closed-loop-master.js`, `tests/v30-closed-loop-dark-mix.test.mjs`): Band inactivity now depends on absolute energy (> -90 dBFS), spectral noise-floor clearance (+8 dB above 10th-percentile Welch PSD), and 55 dB analysis dynamic range — genuinely dark mixes (e.g. LP pink noise @ ~6 kHz) receive bounded air boosts while truly empty ultrasonic bands are cleanly ignored.
+### Added
+- **V30-1 Zero-Latency First-Block Non-Uniform Partitioned Convolution Worklet Kernel** (`src/dsp/conv-worklet-kernel.js`, `src/dsp/conv-worklet-ui.js`): Direct 128-sample head FIR + FFT tail partitions reporting `0` samples latency to Automatic PDC (< 1e-5 vs direct linear convolution).
+- **V30-2 Dynamic Spectral De-Esser & Split-Band Sibilance Compressor** (`src/dsp/spectral-deesser.js`, `src/dsp/spectral-deesser-ui.js`): Phase-complementary 2-pole split-band sibilance detector (4.5–10.5 kHz) with adaptive ratio compression preserving vocal body (< 0.5 dB) while taming 7 kHz sibilance (>= 5 dB).
+- **V30-3 OpenTimelineIO (.otio JSON) & DAWproject v1.0 (project.xml) Interchange Exporters** (`src/interchange-export.js`, `src/interchange-export-ui.js`): Full `Timeline.1` RationalTime JSON and XML-escaped `<Project version="1.0">` interchange output.
+- **V30-4 Adaptive Loudness-Normalized Reference Playlist Manager & Genre Target Auto-Classifier** (`src/reference-playlist.js`, `src/reference-playlist-ui.js`): Anchor-LUFS level-matched playlist cycling + spectral/crest/sub-ratio genre classifier.
+- **V30-5 One-Click Release Bundle Generator** (`src/release-bundle.js`, `src/release-bundle-ui.js`): Packages 5 verified studio delivery artifacts (`master_24bit.wav`, `master_lossless.flac`, `master_adm_bwf.wav`, `mastering_certificate.html`, `qc_report.json`) into a single CRC-32 ZIP.
+- **Major Release Documentation** (`docs/RELEASE-3.0.md`): Complete product summary, feature inventory by area, standards compliance matrix, and known limitations.
+### Verification
+- Unit tests: **470 PASS / 0 FAIL / 0 SKIP** (up from 460 in v2.9.0).
+- Golden DSP benchmarks: **6/6 PASS**.
+- Headless browser checks: **177/177 PASS**, **0 console errors** (up from 172 in v2.9.0).
+
 ## [2.9.0] - 2027-01-01
 ### Fixed
 - **PRIORITY M0 Closed-Loop Master Convergence Fix** (`src/analysis/closed-loop-master.js`, `tests/v29-closed-loop-fix.test.mjs`, `docs/screenshot-v29-closed-loop.png`):

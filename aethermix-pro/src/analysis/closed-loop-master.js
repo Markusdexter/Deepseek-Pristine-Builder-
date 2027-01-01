@@ -254,8 +254,19 @@ export function measureMasterState(buffer) {
   const anchorMean = anchorVals.length > 0
     ? anchorVals.reduce((a, b) => a + b, 0) / anchorVals.length
     : (rawBandDb[1] + rawBandDb[2] + rawBandDb[3]) / 3;
-  // Mark bands active only when energy is within 28 dB of the midrange anchor (avoids boosting empty noise floor)
-  const bandActive = rawBandDb.map((v) => v >= anchorMean - 28);
+  // Estimate analysis noise floor from the 10th-percentile Welch PSD bin across 20 Hz..20 kHz
+  const sortedBins = [];
+  for (let k = 1; k < nBins; k++) sortedBins.push(10 * Math.log10(Math.max(1e-24, avgPow[k])));
+  sortedBins.sort((a, b) => a - b);
+  const noiseFloorDb = sortedBins[Math.floor(sortedBins.length * 0.10)] ?? -120;
+  // A band is active when its absolute energy is well above the analysis floor (-90 dBFS)
+  // AND above the signal's spectral noise floor (+8 dB) AND within 55 dB dynamic range of peak band.
+  // This lets genuinely dark mixes (e.g. LP @ 6 kHz) receive bounded air boosts while ignoring truly empty bands.
+  const bandActive = rawBandDb.map((v) =>
+    v > -90 &&
+    v > noiseFloorDb + 8 &&
+    v >= maxRawBand - 55
+  );
   // Clamp level-invariant offsets to physically meaningful [-18, +18] dB bounds (prevents -67 dB empty-band artifacts)
   const bandOffsetsDb = rawBandDb.map((v) => clamp(v - anchorMean, -18, 18));
 
