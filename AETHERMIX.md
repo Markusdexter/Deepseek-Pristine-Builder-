@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.3** release.
+The current tree is the **v2.4** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **370 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **392 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,18 +41,26 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **142/142** checks. It defaults to
+`tools/browser-check.mjs` currently reports **147/147** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.3 features
+## v2.4 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- Audit sweep with 5 metering and boundary fixes: true-peak edges and symmetry,
+  LUFS short items, inclusive gate and 5.1 weighting, empty resample, and a
+  4 GB WAV guard (see [`aethermix-pro/docs/AUDIT-v2.4.md`](aethermix-pro/docs/AUDIT-v2.4.md))
+- Multi-reference spectral match blender
+- Stem ducking matrix
+- Downmix QC suite (Lo/Ro, Lt/Rt, mono)
+- X/Y macro morph pad
+- Session diff and snapshot history
 - M/S dynamic EQ and band-split imager (`msdynimager`, the 30th kernel) with a
   goniometer
 - Low-latency monitoring mode
@@ -103,6 +111,7 @@ Pristine and roadmap documents:
 - [`aethermix-pro/docs/PRISTINE_SPEC.md`](aethermix-pro/docs/PRISTINE_SPEC.md)
 - [`aethermix-pro/docs/PRISTINE_AUDIT.md`](aethermix-pro/docs/PRISTINE_AUDIT.md)
 - [`aethermix-pro/docs/ROADMAP.md`](aethermix-pro/docs/ROADMAP.md)
+- [`aethermix-pro/docs/AUDIT-v2.4.md`](aethermix-pro/docs/AUDIT-v2.4.md)
 
 ## Build documents
 
