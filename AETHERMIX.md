@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v1.7** release.
+The current tree is the **v1.8** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **266 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **289 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,27 +41,32 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **107/107** checks. It defaults to
+`tools/browser-check.mjs` currently reports **118/118** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v1.7 features
+## v1.8 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
-- Live linear-phase Kaiser FIR EQ insert, integrated with automatic PDC
-- Real-time STFT spectral ducking and resonance-suppression AudioWorklet insert
-- Interactive EQ overlay upgrades: peak-hold trace, pre-EQ ghost spectrum,
-  configurable tilt, and dynamic gain-reduction badges
-- Multi-track stem batch ZIP export and loudness-matched A/B reference auditioning
-- WebMIDI hardware controller CC mapping and MIDI Learn
-- Continuous master A/B snapshot morphing and genre mix-bus calibration
-- Live inserts including wavefolder, chorus/flanger, Haas widening, phase
-  rotator, Schroeder/Moorer/FDN reverbs, TPT SVF, tilt EQ, and expander
+- External sidechain routing into live `specproc` and `mbsidechain` inserts
+- Album mastering sequencer with gaps, equal-power crossfades, CUE sheets, and
+  LUFS balancing
+- Crossfeed / HRTF headphone monitoring insert
+- Non-destructive clip fades, equal-power crossfades, and BPM beat-grid snapping
+- Portable `.aethermix` project archive with 32-bit float audio and the full
+  session
+- Analog console / transformer saturation and crosstalk insert
+- Sub-harmonic bass and psychoacoustic enhancer insert
+- Mastering QC and mix diagnostics report
+- Stereo field and mid/side mastering insert
+- Audio-graph leak fix: removed and replaced AudioWorklet inserts are disposed
+- Live linear-phase FIR EQ, real-time STFT ducking/resonance, EQ overlay
+  upgrades, stem ZIP export, WebMIDI learn, and snapshot morphing
 - Automatic plugin delay compensation, track repair, and phase-vocoder time/pitch
 - Delivery spec PASS/FAIL audit, signal-priority hierarchy audit, master A/B,
   keyboard-shortcut overlay, timeline markers, and zoom
@@ -73,7 +78,7 @@ argument list.
 - Offline WAV, Opus, and stems export, including BWF/iXML metadata
 - Presets, undo/redo, IndexedDB sessions, PWA manifest/service worker, and CPU monitor
 
-Roadmap tally: **152 done, 5 pending, 5 N/A**.
+Roadmap tally: **162 done, 0 pending, 5 N/A**.
 
 Pristine and roadmap documents:
 
