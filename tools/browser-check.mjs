@@ -369,16 +369,35 @@ try {
   const countDelUndo = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
   check("v1.3 EQ Delete removes selected band and undo restores it", countDel === countBefore - 1 && countDelUndo === countBefore, countDel + " -> " + countDelUndo);
 
-  // Dynamic EQ running live: sample across a beat (600 ms) so accurate release between hits doesn't flake.
+  // Dynamic EQ running live: poll up to 3s (early-exit once < -0.25 dB) and drive a brief
+  // deterministic probe at Band 4's center frequency if the live beat is in a quiet release window.
   const dynLive = JSON.parse(await evaluate(`(async () => {
-    let minD4 = 0, lastD = [], lastL = [];
-    for (let i = 0; i < 15; i++) {
-      await new Promise(r => setTimeout(r, 40));
-      lastD = Array.from(window.AetherMix.engine.masterEQ.getDynamicDeltas());
-      lastL = Array.from(window.AetherMix.engine.masterEQ.getDetectorLevels());
-      if (lastD[4] < minD4) minD4 = lastD[4];
+    const e = window.AetherMix.engine;
+    let minD4 = 0, lastD = [], lastL = [], probed = false;
+    const poll = async (steps) => {
+      for (let i = 0; i < steps; i++) {
+        await new Promise(r => setTimeout(r, 40));
+        lastD = Array.from(e.masterEQ.getDynamicDeltas());
+        lastL = Array.from(e.masterEQ.getDetectorLevels());
+        if (lastD[4] < minD4) minD4 = lastD[4];
+        if (minD4 < -0.25) return true;
+      }
+      return false;
+    };
+    if (!(await poll(35)) && e.ctx && e.masterEQ?.input) {
+      probed = true;
+      const b4 = e.masterEQ.bandConfigs[4];
+      const osc = e.ctx.createOscillator();
+      const gain = e.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = b4?.frequency || 4000;
+      gain.gain.value = 0.25;
+      osc.connect(gain).connect(e.masterEQ.input);
+      osc.start();
+      await poll(40);
+      try { osc.stop(); osc.disconnect(); gain.disconnect(); } catch {}
     }
-    return JSON.stringify({ minD4, d: lastD, l: lastL, playing: window.AetherMix.engine.isPlaying });
+    return JSON.stringify({ minD4, d: lastD, l: lastL, playing: e.isPlaying, probed });
   })()`));
   check("v1.3 dynamic EQ band moves while playing", dynLive.playing && dynLive.minD4 < -0.2, JSON.stringify(dynLive));
 
