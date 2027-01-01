@@ -562,6 +562,34 @@ export class SpectrumAnalyzer {
  * @param {number} progress 0..1
  * @param {string} [color="#00d2ff"]
  */
+const _WAVEFORM_PEAK_CACHE = new WeakMap();
+function getWaveformPeaks(data, w) {
+  let byWidth = _WAVEFORM_PEAK_CACHE.get(data);
+  if (!byWidth) { byWidth = new Map(); _WAVEFORM_PEAK_CACHE.set(data, byWidth); }
+  let entry = byWidth.get(w);
+  if (entry) return entry;
+  const mins = new Float32Array(w);
+  const maxs = new Float32Array(w);
+  const step = Math.max(1, Math.floor(data.length / w));
+  const len = data.length;
+  for (let x = 0; x < w; x++) {
+    let min = 1.0, max = -1.0;
+    const base = x * step;
+    const end = base + step < len ? base + step : len;
+    for (let i = base; i < end; i++) {
+      const v = data[i];
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    mins[x] = min;
+    maxs[x] = max;
+  }
+  entry = { mins, maxs };
+  if (byWidth.size > 8) byWidth.clear();
+  byWidth.set(w, entry);
+  return entry;
+}
+
 export function drawWaveform(canvas, buffer, progress = 0, color = "#00d2ff") {
   const c = canvas.getContext("2d");
   const w = canvas.width;
@@ -586,22 +614,16 @@ export function drawWaveform(canvas, buffer, progress = 0, color = "#00d2ff") {
   }
 
   const data = buffer.getChannelData(0);
-  const step = Math.max(1, Math.floor(data.length / w));
-  const mid = h / 2;
+  const { mins, maxs } = getWaveformPeaks(data, w);
+  const mid = h * 0.5;
+  const scale = mid * 0.9;
 
   c.fillStyle = color;
   for (let x = 0; x < w; x++) {
-    let min = 1.0;
-    let max = -1.0;
-    const base = x * step;
-    for (let j = 0; j < step && base + j < data.length; j++) {
-      const v = data[base + j];
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
-    const yTop = mid - max * mid * 0.9;
-    const yBot = mid - min * mid * 0.9;
-    c.fillRect(x, yTop, 1, Math.max(1, yBot - yTop));
+    const yTop = mid - maxs[x] * scale;
+    const yBot = mid - mins[x] * scale;
+    const barH = yBot - yTop;
+    c.fillRect(x, yTop, 1, barH > 1 ? barH : 1);
   }
 
   // Playhead

@@ -85,7 +85,15 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
     /** 3.0 s short-term block energies for EBU Tech 3342 LRA. */
     this.stLraBlocks = [];
     this.poly = buildPolyphase();
+    this.poly1 = this.poly[1];
+    this.poly2 = this.poly[2];
+    this.poly3 = this.poly[3];
     this.tpHist = [new Float32Array(TP_TAPS), new Float32Array(TP_TAPS)];
+    this.tpPos = [0, 0];
+    this.tpHist[0].fill(0);
+    this.tpHist[1].fill(0);
+    this.tpPos[0] = 0;
+    this.tpPos[1] = 0;
     this.truePeak = 0;
     this.peakHold = 0;
     this.samplePeak = 0;
@@ -118,16 +126,24 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
 
   _truePeak(ch, x) {
     const h = this.tpHist[ch];
-    h.copyWithin(0, 1);
-    h[TP_TAPS - 1] = x;
-    let peak = Math.abs(x);
-    for (let p = 1; p < 4; p++) {
-      const c = this.poly[p];
-      let acc = 0;
-      for (let k = 0; k < TP_TAPS; k++) acc += h[k] * c[k];
-      const a = Math.abs(acc);
-      if (a > peak) peak = a;
+    let pos = this.tpPos[ch];
+    h[pos] = x;
+    pos = pos + 1 === TP_TAPS ? 0 : pos + 1;
+    this.tpPos[ch] = pos;
+    let peak = x < 0 ? -x : x;
+    const c1 = this.poly1, c2 = this.poly2, c3 = this.poly3;
+    let a1 = 0, a2 = 0, a3 = 0;
+    let idx = pos;
+    for (let k = 0; k < TP_TAPS; k++) {
+      const s = h[idx];
+      a1 += s * c1[k];
+      a2 += s * c2[k];
+      a3 += s * c3[k];
+      idx = idx + 1 === TP_TAPS ? 0 : idx + 1;
     }
+    if (a1 < 0) a1 = -a1; if (a1 > peak) peak = a1;
+    if (a2 < 0) a2 = -a2; if (a2 > peak) peak = a2;
+    if (a3 < 0) a3 = -a3; if (a3 > peak) peak = a3;
     return peak;
   }
 
