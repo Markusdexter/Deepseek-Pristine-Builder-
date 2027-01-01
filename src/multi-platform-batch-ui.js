@@ -3,7 +3,7 @@
  */
 
 import { engine } from "./ui.js";
-import { renderMultiPlatformBatchZip } from "./multi-platform-batch.js";
+import { runBatchMasterInWorker } from "./workers/export-worker-client.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,10 +41,10 @@ function mountMultiPlatformPanel() {
     setStatus(`Rendering master & normalizing 4 platforms (${fmt.toUpperCase()})...`);
     try {
       const buf = await engine.renderOffline();
-      const batch = renderMultiPlatformBatchZip(buf, {
+      const batch = await runBatchMasterInWorker(buf, {
         format: fmt,
         signal: activeAc.signal,
-        onProgress: (done, total, id) => setStatus(`Rendered ${done}/${total}: ${id}...`),
+        onProgress: (p) => setStatus(`Worker rendered ${p.done}/${p.total}: ${p.stage || ""} (${p.pct}%)...`),
       });
       if (download && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
         const url = URL.createObjectURL(new Blob([batch.zipBytes], { type: "application/zip" }));

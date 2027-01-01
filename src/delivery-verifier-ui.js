@@ -5,6 +5,7 @@
 
 import { engine } from "./ui.js";
 import { encodeWavArrayBuffer } from "./exporter.js";
+import { runFlacExportInWorker } from "./workers/export-worker-client.js";
 import {
   exportStreamingFlacBytes,
   verifyFlacDelivery,
@@ -46,7 +47,7 @@ function mountDeliveryVerifierPanel() {
     const bps = Number($("v22FlacBits")?.value || 24);
     setStatus(`Rendering master & streaming ${bps}-bit FLAC...`);
     const buf = await engine.renderOffline();
-    const { flacBytes, chunkCount } = exportStreamingFlacBytes(buf, bps, { blockSize: 4096 });
+    const { flacBytes, chunkCount } = await runFlacExportInWorker(buf, { bitsPerSample: bps, blockSize: 4096, onProgress: (p) => setStatus(`Streaming ${bps}-bit FLAC in Worker: ${p.pct}%`) });
     const ver = verifyFlacDelivery(flacBytes);
     if (download && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
       const url = URL.createObjectURL(new Blob([flacBytes], { type: "audio/flac" }));
