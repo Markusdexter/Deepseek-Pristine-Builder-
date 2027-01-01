@@ -88,7 +88,7 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
     this.poly1 = this.poly[1];
     this.poly2 = this.poly[2];
     this.poly3 = this.poly[3];
-    this.tpHist = [new Float32Array(TP_TAPS), new Float32Array(TP_TAPS)];
+    this.tpHist = [new Float32Array(TP_TAPS * 2), new Float32Array(TP_TAPS * 2)];
     this.tpPos = [0, 0];
     this.tpHist[0].fill(0);
     this.tpHist[1].fill(0);
@@ -128,18 +128,17 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
     const h = this.tpHist[ch];
     let pos = this.tpPos[ch];
     h[pos] = x;
+    h[pos + TP_TAPS] = x;
     pos = pos + 1 === TP_TAPS ? 0 : pos + 1;
     this.tpPos[ch] = pos;
     let peak = x < 0 ? -x : x;
     const c1 = this.poly1, c2 = this.poly2, c3 = this.poly3;
     let a1 = 0, a2 = 0, a3 = 0;
-    let idx = pos;
     for (let k = 0; k < TP_TAPS; k++) {
-      const s = h[idx];
+      const s = h[pos + k];
       a1 += s * c1[k];
       a2 += s * c2[k];
       a3 += s * c3[k];
-      idx = idx + 1 === TP_TAPS ? 0 : idx + 1;
     }
     if (a1 < 0) a1 = -a1; if (a1 > peak) peak = a1;
     if (a2 < 0) a2 = -a2; if (a2 > peak) peak = a2;
