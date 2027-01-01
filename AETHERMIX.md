@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v1.8** release.
+The current tree is the **v1.9** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **289 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **305 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,30 +41,26 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **118/118** checks. It defaults to
+`tools/browser-check.mjs` currently reports **123/123** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v1.8 features
+## v1.9 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
-- External sidechain routing into live `specproc` and `mbsidechain` inserts
-- Album mastering sequencer with gaps, equal-power crossfades, CUE sheets, and
-  LUFS balancing
-- Crossfeed / HRTF headphone monitoring insert
-- Non-destructive clip fades, equal-power crossfades, and BPM beat-grid snapping
-- Portable `.aethermix` project archive with 32-bit float audio and the full
-  session
-- Analog console / transformer saturation and crosstalk insert
-- Sub-harmonic bass and psychoacoustic enhancer insert
-- Mastering QC and mix diagnostics report
-- Stereo field and mid/side mastering insert
-- Audio-graph leak fix: removed and replaced AudioWorklet inserts are disposed
+- Red Book DDP 2.00 image export alongside CUE sheets
+- Pure-JS FLAC codec, with optional FLAC stems in `.aethermix` archives
+- Draggable timeline fade handles with curve preview and keyboard control
+- Accessibility and undo/redo for archive import and sidechain routes
+- Chebyshev harmonic shaper (`chebyshaper`) and Hilbert mono-safe widener
+  (`hilbertwide`) inserts
+- External sidechain routing, album sequencer, crossfeed/HRTF, clip fades,
+  `.aethermix` archives, console bus, sub synth, QC report, and stereo field
 - Live linear-phase FIR EQ, real-time STFT ducking/resonance, EQ overlay
   upgrades, stem ZIP export, WebMIDI learn, and snapshot morphing
 - Automatic plugin delay compensation, track repair, and phase-vocoder time/pitch
@@ -78,7 +74,7 @@ argument list.
 - Offline WAV, Opus, and stems export, including BWF/iXML metadata
 - Presets, undo/redo, IndexedDB sessions, PWA manifest/service worker, and CPU monitor
 
-Roadmap tally: **162 done, 0 pending, 5 N/A**.
+Roadmap tally: **168 done, 5 pending, 5 N/A**.
 
 Pristine and roadmap documents:
 
