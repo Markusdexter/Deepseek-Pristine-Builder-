@@ -2,6 +2,14 @@
 
 All notable changes to the Mixing & Mastering Suite will be documented in this file.
 
+## [0.4.0] - 2027-01-01
+
+### Added
+- B19 contract coverage for the LR4 multiband compressor: sum flatness within 0.1 dB, band isolation of at least 24 dB one octave from the crossover, and 1:1 reconstruction null against the all-pass sum.
+- B21 `mono_below` (LR4 high-pass on Side, default 110 Hz) and `width` with a correlation floor that never lets output correlation fall below the set minimum.
+- B22 Haas guard: `haas_widener` is off by default (`mix=0`), reports mono-sum loss, and blocks or limits settings that exceed `max_mono_loss_db`.
+- Contract tests in `tests/test_b19_b21_b22.py` with measured-vs-expected values, plus null, mutation, and determinism checks.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added

@@ -1,0 +1,64 @@
+name: Repository tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  root-node:
+    runs-on: ubuntu-latest
+    steps:
+      # This repository uses SHA-256 object IDs; checkout v4 cannot fetch them.
+      - uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run root oracle tests
+        run: |
+          set -euo pipefail
+          fail=0
+          pass=0
+          for f in src/test-*.mjs; do
+            if node "$f"; then
+              pass=$((pass+1))
+            else
+              echo "FAIL $f"
+              fail=$((fail+1))
+            fi
+          done
+          echo "ROOT_NODE pass=$pass fail=$fail"
+          test "$fail" -eq 0
+          node src/oracle-harness.mjs
+
+  aethermix:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aethermix-pro
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run AetherMix Pro unit tests
+        run: node --test tests/*.test.mjs tests/pristine/*.test.mjs
+
+  pages-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Verify GitHub Pages source folder
+        run: |
+          set -euo pipefail
+          test -d docs
+          test -f docs/index.html
+          test -f docs/.nojekyll
+          test -f docs/src/ui.js
+          test -f docs/src/platform.js

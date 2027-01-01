@@ -157,16 +157,21 @@ from .spectral_repair import (
     SpectralDeNoiser,
 )
 from .stereo import (
+    HaasGuardReport,
     MultibandStereoImager,
     StereoImagerConfig,
     apply_stereo_width,
     decode_ms,
     encode_ms,
+    haas_guard,
+    haas_mono_loss_db,
     haas_widener,
     mid_side_ratio_db,
+    mono_below,
     mono_below_freq,
     phase_correlation,
     stereo_balance_db,
+    width,
 )
 from .types import (
     AudioBuffer,
@@ -178,7 +183,7 @@ from .types import (
     linear_to_db,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 # Guarded optional third-party integrations (pure NumPy/SciPy DSP works without them)
 HAS_LIBROSA: bool = importlib.util.find_spec("librosa") is not None
 HAS_PEDALBOARD: bool = importlib.util.find_spec("pedalboard") is not None
@@ -233,6 +238,7 @@ __all__ = [
     "FilterType",
     "FlangerConfig",
     "GenreTarget",
+    "HaasGuardReport",
     "HarmonicExciter",
     "LimiterConfig",
     "LinkwitzRileyCrossover",
@@ -307,6 +313,8 @@ __all__ = [
     "get_preset",
     "get_shaper_coefficients",
     "goniometer_points",
+    "haas_guard",
+    "haas_mono_loss_db",
     "haas_widener",
     "linear_to_db",
     "list_presets",
@@ -319,6 +327,7 @@ __all__ = [
     "measure_loudness",
     "measure_true_peak_db",
     "mid_side_ratio_db",
+    "mono_below",
     "mono_below_freq",
     "noise_transfer_function_db",
     "phase_correlation",
@@ -335,4 +344,5 @@ __all__ = [
     "suggest_mastering",
     "suggest_multitrack_mix",
     "validate_chain_order",
+    "width",
 ]

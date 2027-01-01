@@ -1,12 +1,12 @@
 # Manifest
 
-Every file in the suite with its purpose and line count (v0.3.0). Line counts are wc -l.
+Every file in the suite with its purpose and line count (v0.4.0). Line counts are wc -l.
 
 ## Package modules
 
 | File | Lines | Purpose |
 |---|---:|---|
-| src/mixing_mastering/__init__.py | 338 | Professional modular Python audio mixing and mastering suite. |
+| src/mixing_mastering/__init__.py | 348 | Professional modular Python audio mixing and mastering suite. |
 | src/mixing_mastering/__main__.py | 10 | Module entry point for python -m mixing_mastering. |
 | src/mixing_mastering/analysis.py | 183 | Spectral, dynamic, and stereo field analysis for mixing and mastering diagnostics. |
 | src/mixing_mastering/assistant.py | 282 | Rule-based AI-assisted mastering advisor that generates diagnostics and concrete DSP configs. |
@@ -23,7 +23,7 @@ Every file in the suite with its purpose and line count (v0.3.0). Line counts ar
 | src/mixing_mastering/effects.py | 366 | Audio effects: Freeverb/Schroeder algorithmic reverb, stereo/ping-pong delay, and harmonic saturation. |
 | src/mixing_mastering/eq.py | 245 | Parametric multi-band equalizer with minimum-phase IIR and linear-phase FIR modes. |
 | src/mixing_mastering/evolution.py | 400 | Evolutionary mastering preset search, persistent TasteMemory, and multitrack mixing assistant. |
-| src/mixing_mastering/filters.py | 266 | Biquad filter design (RBJ Audio EQ Cookbook), SOS utilities, and Linkwitz-Riley crossovers. |
+| src/mixing_mastering/filters.py | 270 | Biquad filter design (RBJ Audio EQ Cookbook), SOS utilities, and Linkwitz-Riley crossovers. |
 | src/mixing_mastering/gui.py | 198 | Optional Tkinter desktop GUI for interactive metering, AI suggestions, and mastering export. |
 | src/mixing_mastering/io.py | 223 | Audio file I/O, polyphase resampling, channel conversion, and TPDF dithering. |
 | src/mixing_mastering/isp_limiter.py | 280 | ISP-safe lookahead true-peak limiter (B24). |
@@ -36,16 +36,17 @@ Every file in the suite with its purpose and line count (v0.3.0). Line counts ar
 | src/mixing_mastering/pro_tools.py | 335 | Additional pro mixing & mastering DSP tools: Transient Shaper, Oversampled Clipper, |
 | src/mixing_mastering/reference.py | 234 | Reference track matching: smoothed spectral EQ curve, stereo width, and LUFS loudness matching. |
 | src/mixing_mastering/spectral_repair.py | 312 | Spectral repair & restoration: STFT Wiener denoiser, dynamic resonance suppressor, de-clicker, and de-hummer. |
-| src/mixing_mastering/stereo.py | 218 | Stereo imaging, Mid/Side processing, mono-bass, phase correlation, and Haas widening. |
+| src/mixing_mastering/stereo.py | 440 | Stereo imaging, Mid/Side processing, mono-bass, correlation-capped width, phase correlation, and Haas guard. |
 | src/mixing_mastering/stft.py | 190 | STFT / WOLA framework for spectral repair (B8). |
 | src/mixing_mastering/testsignals.py | 443 | Seeded deterministic test signal pack and SHA-256 manifest utilities (B5). |
 | src/mixing_mastering/types.py | 203 | Core audio data structures and exception hierarchy for the mixing & mastering suite. |
-| Subtotal | 10567 | |
+| Subtotal | 10803 | |
 
 ## Tests
 
 | File | Lines | Purpose |
 |---|---:|---|
+| tests/test_b19_b21_b22.py | 252 | B19/B21/B22 contract tests: LR4 multiband, mono-bass, capped width, Haas guard. |
 | tests/test_chain_reference_cli.py | 155 | Tests for presets, AI-assisted suggestions, reference matching, mastering chain, and CLI. |
 | tests/test_closed_loop.py | 74 | B25: closed-loop master. |
 | tests/test_contract_t1_t20.py | 379 | Oracle & Contract Test Suite (B1: T1-T20, B2: EBU 3341/3342, B3: 4x/8x True Peak, B4: Delivery, B5: Test Pack). |
@@ -62,7 +63,7 @@ Every file in the suite with its purpose and line count (v0.3.0). Line counts ar
 | tests/test_spectral_repair_and_modulation.py | 119 | Tests for spectral repair (DeHummer, DeClicker, SpectralDeNoiser, ResonanceSuppressor) |
 | tests/test_stereo_and_effects.py | 128 | Tests for stereo M/S imaging, mono-bass, reverb, stereo/ping-pong delay, and saturation. |
 | tests/test_stft_declip.py | 104 | B8: STFT framework with COLA check. |
-| Subtotal | 2353 | |
+| Subtotal | 2605 | |
 
 ## Scripts
 
@@ -76,24 +77,24 @@ Every file in the suite with its purpose and line count (v0.3.0). Line counts ar
 
 | File | Lines | Purpose |
 |---|---:|---|
-| docs/BACKLOG.md | 364 | Prioritised backlog B1-B35 derived from the design files. |
+| docs/BACKLOG.md | 367 | Prioritised backlog B1-B35 derived from the design files. |
 | docs/DSP_TAXONOMY.md | 81 | DSP algorithms by chain stage, maths reference and verifying test. |
-| docs/MANIFEST.md | 93 | This manifest. |
+| docs/MANIFEST.md | 100 | This manifest. |
 | docs/RESEARCH.md | 337 | Research notes and corrections from the design files. |
 | docs/ROADMAP.md | 10 | Roadmap. |
 | docs/SWEEP_REPORT.md | 64 | Findings and fixes of the v0.3.0 debug and redundancy sweep. |
-| Subtotal | 949 | |
+| Subtotal | 959 | |
 
 ## Other files
 
 | File | Lines | Purpose |
 |---|---:|---|
 | .gitignore | 5 | Git ignore rules. |
-| CHANGELOG.md | 44 | Release notes. |
+| CHANGELOG.md | 52 | Release notes. |
 | README.md | 72 | User documentation and usage. |
 | demo_audio/master_report.json | 222 | Demo asset. |
 | demo_audio/test_master.wav | 10728 | Demo asset. |
 | demo_audio/test_mix.wav | 10484 | Demo asset. |
 | pyproject.toml | 40 | Packaging metadata and pytest configuration. |
-| Subtotal | 21595 | |
+| Subtotal | 21603 | |
 

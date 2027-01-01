@@ -1,0 +1,120 @@
+/* AetherMix Pro v1.3 ANALYSIS — styles for the Analysis Lab panel */
+.an-panel { grid-column: 1 / -1; }
+.an-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.an-toolbar label { font-size: 12px; color: var(--text-muted, #8a97b1); display: flex; align-items: center; gap: 4px; }
+.an-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; border-bottom: 1px solid var(--border, #222b3d); padding-bottom: 6px; }
+.an-tabs button { font-size: 12px; padding: 4px 10px; }
+.an-tabs button.active-on { background: rgba(0, 210, 255, 0.15); border-color: #00d2ff; color: #00d2ff; }
+.an-view { display: none; }
+.an-view.active { display: block; }
+.an-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 980px) { .an-grid-2 { grid-template-columns: 1fr; } }
+.an-canvas { width: 100%; display: block; background: #070a10; border: 1px solid var(--border, #222b3d); border-radius: 4px; }
+.an-sub { font-size: 12px; color: var(--text-muted, #8a97b1); margin: 6px 0; }
+.an-table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: ui-monospace, monospace; }
+.an-table th, .an-table td { padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: right; white-space: nowrap; }
+.an-table th { color: #8a97b1; font-weight: 500; position: sticky; top: 0; background: var(--bg-panel, #111722); }
+.an-table td:first-child, .an-table th:first-child { text-align: left; color: #d6deee; }
+.an-table tr.an-master td { color: #00d2ff; }
+.an-scroll { overflow-x: auto; }
+.an-warn { color: #ff9f1c; }
+.an-bad { color: #ff4d6d; }
+.an-good { color: #2ee59d; }
+.an-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-top: 8px; }
+.an-card { border: 1px solid var(--border, #222b3d); border-left: 3px solid #6c7a96; border-radius: 5px; padding: 8px 10px; background: rgba(255,255,255,0.015); }
+.an-card.sev-high { border-left-color: #ff4d6d; }
+.an-card.sev-medium { border-left-color: #ff9f1c; }
+.an-card.sev-low { border-left-color: #00d2ff; }
+.an-card.sev-ok { border-left-color: #2ee59d; }
+.an-card h4 { margin: 0 0 4px; font-size: 12.5px; color: #e6ecf7; display: flex; gap: 6px; align-items: baseline; }
+.an-card p { margin: 0 0 6px; font-size: 12px; color: #aab6cc; line-height: 1.4; }
+.an-rank { font-family: ui-monospace, monospace; color: #6c7a96; font-size: 11px; }
+.an-cat { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: #8a97b1; }
+.an-actions { font-size: 11px; color: #7f8ca6; font-family: ui-monospace, monospace; margin-bottom: 6px; }
+.an-evidence { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.an-evidence span { font-size: 10.5px; padding: 1px 6px; border-radius: 8px; background: rgba(255,255,255,0.05); color: #9fb0cc; }
+.an-matrix { border-collapse: separate; border-spacing: 2px; font-size: 11px; }
+.an-matrix td, .an-matrix th { padding: 4px 6px; text-align: center; min-width: 46px; }
+.an-matrix th { color: #8a97b1; font-weight: 500; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.an-matrix td.cell { cursor: pointer; border-radius: 3px; color: #fff; font-family: ui-monospace, monospace; }
+.an-matrix td.cell.sel { outline: 2px solid #fff; }
+.an-progress { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; margin: 4px 0; }
+.an-progress i { display: block; height: 100%; width: 0; background: #00d2ff; transition: width 0.15s; }
+.an-list { margin: 4px 0 0 16px; padding: 0; font-size: 12px; color: #aab6cc; }
+.an-ref-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.an-ref-chip { font-size: 11px; border: 1px solid var(--border, #222b3d); border-radius: 10px; padding: 2px 8px; display: flex; gap: 6px; align-items: center; }
+.an-ref-chip button { padding: 0 4px; font-size: 11px; }
+.an-badge { font-size: 11px; color: #8a97b1; font-family: ui-monospace, monospace; }
+
+/* v1.4 Closed-Loop Mastering Assistant (dark studio theme) */
+.cl-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.cl-metric-card {
+  background: rgba(14, 19, 30, 0.85);
+  border: 1px solid rgba(110, 150, 210, 0.2);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.cl-metric-label {
+  font-size: 11px;
+  color: #8ea3c4;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.cl-metric-vals {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.cl-before { color: #7e8da6; }
+.cl-arrow { color: #4f6a94; }
+.cl-after { color: #67e8f9; font-weight: 600; }
+.cl-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.cl-badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.4); }
+.cl-badge-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); }
+.cl-cassette-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cl-step-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(12, 16, 26, 0.8);
+  border: 1px solid rgba(110, 150, 210, 0.16);
+  font-size: 12px;
+}
+.cl-step-num { color: #64748b; font-family: monospace; min-width: 24px; }
+.cl-spec-pill {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  min-width: 68px;
+  text-align: center;
+}
+.cl-spec-eq { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+.cl-spec-dynamics { background: rgba(249, 115, 22, 0.18); color: #fb923c; }
+.cl-spec-stereo { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+.cl-spec-loudness { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+.cl-step-reason { flex: 1; color: #dbe7f7; }
+.cl-step-err { color: #94a3b8; font-family: monospace; font-size: 11px; }

@@ -1,0 +1,105 @@
+/**
+ * AetherMix Pro v1.8 Milestone 4 (V18-4) — Clip Fades & BPM Beat-Grid Snapping UI.
+ */
+
+import { engine } from "./ui.js";
+import { ClipFadeController, snapTimeToBeatGrid } from "./clip-editing.js";
+
+const $ = (id) => document.getElementById(id);
+let fadeCtrl = null;
+
+function syncTracks() {
+  const sel = $("ceTrackSelect");
+  if (!sel) return;
+  const tracks = engine.tracks || [];
+  const prev = sel.value;
+  sel.innerHTML = tracks.length
+    ? tracks.map((t) => '<option value="' + t.id + '">' + t.name + "</option>").join("")
+    : '<option value="">(No tracks)</option>';
+  if (prev && tracks.some((t) => t.id === prev)) sel.value = prev;
+  if ($("btnCeRevert") && fadeCtrl) $("btnCeRevert").disabled = !fadeCtrl.hasOriginal(sel.value);
+}
+
+function buildPanel() {
+  if ($("clipEditPanel")) return;
+  const mainCol = document.querySelector(".main-col");
+  if (!mainCol) return;
+
+  const curves = '<option value="equal_power">Equal Power</option><option value="linear">Linear</option><option value="scurve">S-Curve</option><option value="exponential">Exponential</option><option value="logarithmic">Logarithmic</option>';
+  const sec = document.createElement("section");
+  sec.id = "clipEditPanel";
+  sec.className = "panel";
+  sec.innerHTML =
+    '<div class="panel-header">' +
+    '<h2>Clip Fades, Crossfades &amp; Beat-Grid Snapping <span class="muted-label">(v1.8)</span></h2>' +
+    '<span class="muted-label">Non-destructive fade-in/out curves + musical BPM grid quantization</span>' +
+    "</div>" +
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:11.5px;color:#c7d5e8">' +
+    '<label>Track <select id="ceTrackSelect"></select></label>' +
+    '<label>Fade In (s) <input type="number" id="ceFadeIn" value="0.05" min="0" max="5" step="0.01" style="width:58px"></label>' +
+    '<label>Curve <select id="ceCurveIn">' + curves + "</select></label>" +
+    '<label>Fade Out (s) <input type="number" id="ceFadeOut" value="0.10" min="0" max="5" step="0.01" style="width:58px"></label>' +
+    '<label>Curve <select id="ceCurveOut">' + curves + "</select></label>" +
+    '<button id="btnCeApply" class="primary">Apply Clip Fades</button>' +
+    '<button id="btnCeRevert" disabled>Revert</button>' +
+    "</div>" +
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;color:#c7d5e8">' +
+    '<label class="inline-check"><input type="checkbox" id="ceSnapOn" checked> Beat-Grid Snap</label>' +
+    '<label>BPM <input type="number" id="ceBpm" value="120" min="40" max="240" step="1" style="width:56px"></label>' +
+    '<label>Grid <select id="ceSubdiv"><option value="0.25">Bar</option><option value="1" selected>1/4 Beat</option><option value="2">1/8</option><option value="4">1/16</option></select></label>' +
+    '<button id="btnCeSnapPlayhead">Snap Playhead</button>' +
+    '<span id="ceStatus" class="muted-label">Ready</span>' +
+    "</div>";
+
+  mainCol.appendChild(sec);
+  syncTracks();
+
+  $("ceTrackSelect")?.addEventListener("change", () => {
+    if ($("btnCeRevert") && fadeCtrl) $("btnCeRevert").disabled = !fadeCtrl.hasOriginal($("ceTrackSelect").value);
+  });
+
+  $("btnCeApply")?.addEventListener("click", () => {
+    const trId = $("ceTrackSelect")?.value;
+    const res = fadeCtrl.apply(trId, {
+      fadeInSec: Number($("ceFadeIn")?.value ?? 0.05),
+      fadeOutSec: Number($("ceFadeOut")?.value ?? 0.1),
+      fadeInCurve: $("ceCurveIn")?.value || "equal_power",
+      fadeOutCurve: $("ceCurveOut")?.value || "equal_power",
+    });
+    if ($("ceStatus")) $("ceStatus").textContent = res.ok ? ("Applied fades (" + res.fadeInSec + "s / " + res.fadeOutSec + "s).") : res.error;
+    if ($("btnCeRevert")) $("btnCeRevert").disabled = !fadeCtrl.hasOriginal(trId);
+  });
+
+  $("btnCeRevert")?.addEventListener("click", () => {
+    const trId = $("ceTrackSelect")?.value;
+    if (fadeCtrl.revert(trId)) {
+      if ($("ceStatus")) $("ceStatus").textContent = "Reverted clip fades.";
+      if ($("btnCeRevert")) $("btnCeRevert").disabled = true;
+    }
+  });
+
+  $("btnCeSnapPlayhead")?.addEventListener("click", () => {
+    const bpm = Number($("ceBpm")?.value ?? 120);
+    const sub = Number($("ceSubdiv")?.value ?? 1);
+    const cur = typeof engine.getCurrentTime === "function" ? engine.getCurrentTime() : 0;
+    const snapped = snapTimeToBeatGrid(cur, bpm, sub);
+    if (typeof engine.seek === "function") engine.seek(snapped);
+    if ($("ceStatus")) $("ceStatus").textContent = "Snapped playhead to " + snapped.toFixed(3) + "s (" + bpm + " BPM).";
+  });
+}
+
+function boot() {
+  fadeCtrl = new ClipFadeController(engine);
+  buildPanel();
+  engine.onChange(() => syncTracks());
+  const expose = () => {
+    if (!window.AetherMix) return false;
+    window.AetherMix.clipEditing = { controller: fadeCtrl, snapTimeToBeatGrid };
+    return true;
+  };
+  if (!expose()) {
+    const t = setInterval(() => { if (expose()) clearInterval(t); }, 100);
+  }
+}
+
+setTimeout(boot, 0);

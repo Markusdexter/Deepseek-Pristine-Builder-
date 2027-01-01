@@ -205,6 +205,7 @@ Items are grouped by chain stage. Within a group, P0 comes before P1, and so on.
   - Attack/release measured at 63.2 %.
 
 ### B19. Multiband compressor on LR4 crossovers  (~350 lines)
+- **Status:** DONE in v0.4.0 (`dynamics.MultibandCompressor`, `tests/test_b19_b21_b22.py`).
 - **Invariants:**
   - LR4 sum flat within 0.1 dB.
   - Band isolation at one octave from the crossover ≥ 24 dB.
@@ -218,6 +219,7 @@ Items are grouped by chain stage. Within a group, P0 comes before P1, and so on.
 ## P1 — Stereo
 
 ### B21. Mono-bass and correlation-capped width  (~300 lines)
+- **Status:** DONE in v0.4.0 (`stereo.mono_below`, `stereo.width`, `tests/test_b19_b21_b22.py`).
 - **API:** `mono_below(buffer, fc=110.0)`, `width(buffer, amount, min_correlation=0.0)`.
 - **Algorithm:** LR4 high-pass on the side channel; width scaled back if correlation would drop below the floor.
 - **Invariants:**
@@ -227,8 +229,9 @@ Items are grouped by chain stage. Within a group, P0 comes before P1, and so on.
   - M/S round trip null ≤ −140 dBFS.
 
 ### B22. Haas widener guard  (~120 lines)
+- **Status:** DONE in v0.4.0 (`stereo.haas_guard`, `stereo.haas_widener`, `tests/test_b19_b21_b22.py`).
 - **Current:** `stereo.haas_widener` exists, which conflicts with the reject list.
-- **Change:** off by default; report mono-sum loss; warn above a threshold.
+- **Change:** off by default; report mono-sum loss; warn above a threshold. Settings that exceed the limit are blocked or mix-limited.
 - **Invariants:** mono-loss reported; disabling it is bit-identical.
 
 ### B23. Collision-aware reverb ducking  (~250 lines)
