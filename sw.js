@@ -43,6 +43,8 @@ const SHELL = [
   "./src/analysis/phase-sub-ui.js",
   "./src/session-templates.js",
   "./src/session-templates-ui.js",
+  "./src/delivery-verifier.js",
+  "./src/delivery-verifier-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",

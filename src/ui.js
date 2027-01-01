@@ -1054,6 +1054,7 @@ import "./analysis/bark-ref-match-ui.js"; // v2.1 M4: Reference Bark Spectral Ma
 import "./dsp/headroom-budget-ui.js"; // v2.2 M1: Stem-to-Master Headroom Budget & True-Peak Bus Limiter UI
 import "./analysis/phase-sub-ui.js"; // v2.2 M2: Dynamic Phase-Alignment & Sub-Bass Mono Crossover Visualizer
 import "./session-templates-ui.js"; // v2.2 M3: Session Template Library & Genre Mastering Chains
+import "./delivery-verifier-ui.js"; // v2.2 M4: Streaming FLAC Download & Delivery Metadata Verifier
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
