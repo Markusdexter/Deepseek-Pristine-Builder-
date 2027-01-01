@@ -101,6 +101,7 @@ export class ClipFadeController {
   constructor(engine) {
     this.engine = engine;
     this._originals = new Map();
+    this._fadeStates = new Map();
     this.bpm = 120;
     this.subdivision = 1;
     this.snapEnabled = true;
@@ -108,6 +109,15 @@ export class ClipFadeController {
 
   hasOriginal(trackId) {
     return this._originals.has(trackId);
+  }
+
+  getFadeState(trackId) {
+    return this._fadeStates.get(trackId) || {
+      fadeInSec: 0,
+      fadeOutSec: 0,
+      fadeInCurve: "equal_power",
+      fadeOutCurve: "equal_power",
+    };
   }
 
   apply(trackId, opts = {}) {
@@ -125,6 +135,12 @@ export class ClipFadeController {
     const nextBuf = this.engine.ctx.createBuffer(nCh, src.length, sr);
     for (let c = 0; c < nCh; c++) nextBuf.getChannelData(c).set(faded[c]);
     tr.buffer = nextBuf;
+    this._fadeStates.set(tr.id, {
+      fadeInSec: Number(opts.fadeInSec) || 0,
+      fadeOutSec: Number(opts.fadeOutSec) || 0,
+      fadeInCurve: opts.fadeInCurve || "equal_power",
+      fadeOutCurve: opts.fadeOutCurve || "equal_power",
+    });
     if (typeof this.engine._notify === "function") this.engine._notify();
     return { ok: true, trackId, fadeInSec: opts.fadeInSec || 0, fadeOutSec: opts.fadeOutSec || 0 };
   }
@@ -135,7 +151,55 @@ export class ClipFadeController {
     if (!tr) { this._originals.delete(trackId); return false; }
     tr.buffer = this._originals.get(trackId);
     this._originals.delete(trackId);
+    this._fadeStates.delete(trackId);
     if (typeof this.engine._notify === "function") this.engine._notify();
     return true;
   }
+}
+
+
+/**
+ * Compute pixel coordinates for draggable fade-in and fade-out handles on the timeline canvas.
+ */
+export function computeFadeHandleGeometry(width, height, durationSec, fadeInSec = 0, fadeOutSec = 0) {
+  const w = Math.max(1, Number(width) || 600);
+  const h = Math.max(1, Number(height) || 92);
+  const dur = Math.max(1e-6, Number(durationSec) || 1);
+  const inFrac = Math.max(0, Math.min(0.5, (Number(fadeInSec) || 0) / dur));
+  const outFrac = Math.max(0, Math.min(0.5, (Number(fadeOutSec) || 0) / dur));
+  return {
+    inX: inFrac * w,
+    inY: 10,
+    outX: w - outFrac * w,
+    outY: 10,
+    handleRadius: 8,
+    width: w,
+    height: h,
+  };
+}
+
+/**
+ * Hit-test pointer coordinates (x, y) against timeline fade-in / fade-out drag handles.
+ * Returns "in", "out", or null.
+ */
+export function hitTestFadeHandle(x, y, width, height, durationSec, fadeInSec = 0, fadeOutSec = 0, hitRadius = 14) {
+  const g = computeFadeHandleGeometry(width, height, durationSec, fadeInSec, fadeOutSec);
+  const dIn = Math.hypot(x - g.inX, y - g.inY);
+  const dOut = Math.hypot(x - g.outX, y - g.outY);
+  if (dIn <= hitRadius && dIn <= dOut) return "in";
+  if (dOut <= hitRadius) return "out";
+  return null;
+}
+
+/**
+ * Map a horizontal drag coordinate x on the timeline canvas to a clamped fade duration in seconds.
+ */
+export function dragFadeHandleToSec(handle, x, width, durationSec, otherFadeSec = 0, maxFadeSec = 5) {
+  const w = Math.max(1, Number(width) || 600);
+  const dur = Math.max(0, Number(durationSec) || 0);
+  const maxAllowed = Math.max(0, Math.min(maxFadeSec, dur - Math.max(0, Number(otherFadeSec) || 0)));
+  const raw = handle === "in"
+    ? (x / w) * dur
+    : ((w - x) / w) * dur;
+  return Number(Math.max(0, Math.min(maxAllowed, raw)).toFixed(3));
 }

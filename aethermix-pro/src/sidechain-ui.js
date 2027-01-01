@@ -43,7 +43,7 @@ function renderRoutes() {
   }
   wrap.innerHTML = list.map((r) =>
     '<span class="v16-mk-chip">' + r.sourceName + " &rarr; " + r.targetName + " (" + r.insertType + ")" +
-    ' <span class="v16-mk-del" data-sc-del="' + r.targetTrackId + "::" + r.insertId + '">&times;</span></span>'
+    ' <span class="v16-mk-del" aria-label="Disconnect sidechain route" data-sc-del="' + r.targetTrackId + "::" + r.insertId + '">&times;</span></span>'
   ).join("");
   wrap.querySelectorAll("[data-sc-del]").forEach((el) => {
     el.addEventListener("click", () => {
@@ -62,6 +62,8 @@ function buildPanel() {
   const sec = document.createElement("section");
   sec.id = "sidechainRouterPanel";
   sec.className = "panel";
+  sec.setAttribute("role", "region");
+  sec.setAttribute("aria-label", "External Sidechain Bus Router");
   sec.innerHTML =
     '<div class="panel-header">' +
     '<h2>Live External Sidechain Bus Router <span class="muted-label">(v1.8 — specproc &amp; mbsidechain)</span></h2>' +
@@ -71,7 +73,7 @@ function buildPanel() {
     '<label>Key Source <select id="scSrcTrack"></select></label>' +
     '<label>Target Insert <select id="scTgtInsert"></select></label>' +
     '<button id="btnScRoute" class="primary">Connect Sidechain</button>' +
-    '<span id="scStatus" class="muted-label">Ready</span>' +
+    '<span id="scStatus" class="muted-label" role="status" aria-live="polite">Ready</span>' +
     "</div>" +
     '<div id="scRoutesList" style="display:flex;flex-wrap:wrap;gap:6px"></div>';
   mainCol.appendChild(sec);

@@ -1,3 +1,21 @@
+## [1.9.0] — 2027-01-01
+
+### Added
+- **Red Book DDP 2.00 Image Export (V19-1)**: `buildDdpImageSet` & `parseDdpImageSet` in `src/album-sequencer.js` plus **Export DDP 2.00 (.zip)** button in `src/album-sequencer-ui.js` generating spec-compliant `DDPID`, `DDPMS`, `DDPPQ`, 44.1 kHz TPDF-dithered sector-aligned `IMAGE.DAT`, and `CHECKSUM.TXT`.
+- **Pure-JS RFC 9639 FLAC Codec & Optional FLAC Stems (V19-2)**: zero-dependency `src/flac-codec.js` (16/24-bit, CRC-8/16, RFC 1321 MD5, mid-side stereo, FIXED 0..4 + Rice2 encoding, full LPC/FIXED/CONSTANT/VERBATIM decoding) wired into `.aethermix` archives with UI format selector (32-bit WAV / 24-bit FLAC).
+- **Draggable Timeline Canvas Fade Handles (V19-3)**: interactive `#waveformFadeOverlay` over `#waveformCanvas` with live curve preview, pointer drag, and keyboard arrow control.
+- **v1.8 Quality Pass (V19-4)**: ARIA `role="region"` / `aria-label` and `role="status"` / `aria-live="polite"` across all 5 v1.8 panels, plus full undo/redo commands for project archive import and sidechain routing.
+- **Guiding-Doc DSP Inserts (V19-5)**: `chebyshaper` (weighted Chebyshev T1..T5 harmonic synthesis with exact ADAA1 antiderivatives & DC blocker) and `hilbertwide` (2x4th-order all-pass Hilbert quadrature mono-safe stereo widener) from `godmode-master-compendium.md §2.2`, plus 5 newly queued v2.0 roadmap targets.
+
+### Fixed
+- Browser-check `assistant produced suggestion cards` now polls up to 15 s instead of waiting a fixed 3 s.
+
+### Verified
+- **Unit Suite**: 305 PASS / 0 FAIL / 0 SKIP
+- **Headless Browser Suite**: 123/123 PASS, 0 console errors
+
+---
+
 ## [1.8.0] — 2027-01-01
 
 ### Added

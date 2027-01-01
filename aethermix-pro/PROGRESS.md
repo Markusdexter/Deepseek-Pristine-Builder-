@@ -1,3 +1,27 @@
+# AetherMix Pro — v1.9 Build Progress (2027-01-01)
+
+- **Baseline**: `292fe78` (v1.8.0: 289 unit tests, 118/118 browser checks, 0 console errors)
+- **Final v1.9 Status**: **305/305 unit tests PASS**, **123/123 browser checks PASS**, **0 console errors**
+- **Net Change (v1.9)**: **+2,483 insertions / −49 deletions** across 20 files (code & tests)
+- **Line Totals**: Core (`src/*.js src/worklets/*.js src/*.css index.html`) **23,674** lines | Full app (all `src/**/*.js`, `src/**/*.css`, `index.html`) **37,432** lines | All code + tests + tools **46,460** lines
+
+| Milestone | Commit | Summary | Unit Tests Added |
+|---|---|---|---|
+| **v1.9-Flake** | `c5433cf` | Poll for assistant suggestion cards in browser check instead of fixed 3 s wait | Browser check reliability |
+| **v1.9-M1** | `c110598` | Red Book DDP 2.00 image export (DDPID, DDPMS, DDPPQ, 44.1 kHz sector-aligned IMAGE.DAT + CHECKSUM.TXT ZIP) | +3 (`tests/v19-ddp-export.test.mjs`) |
+| **v1.9-M2** | `974b5d4` | Pure-JS RFC 9639 FLAC encoder/decoder (16/24-bit, CRC-8/16, MD5, mid-side, Rice2) & optional FLAC stems in `.aethermix` | +5 (`tests/v19-flac-codec.test.mjs`) |
+| **v1.9-M3** | `99a33db` | Draggable timeline canvas fade-in/out handles with live curve shading & keyboard arrow support | +3 (`tests/v19-timeline-fades.test.mjs`) |
+| **v1.9-M4** | `f9c46f3` | v1.8 quality pass: ARIA regions/live status across all 5 panels & full undo/redo for archive import and sidechain routes | +2 (`tests/v19-v18-qa-undo.test.mjs`) |
+| **v1.9-M5** | `232bf42`..`0cced9d` | Guiding-doc DSP additions: Chebyshev Harmonic Shaper (`chebyshaper`) & Hilbert Mono-Safe Widener (`hilbertwide`) | +3 (`tests/v19-cheby-hilbert.test.mjs`) |
+| **v1.9-Verify** | `0068262` | Full verification: 305/305 unit, 123/123 browser, 0 console errors (+5 v1.9 browser checks) | +5 browser checks |
+
+### Limitations
+- Pure-JS FLAC encoder uses CONSTANT, VERBATIM, and FIXED(0..4) predictors with Rice2 (LPC decoding is supported, LPC encoding is not yet implemented; compression is still ~35–55% smaller than WAV on musical audio).
+- DDP 2.00 export includes DDPID, DDPMS, DDPPQ, IMAGE.DAT, and CHECKSUM.TXT; binary CD-Text (CDTEXT.BIN) is not written.
+- Timeline fade handles operate on the currently selected track in the Clip Fades panel.
+
+---
+
 # AetherMix Pro — v1.8 Build Progress (2027-01-01)
 
 - **Baseline**: `71e5e5c` (v1.7.0: 266 unit tests, 107/107 browser checks, 0 console errors)
