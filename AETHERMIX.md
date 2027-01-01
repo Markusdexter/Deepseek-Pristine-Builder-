@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v1.9** release.
+The current tree is the **v2.0** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **305 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **340 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,24 +41,30 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **123/123** checks. It defaults to
+`tools/browser-check.mjs` currently reports **127/127** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v1.9 features
+## v2.0 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
-- Red Book DDP 2.00 image export alongside CUE sheets
-- Pure-JS FLAC codec, with optional FLAC stems in `.aethermix` archives
-- Draggable timeline fade handles with curve preview and keyboard control
-- Accessibility and undo/redo for archive import and sidechain routes
-- Chebyshev harmonic shaper (`chebyshaper`) and Hilbert mono-safe widener
-  (`hilbertwide`) inserts
+- Ported v1.8-fixed patches: XSS escaping, closed-loop apply, 32-bit BWF,
+  rendered-master delivery audit, and stem WAV headers
+- 24-band Bark psychoacoustics with Schroeder spreading and the `sub80bus`
+  parallel engine
+- CMA-ES mastering optimizer for closed-loop mastering
+- Portable `.fmx` optimization snapshots
+- Harmonic notch filterbank (`harmnotch`) with Median-MAD spur detection
+- Headless audio QA assertion library
+- FLAC LPC encoding in the pure-JS codec
+- Red Book DDP 2.00 export, FLAC stems in `.aethermix`, draggable timeline fade
+  handles, accessibility and undo for archive import and sidechain routes, and
+  the `chebyshaper` and `hilbertwide` inserts
 - External sidechain routing, album sequencer, crossfeed/HRTF, clip fades,
   `.aethermix` archives, console bus, sub synth, QC report, and stereo field
 - Live linear-phase FIR EQ, real-time STFT ducking/resonance, EQ overlay
@@ -74,7 +80,7 @@ argument list.
 - Offline WAV, Opus, and stems export, including BWF/iXML metadata
 - Presets, undo/redo, IndexedDB sessions, PWA manifest/service worker, and CPU monitor
 
-Roadmap tally: **168 done, 5 pending, 5 N/A**.
+Roadmap tally: **175 done, 5 pending, 5 N/A**.
 
 Pristine and roadmap documents:
 
