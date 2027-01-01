@@ -93,6 +93,8 @@ const SHELL = [
   "./src/dsp/spatial-object-panner-ui.js",
   "./src/broadcast-compliance.js",
   "./src/broadcast-compliance-ui.js",
+  "./src/mix-notes.js",
+  "./src/mix-notes-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",

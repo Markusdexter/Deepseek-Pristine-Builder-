@@ -1079,6 +1079,7 @@ import "./analysis/chord-key-detector-ui.js"; // v2.7 M1: Polyphonic Chord & Key
 import "./dsp/spectral-dereverb-ui.js"; // v2.7 M2: Spectral De-Reverb & Room-Tail Suppressor
 import "./dsp/spatial-object-panner-ui.js"; // v2.7 M3: Loudness-Normalized 3D Spatial Object Panner -> ADM
 import "./broadcast-compliance-ui.js"; // v2.7 M4: Broadcast Loudness Compliance Auto-Fixer
+import "./mix-notes-ui.js"; // v2.7 M5: Interactive Mix Notes & JSON Review Pack
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
