@@ -103,6 +103,8 @@ const SHELL = [
   "./src/dsp/analog-media-master-ui.js",
   "./src/collab-session-merge.js",
   "./src/collab-session-merge-ui.js",
+  "./src/dsp/convolution-reverb.js",
+  "./src/dsp/convolution-reverb-ui.js",
   "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
