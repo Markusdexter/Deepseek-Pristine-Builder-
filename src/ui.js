@@ -1065,6 +1065,7 @@ import "./analysis/spectral-match-blender-ui.js"; // v2.4 M1: Multi-Reference Sp
 import "./dsp/stem-ducking-matrix-ui.js"; // v2.4 M2: Stem-Aware Bus Glue & Sidechain Ducking Matrix
 import "./analysis/downmix-qc-ui.js"; // v2.4 M3: Broadcast & Dolby/Spatial Downmix QC Suite
 import "./macro-morph-pad-ui.js"; // v2.4 M4: Mastering Macro Designer & X/Y Morph Pad
+import "./session-diff-ui.js"; // v2.4 M5: Session Diff & Project Snapshot History Browser
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {

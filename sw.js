@@ -65,6 +65,8 @@ const SHELL = [
   "./src/analysis/downmix-qc-ui.js",
   "./src/macro-morph-pad.js",
   "./src/macro-morph-pad-ui.js",
+  "./src/session-diff.js",
+  "./src/session-diff-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
