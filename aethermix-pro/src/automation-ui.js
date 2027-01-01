@@ -28,6 +28,9 @@ import {
   TRACK_PARAM_IDS,
   MASTER_PARAM_IDS
 } from "./automation.js";
+
+const escapeTrackText = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 import { AutomationEngine, readBaseValue } from "./automation-engine.js";
 import { captureSessionState } from "./presets.js";
 
@@ -246,7 +249,7 @@ export class AutomationPanel {
         const owner = r.track ? r.track.name : "Master";
         html += `<div class="auto-h-row auto-h-lane" style="height:${LANE_H}px">
           <span class="auto-lane-dot" style="background:${d.color}"></span>
-          <span class="auto-lane-name" title="${owner} — ${d.label}">${d.label}</span>
+          <span class="auto-lane-name" title="${escapeTrackText(owner)} — ${d.label}">${d.label}</span>
           <span class="auto-lane-pts">${r.lane.points.length} pt</span>
           <button class="insert-btn" data-auto-hide="${r.lane.key}" title="Hide lane (keeps its automation)">×</button>
         </div>`;
@@ -257,7 +260,7 @@ export class AutomationPanel {
         html += `<div class="auto-h-row auto-h-track" style="height:${TRACK_H}px; border-left: 3px solid ${r.color}">
           <div class="auto-track-line">
             <button class="insert-btn" data-auto-collapse="${r.id}" title="Show/hide lanes">${collapsed ? "▸" : "▾"}</button>
-            <span class="auto-track-name" title="${r.label}">${r.label}</span>
+            <span class="auto-track-name" title="${escapeTrackText(r.label)}">${escapeTrackText(r.label)}</span>
           </div>
           <div class="auto-track-line">
             <select data-auto-add="${scope}:${r.id}" title="Show an automation lane">

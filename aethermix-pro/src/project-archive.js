@@ -6,6 +6,7 @@
 
 import { crc32, buildStoreZip } from "./stem-batch-export.js";
 import { encodeWavArrayBuffer } from "./exporter.js";
+import { encodeFlac, decodeFlac } from "./flac-codec.js";
 
 /**
  * Parse a store-mode PKZIP archive and verify IEEE 802.3 CRC-32 for every entry.
@@ -52,22 +53,26 @@ export function parseStoreZip(bytes) {
  * Pack session JSON + track WAV stems into a single portable `.aethermix` archive.
  */
 export function packProjectArchive(meta = {}, session = {}, tracks = [], opts = {}) {
-  const bitDepth = Number(opts.bitDepth ?? 24);
-  if (![16, 24, 32].includes(bitDepth)) throw new Error("Unsupported project archive bit depth: " + opts.bitDepth);
+  const audioFormat = opts.audioFormat === "flac" ? "flac" : "wav";
+  const bitDepth = audioFormat === "flac" ? (Number(opts.bitDepth ?? 24) === 16 ? 16 : 24) : Number(opts.bitDepth ?? 24);
+  if (audioFormat === "wav" && ![16, 24, 32].includes(bitDepth)) throw new Error("Unsupported project archive bit depth: " + opts.bitDepth);
+  const ext = audioFormat === "flac" ? ".flac" : ".wav";
+  const encodeAudio = (buf) => audioFormat === "flac"
+    ? encodeFlac(buf, { bitsPerSample: bitDepth })
+    : new Uint8Array(encodeWavArrayBuffer(buf, bitDepth, "none"));
   const zipEntries = [];
   const trackEntries = [];
 
   for (const tr of tracks) {
-    const audioPath = tr.buffer ? ("audio/" + tr.id + ".wav") : null;
+    const audioPath = tr.buffer ? ("audio/" + tr.id + ext) : null;
     if (tr.buffer) {
-      const wavAb = encodeWavArrayBuffer(tr.buffer, bitDepth, "none");
-      zipEntries.push({ name: audioPath, data: new Uint8Array(wavAb) });
+      zipEntries.push({ name: audioPath, data: encodeAudio(tr.buffer) });
     }
     let originalAudioPath = null;
     const original = opts.originalBuffers instanceof Map ? opts.originalBuffers.get(tr.id) : null;
     if (original) {
-      originalAudioPath = "original/" + tr.id + ".wav";
-      zipEntries.push({ name: originalAudioPath, data: new Uint8Array(encodeWavArrayBuffer(original, bitDepth, "none")) });
+      originalAudioPath = "original/" + tr.id + ext;
+      zipEntries.push({ name: originalAudioPath, data: encodeAudio(original) });
     }
     trackEntries.push({
       id: tr.id,
@@ -85,10 +90,11 @@ export function packProjectArchive(meta = {}, session = {}, tracks = [], opts = 
   const manifest = {
     meta: {
       format: "aethermix-archive-v1",
-      generator: "AetherMix Pro v1.8",
+      generator: "AetherMix Pro v1.9",
       createdAt: new Date().toISOString(),
       name: meta.name || "AetherMix Project",
-      audioEncoding: "wav-v2",
+      audioFormat,
+      audioEncoding: audioFormat === "flac" ? "flac-v1" : "wav-v2",
       bitDepth,
     },
     session,
@@ -191,4 +197,20 @@ export function decodeProjectWav(bytes, { allowLegacy = false } = {}) {
     }
   }
   return { sampleRate, numberOfChannels: channels, length, channels: out };
+}
+
+/** Decode an embedded archive stem (either FLAC or WAV) into a channel record. */
+export function decodeProjectAudio(bytes, { allowLegacy = false } = {}) {
+  if (!bytes) throw new Error("Project archive is missing track audio.");
+  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (data.length >= 4 && data[0] === 0x66 && data[1] === 0x4c && data[2] === 0x61 && data[3] === 0x43) {
+    const dec = decodeFlac(data);
+    return {
+      sampleRate: dec.sampleRate,
+      numberOfChannels: dec.numberOfChannels,
+      length: dec.length,
+      channels: dec.channels,
+    };
+  }
+  return decodeProjectWav(data, { allowLegacy });
 }

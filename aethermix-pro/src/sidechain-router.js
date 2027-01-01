@@ -55,6 +55,47 @@ export class SidechainRouter {
     return true;
   }
 
+  connectWithHistory(sourceTrackId, targetTrackId, insertId, history, onSync = null) {
+    const res = this.connect(sourceTrackId, targetTrackId, insertId);
+    if (!res.ok) return res;
+    if (history && typeof history.pushCommand === "function") {
+      history.pushCommand({
+        label: "Connect sidechain route",
+        undo: () => {
+          this.disconnect(targetTrackId, insertId);
+          if (typeof onSync === "function") onSync();
+        },
+        redo: () => {
+          this.connect(sourceTrackId, targetTrackId, insertId);
+          if (typeof onSync === "function") onSync();
+        },
+      });
+    }
+    return res;
+  }
+
+  disconnectWithHistory(targetTrackId, insertId, history, onSync = null) {
+    const key = targetTrackId + "::" + insertId;
+    const prev = this._routes.get(key);
+    if (!prev) return false;
+    const ok = this.disconnect(targetTrackId, insertId);
+    if (ok && history && typeof history.pushCommand === "function") {
+      const srcId = prev.sourceTrackId;
+      history.pushCommand({
+        label: "Disconnect sidechain route",
+        undo: () => {
+          this.connect(srcId, targetTrackId, insertId);
+          if (typeof onSync === "function") onSync();
+        },
+        redo: () => {
+          this.disconnect(targetTrackId, insertId);
+          if (typeof onSync === "function") onSync();
+        },
+      });
+    }
+    return ok;
+  }
+
   listRoutes() {
     return [...this._routes.values()].map(({ sourceTrackId, targetTrackId, insertId, sourceName, targetName, insertType }) => ({
       sourceTrackId, targetTrackId, insertId, sourceName, targetName, insertType,

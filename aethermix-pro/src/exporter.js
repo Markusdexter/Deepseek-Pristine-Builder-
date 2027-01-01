@@ -1,4 +1,5 @@
 import { appendBwfAndIxmlChunks } from "./dsp/spectral-delivery-v14.js";
+import { buildRf64Header, createStreamingRf64Writer } from "./rf64-wav.js";
 /**
  * AetherMix Pro — Advanced Export Engine (v1.2)
  *
@@ -177,6 +178,17 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
   const bytesPerSample = isFloat32 ? 4 : bitDepth === 16 ? 2 : 3;
   const blockAlign = numChannels * bytesPerSample;
   const dataSize = numFrames * blockAlign;
+  if (36 + dataSize > 0xffffffff) {
+    // v2.5 (V25-2): Automatic EBU Tech 3306 RF64 streaming fallback above 4 GB instead of throwing
+    const header = buildRf64Header({ numChannels, sampleRate, bitDepth, numFrames });
+    return {
+      format: "rf64",
+      streamingFallback: true,
+      header,
+      dataSize: BigInt(numFrames) * BigInt(blockAlign),
+      createWriter: () => createStreamingRf64Writer({ numChannels, sampleRate, bitDepth })
+    };
+  }
   const arrayBuffer = new ArrayBuffer(44 + dataSize);
   const view = new DataView(arrayBuffer);
 
@@ -205,10 +217,17 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
 
   if (isFloat32) {
     for (let i = 0; i < numFrames; i++) {
+      if ((platProgress || platCancel) && (i & 16383) === 0) {
+        if (platCancel && platCancel()) throw new ExportCancelledError();
+        if (platProgress) platProgress(i / Math.max(1, numFrames));
+      }
       for (let ch = 0; ch < numChannels; ch++) {
         view.setFloat32(offset, channels[ch][i], true);
         offset += 4;
       }
+    }
+    if (platOpts && platOpts.includeBwf) {
+      return appendBwfAndIxmlChunks(arrayBuffer, platOpts.bwfMetadata || {});
     }
     return arrayBuffer;
   }

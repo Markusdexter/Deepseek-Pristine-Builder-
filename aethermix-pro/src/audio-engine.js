@@ -1,3 +1,4 @@
+import { debugRegistry } from "./debug-registry.js";
 /**
  * AetherMix Pro — Multi-Track Audio Engine & Offline Exporter (v1.2)
  * Manages Web Audio API AudioContext, multi-track routing, reorderable per-track insert chains,
@@ -21,6 +22,7 @@ import { loadWorkletModules, createLimiter, WorkletMeter, swapLimiter } from "./
 // v1.3 AUTOMATION: offline automation rendering helpers
 import { applyOfflineAutomation, trackHasMuteAutomation, trackHasSendAutomation } from "./automation-engine.js";
 import { getAutomationStore } from "./automation.js";
+import { snapshotClosedLoop, applyClosedLoopOffline } from "./closed-loop-live.js";
 import { eqRuntime } from "./dynamic-eq.js"; // v1.3 EQ
 import {
   encodeWavArrayBuffer,
@@ -253,6 +255,7 @@ export class Track {
     const slot = { id, type, enabled, processor };
     this._applySlotEnabled(slot, enabled);
     this.inserts.push(slot);
+    debugRegistry.trackInsert(slot);
     if (!opts.skipRewire) this._rewireInserts();
     return slot;
   }
@@ -261,18 +264,17 @@ export class Track {
     const idx = this.inserts.findIndex((s) => s.id === insertId);
     if (idx === -1) return false;
     const [removed] = this.inserts.splice(idx, 1);
+    debugRegistry.untrackInsert(removed);
     try { removed.processor.input?.disconnect(); } catch {}
     try { removed.processor.output?.disconnect(); } catch {}
     try { if (typeof removed.processor.dispose === "function") removed.processor.dispose(); } catch {}
     this._rewireInserts();
-    // Refresh legacy references if primary EQ/comp were removed
+    // Refresh or clear legacy references if primary EQ/comp were removed (prevents stale processor retention)
     const nextEq = this.inserts.find((s) => s.type === "eq");
-    if (nextEq) this.eq = nextEq.processor;
+    this.eq = nextEq ? nextEq.processor : null;
     const nextComp = this.inserts.find((s) => s.type === "compressor");
-    if (nextComp) {
-      this._primaryComp = nextComp.processor;
-      this.compressor = nextComp.processor.node;
-    }
+    this._primaryComp = nextComp ? nextComp.processor : null;
+    this.compressor = nextComp ? nextComp.processor.node : null;
     return true;
   }
 
@@ -684,20 +686,50 @@ export class AudioEngine {
     const track = new Track(this.ctx, { id, name, buffer, color });
     this._connectTrackToBuses(track);
     this.tracks.push(track);
+    debugRegistry.trackTrack(track);
     this.updateMuteSolo();
     this._notify();
     return track;
   }
 
-  removeTrack(trackId) {
+  removeTrack(trackId, opts = {}) {
     const idx = this.tracks.findIndex((t) => t.id === trackId);
     if (idx === -1) return;
+    const removed = this.tracks[idx];
+    debugRegistry.untrackTrack(removed);
+    for (const slot of removed.inserts || []) {
+      debugRegistry.untrackInsert(slot);
+      try { slot.processor.input?.disconnect(); } catch {}
+      try { slot.processor.output?.disconnect(); } catch {}
+      try { if (typeof slot.processor.dispose === "function") slot.processor.dispose(); } catch {}
+    }
+    removed.disconnect();
     if (!this._removedTrackCache) this._removedTrackCache = new Map();
-    this._removedTrackCache.set(trackId, this.tracks[idx]);
-    this.tracks[idx].disconnect();
+    if (opts.cache !== false) {
+      this._removedTrackCache.set(trackId, removed);
+      // Bounded LRU cap (max 8 removed tracks for undo) prevents unbounded AudioBuffer/node retention
+      while (this._removedTrackCache.size > 8) {
+        const oldestKey = this._removedTrackCache.keys().next().value;
+        const evicted = this._removedTrackCache.get(oldestKey);
+        this._removedTrackCache.delete(oldestKey);
+        if (evicted) { evicted.buffer = null; evicted.inserts = []; }
+      }
+    } else {
+      removed.buffer = null;
+      removed.inserts = [];
+    }
     this.tracks.splice(idx, 1);
     this.updateMuteSolo();
     this._notify();
+  }
+
+  purgeRemovedTrackCache() {
+    if (!this._removedTrackCache) return;
+    for (const tr of this._removedTrackCache.values()) {
+      tr.buffer = null;
+      tr.inserts = [];
+    }
+    this._removedTrackCache.clear();
   }
 
   setTrackMute(trackId, mute) {
@@ -1077,7 +1109,9 @@ export class AudioEngine {
     }
     await eqRuntime.prepareContext(offline); // v1.3 EQ: dynamic EQ worklet ready before automation & rendering
     applyOfflineAutomation(this, offline, autoNodes, { eq, outGain, limiter: lim }, { duration }); // v1.3 AUTOMATION
-    return offline.startRendering();
+    const closedLoopStages = snapshotClosedLoop(this);
+    const rendered = await offline.startRendering();
+    return applyClosedLoopOffline(rendered, closedLoopStages);
   }
 
   /**

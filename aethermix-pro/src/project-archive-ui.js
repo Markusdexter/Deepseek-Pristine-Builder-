@@ -16,6 +16,8 @@ function buildPanel() {
   const sec = document.createElement("section");
   sec.id = "projectArchivePanel";
   sec.className = "panel";
+  sec.setAttribute("role", "region");
+  sec.setAttribute("aria-label", "Portable Project Archive Export and Import");
   sec.innerHTML =
     '<div class="panel-header">' +
     '<h2>Portable Project Archive <span class="muted-label">(v1.8 — Single-File .aethermix)</span></h2>' +
@@ -23,10 +25,10 @@ function buildPanel() {
     "</div>" +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;color:#c7d5e8">' +
     '<label>Project Name <input type="text" id="paProjectName" value="My AetherMix Project" style="background:#0c1017;color:#dbe4f0;border:1px solid #2b3445;border-radius:4px;padding:3px 6px;width:170px"></label>' +
-    '<button id="btnPaExport" class="primary">Export .aethermix</button>' +
+    '<label>Stems <select id="paAudioFormat" aria-label="Archive stem audio format"><option value="wav">32-bit WAV</option><option value="flac">24-bit FLAC (lossless)</option></select></label><button id="btnPaExport" class="primary">Export .aethermix</button>' +
     '<input type="file" id="paImportInput" accept=".aethermix,.zip" style="display:none">' +
     '<button id="btnPaImport">Import .aethermix</button>' +
-    '<span id="paStatus" class="muted-label">Ready</span>' +
+    '<span id="paStatus" class="muted-label" role="status" aria-live="polite">Ready</span>' +
     "</div>";
 
   mainCol.appendChild(sec);
@@ -58,7 +60,8 @@ function buildPanel() {
     try {
       const name = $("paProjectName")?.value || "AetherMix Project";
       ensureAnalyzer();
-      const bytes = await saveEngineProjectArchive(engine, name, context());
+      const audioFormat = $("paAudioFormat")?.value === "flac" ? "flac" : "wav";
+      const bytes = await saveEngineProjectArchive(engine, name, { ...context(), audioFormat });
       if (!window.__AETHERMIX_NO_DOWNLOAD) {
         const blob = new Blob([bytes], { type: "application/octet-stream" });
         const url = URL.createObjectURL(blob);

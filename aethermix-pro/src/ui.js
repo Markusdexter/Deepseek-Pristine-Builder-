@@ -293,6 +293,8 @@ function renderInsertParamsHtml(trId, slot) {
 }
 
 /** Render all active track channel strips in the Multi-Track Mixer. */
+const escapeTrackText = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 export function renderTracks() {
   const container = $("tracksContainer");
   if (!container) return;
@@ -325,7 +327,7 @@ export function renderTracks() {
     strip.className = "track-strip";
     strip.innerHTML = `
       <div class="track-header" style="border-top: 3px solid ${tr.color}">
-        <span class="track-name" title="${tr.name}">${tr.name}</span>
+        <span class="track-name" title="${escapeTrackText(tr.name)}">${escapeTrackText(tr.name)}</span>
         <button class="btn-remove" data-rm="${tr.id}" title="Remove Track">&times;</button>
       </div>
       <div class="track-buttons">
@@ -1033,19 +1035,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
 });
 
-import "./dsp/dsp-ui.js"; // v1.3 DSP: mastering DSP panel + insert editors
-import "./dsp/spectral-ducking-ui.js"; // v1.6 M2: STFT spectral ducking (#91) live controls
-import "./pdc-ui.js"; // v1.6 M3: Automatic PDC (#89) & BP-2 phase alignment UI
-import "./dsp/track-tools-ui.js"; // v1.6 M4/M5: Track Repair (BP-1) & Time/Pitch (#63) UI
-import "./v16-studio-ux.js"; // v1.6 M6: Master A/B, Markers & Zoom, Shortcuts Overlay, Delivery & BP-4 Audit
-import "./stem-ref-ui.js"; // v1.7 M4: Multi-track stem batch ZIP export & loudness-matched A/B reference
-import "./midi-ui.js"; // v1.7 M5: WebMIDI hardware controller CC mapping & MIDI learn
-import "./preset-morph-ui.js"; // v1.7 M6: Master snapshot morphing & genre calibration assistant
-import "./sidechain-ui.js"; // v1.8 M1: Live external sidechain router for specproc & mbsidechain
-import "./album-sequencer-ui.js"; // v1.8 M2: Album mastering sequencer & CUE sheet
-import "./clip-editing-ui.js"; // v1.8 M4: Non-destructive clip fades & BPM beat-grid snapping
-import "./project-archive-ui.js"; // v1.8 M5: Single-file .aethermix project archive
-import "./qc-report-ui.js"; // v1.8 M8: Mastering QC & Mix Diagnostics report
+import { initLazyPanels } from "./lazy-panels.js"; // v3.1 M5: Dynamic lazy-loading for 58 secondary studio panels
+import "./ui-coherence.js"; // v2.7 M6: Dark Pro Tabbed Studio Drawer & UI/UX Coherence Pass
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
@@ -1056,3 +1047,5 @@ window.addEventListener("DOMContentLoaded", async () => {
     console.error("AetherMix: mixer workflow failed to initialise", err);
   }
 });
+
+initLazyPanels();

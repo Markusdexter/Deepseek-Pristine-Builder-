@@ -1,3 +1,112 @@
+# AetherMix Pro — v1.9 Build Progress (2027-01-01)
+
+## v3.1.0 (2027-01-01) — Hardening Release (E2E Chromium Journey, Leak Audit, WCAG AA A11y, 6-Parser Fuzzing & Lazy-Load Perf)
+- Completed **V31-1..V31-5** and published **`docs/HARDENING-3.1.md`** (proposed v3.2 next queue: V32-1..V32-5).
+- **483/483 unit tests PASS** (up from 470 in v3.0.0); **6/6 Golden DSP benchmarks PASS**; **180/180 browser checks PASS, 0 console errors** (up from 177 in v3.0.0).
+
+## v3.0.0 (2027-01-01) — Major Release: Zero-Latency Convolution, Spectral De-Esser, OTIO/DAWproject, Reference Playlist & One-Click Release Bundle
+- Refined Closed-Loop Master band-activity detection (absolute noise-floor + dynamic range) and completed **V30-1..V30-5** + **`docs/RELEASE-3.0.md`**.
+- **470/470 unit tests PASS** (up from 460 in v2.9.0); **6/6 Golden DSP benchmarks PASS**; **177/177 browser checks PASS, 0 console errors** (up from 172 in v2.9.0).
+
+## v2.9.0 (2027-01-01) — Closed-Loop Convergence Fix, Partitioned Convolution, Transient Shaper, Stem Optimizer, Mackie/HUI MIDI & Mastering Certificate
+- Fixed **PRIORITY M0** Closed-Loop Master convergence (`CONVERGED` in 3 passes, `-14.0 LUFS`, monotonic error `5.41 → 3.80`, verified in `docs/screenshot-v29-closed-loop.png`) and completed **V29-1..V29-5**.
+- **460/460 unit tests PASS** (up from 450 in v2.8.0); **6/6 Golden DSP benchmarks PASS**; **172/172 browser checks PASS, 0 console errors** (up from 166 in v2.8.0).
+
+## v2.8.0 (2027-01-01) — Pitch Auto-Tuner, HPSS Stem Separation, RIAA/Tape, CRDT Collab Merge & Golden DSP CI
+- Completed **V28-1..V28-5** + **M0 Reproducible Metrics** (`tools/metrics.mjs`, `docs/METRICS.md`).
+- **450/450 unit tests PASS** (up from 438 in v2.7.0); **6/6 Golden DSP benchmarks PASS**; **166/166 browser checks PASS, 0 console errors** (up from 162 in v2.7.0).
+
+## v2.7.0 (2027-01-01) — Musical Intelligence, Spatial Objects, Broadcast Auto-Fix & UI/UX Coherence
+- Completed **V27-1..V27-5** + **M6 UI/UX Coherence Pass** (39 panels organized into Dark Pro 5-tab Studio Suite with 0 overlaps & verified screenshot `docs/screenshot-v27-studio.png`).
+- **438/438 unit tests PASS** (up from 423 in v2.6.0); **162/162 browser checks PASS, 0 console errors** (up from 156 in v2.6.0).
+- Line counts: **27,799** core / **47,626** full app / **60,599** all code+tests+tools / **62,404** tracked text lines.
+
+## v2.6.0 — 2027-01-01 (v26 -> master)
+- **M1 (V26-1)**: Binaural 5.1 / 7.1.4 Virtual Room & Head-Tracked HRTF Monitor Renderer + UI.
+- **M2 (V26-2)**: Pure-JS Broadcast ADM BWF (`axml` / `chna`) Spatial Metadata Writer & Verifier + UI.
+- **M3 (V26-3)**: Real-Time Dynamic De-Masking Auto-EQ (2-track 24-band Bark collision ducking) + UI.
+- **M4 (V26-4)**: Multi-Take Comping Lanes & Equal-Power Crossfaded Swipe-Comp Editor + UI.
+- **M5 (V26-5)**: Headless CLI Batch Mastering Runner (`tools/aethermix-cli.mjs`, `.fmx`, multi-platform, QC JSON).
+- **M6 (Perf Pass 2)**: Real-FFT Bark (1.64×), mirrored-ring worklet TP (1.17×), WeakMap waveform cache (25.86×) — all bit-exact.
+- **Checks**: **423/423 unit tests PASS**, **156/156 browser checks PASS**, **0 console errors**.
+
+## v2.5.0 — 2027-01-01 (v25 -> master)
+- **M1 (V25-1)**: True-Peak Lookahead 4-Band Multiband Limiter (`mblimiter`, 31st kernel) + UI.
+- **M2 (V25-2)**: Streaming RF64 / W64 (> 4 GB) WAV writers, automatic RF64 fallback in `src/exporter.js`, & 5.1 Surround export.
+- **M3 (V25-3)**: Automated Mix-Bus Translation Simulator (Car, Phone, Club PA, Nearfield, Earbuds).
+- **M4 (V25-4)**: Tempo-Synced LFO & Envelope Follower Modulation Matrix.
+- **M5 (V25-5)**: Stem Auto-Coloring, Track Grouping Presets & Cue-Marker Export (CSV / Reaper / Pro Tools).
+- **M6 (Perf Pass)**: Cached FFT/Hann/Schroeder/Spectrum LUTs, fused K-weight live meter, branchless TP4x interior (Spectrum draw 7.77× faster, Live meter 2.01× faster).
+- **Checks**: **410/410 unit tests PASS**, **152/152 browser checks PASS**, **0 console errors**.
+
+## v2.4.0 — 2027-01-01 (v24 -> master)
+- **M0 (Audit Sweep)**: Fixed 5 real boundary/metering bugs (`computeTruePeak4x` edges & symmetry, `LUFSMeter` short-item / inclusive relative gate / 5.1 channel weighting, `resampleChannel` 0-len, `encodeWavArrayBuffer` 4 GB RIFF guard + Float32 cancel) + `docs/AUDIT-v2.4.md`.
+- **M1 (V24-1)**: Dynamic Spectral Match EQ & Multi-Reference Target Curve Blender (3-ref Bark blending + 6-band EQ).
+- **M2 (V24-2)**: Stem-Aware Bus Glue & Sidechain Ducking Matrix with auditionable HP/LP/BP sidechain filter.
+- **M3 (V24-3)**: Broadcast & Dolby/Spatial Downmix QC Suite (Lo/Ro, Lt/Rt, Mono-Collapse alert log).
+- **M4 (V24-4)**: Automated Mastering Chain Macro Designer & 2D X/Y Morph Pad with automation recording.
+- **M5 (V24-5)**: Session Diff & Project Snapshot History Browser with non-destructive track-chain cherry-picking.
+- **Checks**: **392/392 unit tests PASS**, **147/147 browser checks PASS**, **0 console errors**.
+
+## v2.3.0 — 2027-01-01 (v23 -> master)
+- **M1 (V23-1)**: M/S Dynamic EQ & LR4 Band-Split Stereo Imager (`msdynimager`, 30th kernel) + Goniometer UI.
+- **M2 (V23-2)**: Zero-Latency / Low-Latency Live Monitoring Mode with exact state restoration.
+- **M3 (V23-3)**: Multi-Platform Batch Master Renderer (Spotify/Apple/Club/EBU) with BS.1770 + 4x TP ceilings.
+- **M4 (V23-4)**: Loudness-Normalized 3-Way A/B/C Master Comparator & 24-Band Bark Spectral Diff UI.
+- **M5 (V23-5)**: Keyboard Studio Navigation (`Alt+0..3`, `Alt+[/]`) & Collapsible Mix/Master/QC Workspace Presets.
+- **M6 (V23-6)**: ES Module Web Worker export offload (progress + cancellation) + 36-bit > 1 hour (61-min) FLAC stream verification.
+- **Checks**: **370/370 unit tests PASS**, **142/142 browser checks PASS**, **0 console errors**.
+
+## v2.2.0 — 2027-01-01 (v22 -> master)
+- **M0**: Hardened live dynamic EQ browser check against timing flakes without weakening threshold.
+- **M1 (V22-1)**: True-Peak Stem Bus Limiter (`stembuslim`, 29th kernel) + Headroom Budget Visualizer UI.
+- **M2 (V22-2)**: Phase-Alignment & LR4 Sub-Bass Mono Crossover Visualizer UI.
+- **M3 (V22-3)**: Session Template Library & 6 Genre Mastering Chains via `.fmx`.
+- **M4 (V22-4)**: Direct Streaming FLAC Download UI & Automated Delivery Metadata Verifier (BWF/iXML/FLAC/DDP).
+- **M5 (V22-5)**: Pre-Master Mix-Readiness Checklist (6 diagnostics + 1-click fixes).
+- **M6 (V22-6)**: Real-Time Dual-Buffer Blind A/B Transport Switching in Reference Panel.
+- **Checks**: **361/361 unit tests PASS**, **137/137 browser checks PASS**, **0 console errors**.
+
+## v2.1.0 — 2027-01-01 (v21 -> master)
+- **M1 (V21-1)**: Interactive 24-band Bark masking analyzer (keyboard nav), CMA-ES mastering panel & `.fmx` snapshot UI.
+- **M2 (V21-2)**: Auto-Notch harmonic spur scan for `harmnotch` + live `specproc` resonance suppressor UI wiring.
+- **M3 (V21-3)**: Adaptive multi-order FLAC LPC (4/8/12) + partitioned Rice2 coding & `encodeFlacStream` streaming export.
+- **M4 (V21-4)**: Reference-track Bark spectral matching & loudness-normalized Blind A/B test mode + UI.
+- **M5 (V21-5)**: Headless golden-audio regression suite across all 28 AudioWorklet kernels & export formats.
+- **Checks**: **349/349 unit tests PASS**, **131/131 browser checks PASS**, **0 console errors**.
+
+## v2.0.0 — 2027-01-01 (v20 -> master)
+- **M0 (v1.8-fixed port)**: Verified all 6 claims; ported 5 fixes + 4 regression suites (+22 tests), kept master's superior v1.9 `.aethermix` transactional archive restore.
+- **M1 (V20-1)**: 24-band Bark psychoacoustics (Schroeder spreading) + `sub80bus` AudioWorklet kernel.
+- **M2 (V20-2)**: Evolutionary sep-CMA-ES closed-loop mastering optimizer (`src/analysis/cmaes-master.js`).
+- **M3 (V20-3)**: Portable 4-layer `.fmx` optimization snapshot (< 15 KB JSON + CRC-32, `src/fmx-snapshot.js`).
+- **M4 (V20-4)**: Comb & Harmonic Notch Filterbank (`harmnotch`) + Median-MAD spur detector (`src/dsp/harmonic-notch-v20.js`).
+- **M5 (V20-5)**: Headless Audio QA assertion helper (`src/audio-assert.js`).
+- **M6 (V20-6)**: Levinson-Durbin LPC encoding (order 8, 12-bit QLP) in pure-JS FLAC encoder (`src/flac-codec.js`).
+- **Checks**: **340/340 unit tests PASS**, **127/127 browser checks PASS**, **0 console errors**.
+
+- **Baseline**: `292fe78` (v1.8.0: 289 unit tests, 118/118 browser checks, 0 console errors)
+- **Final v1.9 Status**: **305/305 unit tests PASS**, **123/123 browser checks PASS**, **0 console errors**
+- **Net Change (v1.9)**: **+2,483 insertions / −49 deletions** across 20 files (code & tests)
+- **Line Totals**: Core (`src/*.js src/worklets/*.js src/*.css index.html`) **23,674** lines | Full app (all `src/**/*.js`, `src/**/*.css`, `index.html`) **37,432** lines | All code + tests + tools **46,460** lines
+
+| Milestone | Commit | Summary | Unit Tests Added |
+|---|---|---|---|
+| **v1.9-Flake** | `c5433cf` | Poll for assistant suggestion cards in browser check instead of fixed 3 s wait | Browser check reliability |
+| **v1.9-M1** | `c110598` | Red Book DDP 2.00 image export (DDPID, DDPMS, DDPPQ, 44.1 kHz sector-aligned IMAGE.DAT + CHECKSUM.TXT ZIP) | +3 (`tests/v19-ddp-export.test.mjs`) |
+| **v1.9-M2** | `974b5d4` | Pure-JS RFC 9639 FLAC encoder/decoder (16/24-bit, CRC-8/16, MD5, mid-side, Rice2) & optional FLAC stems in `.aethermix` | +5 (`tests/v19-flac-codec.test.mjs`) |
+| **v1.9-M3** | `99a33db` | Draggable timeline canvas fade-in/out handles with live curve shading & keyboard arrow support | +3 (`tests/v19-timeline-fades.test.mjs`) |
+| **v1.9-M4** | `f9c46f3` | v1.8 quality pass: ARIA regions/live status across all 5 panels & full undo/redo for archive import and sidechain routes | +2 (`tests/v19-v18-qa-undo.test.mjs`) |
+| **v1.9-M5** | `232bf42`..`0cced9d` | Guiding-doc DSP additions: Chebyshev Harmonic Shaper (`chebyshaper`) & Hilbert Mono-Safe Widener (`hilbertwide`) | +3 (`tests/v19-cheby-hilbert.test.mjs`) |
+| **v1.9-Verify** | `0068262` | Full verification: 305/305 unit, 123/123 browser, 0 console errors (+5 v1.9 browser checks) | +5 browser checks |
+
+### Limitations
+- Pure-JS FLAC encoder uses CONSTANT, VERBATIM, and FIXED(0..4) predictors with Rice2 (LPC decoding is supported, LPC encoding is not yet implemented; compression is still ~35–55% smaller than WAV on musical audio).
+- DDP 2.00 export includes DDPID, DDPMS, DDPPQ, IMAGE.DAT, and CHECKSUM.TXT; binary CD-Text (CDTEXT.BIN) is not written.
+- Timeline fade handles operate on the currently selected track in the Clip Fades panel.
+
+---
+
 # AetherMix Pro — v1.8 Build Progress (2027-01-01)
 
 - **Baseline**: `71e5e5c` (v1.7.0: 266 unit tests, 107/107 browser checks, 0 console errors)

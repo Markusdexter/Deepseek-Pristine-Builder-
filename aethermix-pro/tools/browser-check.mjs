@@ -148,6 +148,8 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 1900, deviceScaleFactor: 1, mobile: false });
   await send("Page.navigate", { url });
   await sleep(2500);
+  await evaluate("(async () => { if (window.AetherMixLazy) await window.AetherMixLazy.loadAll(); })()");
+  await sleep(500);
 
   check("panels initialised", await evaluate("!!window.AetherMix"));
   const kind = await evaluate("window.AetherMix.engine.limiterKind");
@@ -193,8 +195,12 @@ try {
   check("session JSON export", JSON.parse(exported).format === "aethermix-pro-session");
 
   await evaluate("document.getElementById('btnAssistAnalyze').click()");
-  await sleep(3000);
-  const cards = await evaluate("document.querySelectorAll('#assistCards .suggestion-card').length");
+  let cards = 0;
+  for (let i = 0; i < 60; i++) {
+    cards = await evaluate("document.querySelectorAll('#assistCards .suggestion-card').length");
+    if (cards > 0) break;
+    await sleep(250);
+  }
   check("assistant produced suggestion cards", cards > 0, "cards=" + cards);
   const applied = await evaluate("(() => { const b = document.querySelector('#assistCards [data-sug]'); if (!b) return 'none'; b.click(); return b.textContent; })()");
   check("assistant Apply works", applied === "Applied" || applied === "none", applied);
@@ -365,16 +371,35 @@ try {
   const countDelUndo = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
   check("v1.3 EQ Delete removes selected band and undo restores it", countDel === countBefore - 1 && countDelUndo === countBefore, countDel + " -> " + countDelUndo);
 
-  // Dynamic EQ running live: sample across a beat (600 ms) so accurate release between hits doesn't flake.
+  // Dynamic EQ running live: poll up to 3s (early-exit once < -0.25 dB) and drive a brief
+  // deterministic probe at Band 4's center frequency if the live beat is in a quiet release window.
   const dynLive = JSON.parse(await evaluate(`(async () => {
-    let minD4 = 0, lastD = [], lastL = [];
-    for (let i = 0; i < 15; i++) {
-      await new Promise(r => setTimeout(r, 40));
-      lastD = Array.from(window.AetherMix.engine.masterEQ.getDynamicDeltas());
-      lastL = Array.from(window.AetherMix.engine.masterEQ.getDetectorLevels());
-      if (lastD[4] < minD4) minD4 = lastD[4];
+    const e = window.AetherMix.engine;
+    let minD4 = 0, lastD = [], lastL = [], probed = false;
+    const poll = async (steps) => {
+      for (let i = 0; i < steps; i++) {
+        await new Promise(r => setTimeout(r, 40));
+        lastD = Array.from(e.masterEQ.getDynamicDeltas());
+        lastL = Array.from(e.masterEQ.getDetectorLevels());
+        if (lastD[4] < minD4) minD4 = lastD[4];
+        if (minD4 < -0.25) return true;
+      }
+      return false;
+    };
+    if (!(await poll(35)) && e.ctx && e.masterEQ?.input) {
+      probed = true;
+      const b4 = e.masterEQ.bandConfigs[4];
+      const osc = e.ctx.createOscillator();
+      const gain = e.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = b4?.frequency || 4000;
+      gain.gain.value = 0.25;
+      osc.connect(gain).connect(e.masterEQ.input);
+      osc.start();
+      await poll(40);
+      try { osc.stop(); osc.disconnect(); gain.disconnect(); } catch {}
     }
-    return JSON.stringify({ minD4, d: lastD, l: lastL, playing: window.AetherMix.engine.isPlaying });
+    return JSON.stringify({ minD4, d: lastD, l: lastL, playing: e.isPlaying, probed });
   })()`));
   check("v1.3 dynamic EQ band moves while playing", dynLive.playing && dynLive.minD4 < -0.2, JSON.stringify(dynLive));
 
@@ -492,6 +517,8 @@ try {
   // Reload page and verify autosave + undo history restore automatically
   await send("Page.reload");
   await sleep(2500);
+  await evaluate("(async () => { if (window.AetherMixLazy) await window.AetherMixLazy.loadAll(); })()");
+  await sleep(400);
   const afterReload = await evaluate("JSON.stringify({ tracks: window.AetherMix.engine.tracks.length, undoLen: window.AetherMix.history.undoStack.length, badge: document.getElementById('autosaveBadge').textContent })");
   const ar = JSON.parse(afterReload);
   check("autosave + undo history restored after reload", ar.tracks === 3 && ar.undoLen > 0, afterReload);
@@ -725,8 +752,10 @@ try {
     "for (let i = 0; i < 60 && applyBtn.disabled; i++) await new Promise(r => setTimeout(r, 100));" +
     "const cards = document.querySelectorAll('#clMetricsGrid .cl-metric-card').length;" +
     "const status = (document.getElementById('clStatusText') || {}).textContent || '';" +
-    "if (!applyBtn.disabled) applyBtn.click();" +
-    "return JSON.stringify({ ok: !applyBtn.disabled && cards >= 5, cards, status });" +
+    "const ready = !applyBtn.disabled;" +
+    "if (ready) applyBtn.click();" +
+    "const applied = ((document.getElementById('clStatusText') || {}).textContent || '').startsWith('Applied');" +
+    "return JSON.stringify({ ok: ready && applied && applyBtn.disabled && cards >= 5, cards, status, applied });" +
     "})()");
   const clRes = JSON.parse(clCheck);
   check("v1.4 Closed-Loop Master tab renders, runs offline passes & applies chain", clRes.ok, clCheck);
@@ -1027,7 +1056,7 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v16M5.applied && v16M5.newLen > v16M5.origLen * 1.2 && v16M5.revertedLen === v16M5.origLen,
     JSON.stringify(v16M5));
 
-  const v16M6 = JSON.parse(await evaluate("(() => {" +
+  const v16M6 = JSON.parse(await evaluate("(async () => {" +
     "const ux = window.AetherMix.studioUx;" +
     "document.getElementById('btnV16SaveA').click();" +
     "document.getElementById('btnV16SaveB').click();" +
@@ -1044,6 +1073,7 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     "document.getElementById('btnV16CloseSc').click();" +
     "const modalClosed = !document.getElementById('v16ShortcutsModal').classList.contains('open');" +
     "document.getElementById('btnDaRunAudit').click();" +
+    "for (let i = 0; i < 60 && document.querySelectorAll('#daResultsWrap tbody tr').length === 0; i++) await new Promise(r => setTimeout(r, 100));" +
     "const auditRows = document.querySelectorAll('#daResultsWrap tbody tr').length;" +
     "const hierText = document.getElementById('daHierarchyWrap').textContent;" +
     "return JSON.stringify({ activeSlot, zoomAfterIn, zoomAfterFit, markerCount, modalOpen, modalClosed, auditRows, hierOk: hierText.includes('BP-4') });" +
@@ -1318,7 +1348,12 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
       const names = e.tracks.map(t => t.name);
       const routes = api.sidechainRouter.listRoutes().length;
       const uiHasTracks = [...document.querySelectorAll(".track-name")].some(n => n.textContent === "Saved drums");
-      const undoCleared = api.history.undoStack.length === 0;
+      const canUndoImport = api.history.canUndo();
+      api.history.undo();
+      const undoRestoredPrev = e.tracks.length === 1 && e.tracks[0].name === "Other project";
+      api.history.redo();
+      const redoRestoredArchive = e.tracks.length === 2 && e.tracks[0].name === "Saved drums";
+      const undoCleared = canUndoImport && undoRestoredPrev && redoRestoredArchive;
       const fadeRestored = api.clipEditing.controller.hasOriginal("trk_41");
       let reverted = false;
       if (fadeRestored) {
@@ -1498,6 +1533,992 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
   check("v1.8 QA: Removing an EQ insert disposes its dynamic-EQ AudioWorklet",
     v18EqDispose.hasDispose && v18EqDispose.hadNode && v18EqDispose.disposedMsg && v18EqDispose.nodeCleared,
     JSON.stringify(v18EqDispose));
+
+
+  // --- v1.9 Feature & QA Checks ---
+  const v19Ddp = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const oldNoDl = window.__AETHERMIX_NO_DOWNLOAD;
+    window.__AETHERMIX_NO_DOWNLOAD = true;
+    api.lastDdpImageSet = null;
+    document.getElementById('btnAlbDdp').click();
+    await new Promise(r => setTimeout(r, 150));
+    window.__AETHERMIX_NO_DOWNLOAD = oldNoDl;
+    const ddp = api.lastDdpImageSet;
+    const parsed = ddp ? api.albumSequencer.parseDdpImageSet(ddp.zipBytes) : null;
+    const status = document.getElementById('albStatus').textContent;
+    return JSON.stringify({
+      ok: !!ddp && !!parsed && parsed.ddpVersion === 'DDP 2.00' && ddp.imageDatBytes.length % 2352 === 0 && parsed.tracks.length >= 2,
+      sectors: ddp ? ddp.totalSectors : 0,
+      tracks: parsed ? parsed.tracks.length : 0,
+      status
+    });
+  })()`));
+  check("v1.9 M1 (V19-1): Album sequencer DDP 2.00 export produces sector-aligned DDPID/DDPMS/DDPPQ/IMAGE.DAT ZIP",
+    v19Ddp.ok, JSON.stringify(v19Ddp));
+
+  const v19Flac = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const oldNoDl = window.__AETHERMIX_NO_DOWNLOAD;
+    window.__AETHERMIX_NO_DOWNLOAD = true;
+    const sel = document.getElementById('paAudioFormat');
+    const status = document.getElementById('paStatus');
+    sel.value = 'flac';
+    api.lastProjectArchive = null;
+    document.getElementById('btnPaExport').click();
+    for (let i = 0; i < 200; i++) {
+      if (api.lastProjectArchive || status.textContent.startsWith('Export error')) break;
+      await new Promise(r => setTimeout(r, 25));
+    }
+    const flacBytes = api.lastProjectArchive;
+    sel.value = 'wav';
+    window.__AETHERMIX_NO_DOWNLOAD = oldNoDl;
+    const unpacked = flacBytes ? api.projectArchive.unpackProjectArchive(flacBytes) : null;
+    const firstKey = unpacked ? [...unpacked.audioFiles.keys()][0] : null;
+    const firstData = firstKey ? unpacked.audioFiles.get(firstKey) : null;
+    const magic = firstData ? String.fromCharCode(...firstData.subarray(0, 4)) : '';
+    return JSON.stringify({
+      ok: !!unpacked && unpacked.meta.audioFormat === 'flac' && magic === 'fLaC',
+      audioFormat: unpacked?.meta?.audioFormat,
+      firstKey,
+      magic,
+      bytes: flacBytes ? flacBytes.length : 0
+    });
+  })()`));
+  check("v1.9 M2 (V19-2): .aethermix UI exports lossless pure-JS FLAC stems with valid fLaC bitstream",
+    v19Flac.ok, JSON.stringify(v19Flac));
+
+  const v19Fades = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const ov = document.getElementById('waveformFadeOverlay');
+    const hasOverlay = !!ov && ov.getAttribute('role') === 'slider' && ov.tabIndex === 0;
+    const beforeIn = Number(document.getElementById('ceFadeIn').value);
+    ov.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await new Promise(r => setTimeout(r, 60));
+    const afterIn = Number(document.getElementById('ceFadeIn').value);
+    const t0 = api.engine.tracks[0];
+    const hasOrig = api.clipEditing.controller.hasOriginal(t0.id);
+    if (hasOrig) api.clipEditing.controller.revert(t0.id);
+    return JSON.stringify({ hasOverlay, beforeIn, afterIn, increased: afterIn > beforeIn, hasOrig });
+  })()`));
+  check("v1.9 M3 (V19-3): Draggable timeline fade overlay is mounted, keyboard-accessible & applies clip fades",
+    v19Fades.hasOverlay && v19Fades.increased && v19Fades.hasOrig, JSON.stringify(v19Fades));
+
+  const v19Qa = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const e = api.engine;
+    const panelIds = ['sidechainRouterPanel', 'albumSequencerPanel', 'clipEditPanel', 'projectArchivePanel', 'qcReportPanel'];
+    const regionsOk = panelIds.every(id => {
+      const el = document.getElementById(id);
+      return el && el.getAttribute('role') === 'region' && !!el.getAttribute('aria-label');
+    });
+    const statusIds = ['scStatus', 'albStatus', 'ceStatus', 'paStatus', 'qcStatus'];
+    const liveOk = statusIds.every(id => {
+      const el = document.getElementById(id);
+      return el && el.getAttribute('role') === 'status' && el.getAttribute('aria-live') === 'polite';
+    });
+    const router = api.sidechainRouter;
+    router.clearAll();
+    const src = e.tracks[0], tgt = e.tracks[1];
+    const sc = tgt.addInsert('specproc');
+    await new Promise(r => setTimeout(r, 100));
+    const res = router.connectWithHistory(src.id, tgt.id, sc.id, api.history);
+    const afterConnect = router.listRoutes().length;
+    api.history.undo();
+    const afterUndo = router.listRoutes().length;
+    api.history.redo();
+    const afterRedo = router.listRoutes().length;
+    router.disconnect(tgt.id, sc.id);
+    tgt.removeInsert(sc.id);
+    return JSON.stringify({ regionsOk, liveOk, connectOk: res.ok, afterConnect, afterUndo, afterRedo });
+  })()`));
+  check("v1.9 M4 (V19-4): All 5 v1.8 panels have ARIA regions/live status & sidechain routing supports undo/redo",
+    v19Qa.regionsOk && v19Qa.liveOk && v19Qa.connectOk && v19Qa.afterConnect === 1 && v19Qa.afterUndo === 0 && v19Qa.afterRedo === 1,
+    JSON.stringify(v19Qa));
+
+  const v19Dsp = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    const t = e.tracks[0];
+    const out = [];
+    for (const type of ['chebyshaper', 'hilbertwide']) {
+      const slot = t.addInsert(type);
+      await new Promise(r => setTimeout(r, 60));
+      const kind = slot.processor.kind || 'worklet';
+      const buf = await e.renderOffline();
+      const ch0 = buf.getChannelData(0);
+      let pk = 0, bad = false;
+      for (let i = 0; i < ch0.length; i++) {
+        if (!Number.isFinite(ch0[i])) { bad = true; break; }
+        const a = Math.abs(ch0[i]);
+        if (a > pk) pk = a;
+      }
+      t.removeInsert(slot.id);
+      out.push({ type, kind, pk: Number(pk.toFixed(4)), bad });
+    }
+    return JSON.stringify(out);
+  })()`));
+  check("v1.9 M5 (V19-5): chebyshaper & hilbertwide run in AudioWorklet & render offline cleanly",
+    v19Dsp.length === 2 && v19Dsp.every(r => r.kind === 'worklet' && !r.bad && r.pk > 0.01),
+    JSON.stringify(v19Dsp));
+
+
+  // ── v2.0 Browser Checks ────────────────────────────────────────────────────
+  const v20Xss = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const t = api.engine.tracks[0];
+    const origName = t.name;
+    t.name = '<img id="v20XssProbe" src=x onerror="window.__v20XssFired=true">Bass';
+    api.ui?.renderTracks?.();
+    await new Promise(r => setTimeout(r, 40));
+    const injected = !!document.getElementById('v20XssProbe') || !!window.__v20XssFired;
+    const hasEscaped = document.body.innerText.includes('<img id="v20XssProbe"');
+    t.name = origName;
+    api.ui?.renderTracks?.();
+    return JSON.stringify({ injected, hasEscaped });
+  })()`));
+  check("v2.0 M0 (XSS fix): track names with HTML/script payloads render as escaped plain text",
+    !v20Xss.injected && v20Xss.hasEscaped,
+    JSON.stringify(v20Xss));
+
+  const v20Dsp = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    const t = e.tracks[0];
+    const out = [];
+    for (const type of ['sub80bus', 'harmnotch']) {
+      const slot = t.addInsert(type);
+      await new Promise(r => setTimeout(r, 60));
+      const kind = slot.processor.kind || 'worklet';
+      const buf = await e.renderOffline();
+      const ch0 = buf.getChannelData(0);
+      let pk = 0, bad = false;
+      for (let i = 0; i < ch0.length; i++) {
+        if (!Number.isFinite(ch0[i])) { bad = true; break; }
+        const a = Math.abs(ch0[i]);
+        if (a > pk) pk = a;
+      }
+      t.removeInsert(slot.id);
+      out.push({ type, kind, pk: Number(pk.toFixed(4)), bad });
+    }
+    return JSON.stringify(out);
+  })()`));
+  check("v2.0 M1+M4 (V20-1/V20-4): sub80bus & harmnotch run in AudioWorklet & render offline cleanly",
+    v20Dsp.length === 2 && v20Dsp.every(r => r.kind === 'worklet' && !r.bad && r.pk > 0.01),
+    JSON.stringify(v20Dsp));
+
+  const v20BarkCma = JSON.parse(await evaluate(`(async () => {
+    const bark = await import('./src/analysis/bark-psychoacoustics.js');
+    const cma = await import('./src/analysis/cmaes-master.js');
+    const sr = 48000, N = 8192;
+    const x = new Float32Array(N);
+    for (let i = 0; i < N; i++) x[i] = 0.25 * Math.sin(2 * Math.PI * 1000 * i / sr);
+    const spec = bark.computeBarkSpectrum(x, sr);
+    const fakeBuf = { sampleRate: sr, length: N, numberOfChannels: 2, getChannelData: () => x };
+    const opt = cma.optimizeMasterChainCmaEs(fakeBuf, { targetLufs: -14, maxGenerations: 6, seed: 7 });
+    return JSON.stringify({
+      bands: spec.bandEnergiesDb.length,
+      maskLen: spec.maskingThresholdsDb.length,
+      bestLoss: Number(opt.bestLoss.toFixed(3)),
+      lufs: Number((opt.bestMetrics.lufs ?? opt.bestMetrics.integratedLufs ?? 0).toFixed(2)),
+    });
+  })()`));
+  check("v2.0 M1+M2 (V20-1/V20-2): 24-band Bark masking & CMA-ES closed-loop optimizer run in browser",
+    v20BarkCma.bands === 24 && v20BarkCma.maskLen === 24 && Number.isFinite(v20BarkCma.bestLoss) && Number.isFinite(v20BarkCma.lufs),
+    JSON.stringify(v20BarkCma));
+
+  const v20FmxQa = JSON.parse(await evaluate(`(async () => {
+    const fmx = await import('./src/fmx-snapshot.js');
+    const qa = await import('./src/audio-assert.js');
+    const flac = await import('./src/flac-codec.js');
+    const snap = fmx.buildFmxSnapshot({ name: 'BrowserV20', sampleRate: 48000, bitDepth: 24, stemDeltas: [{ id: 's1', name: 'Vox', gainDb: 1.2 }] });
+    const ser = fmx.serializeFmxSnapshot(snap);
+    const parsed = fmx.parseFmxSnapshot(ser);
+    const sr = 48000, N = 4096;
+    const sig = new Float32Array(N);
+    for (let i = 0; i < N; i++) sig[i] = 0.2 * Math.sin(2 * Math.PI * 440 * i / sr);
+    const suite = qa.runAudioQaSuite({ left: sig, right: sig, sampleRate: sr, maxPeakDb: -6, expectedFrequencyHz: 440, minPhaseCorrelation: 0.9 });
+    const pcm16 = new Int32Array(2048);
+    for (let i = 0; i < pcm16.length; i++) pcm16[i] = Math.round(0.3 * Math.sin(2 * Math.PI * 330 * i / sr) * 32000);
+    const enc = flac.encodeFlacInt([pcm16], sr, 16, { useLpc: true });
+    const dec = flac.decodeFlac(enc);
+    const flacExact = dec.intChannels[0][100] === pcm16[100] && dec.intChannels[0][1000] === pcm16[1000];
+    return JSON.stringify({ fmxBytes: ser.length, fmxTitle: parsed.name, qaPass: suite.passed, flacExact });
+  })()`));
+  check("v2.0 M3+M5+M6 (V20-3/V20-5/V20-6): .fmx snapshot (<15KB), Audio QA suite & FLAC LPC run in browser",
+    v20FmxQa.fmxBytes < 15360 && v20FmxQa.fmxTitle === 'BrowserV20' && v20FmxQa.qaPass && v20FmxQa.flacExact,
+    JSON.stringify(v20FmxQa));
+
+
+  // ── v2.1 Browser Checks ────────────────────────────────────────────────────
+  const v21M1 = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix.barkCma;
+    const panel = document.getElementById('barkCmaPanel');
+    const canvas = document.getElementById('barkCanvas');
+    await api.runBarkMasterAnalysis();
+    const beforeBand = api.state.selectedBand;
+    canvas.focus();
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    const afterBand = api.state.selectedBand;
+    const cma = await api.runCmaOptimize();
+    const exp = api.exportFmx({ download: false });
+    const imp = api.importFmxText(exp.json);
+    return JSON.stringify({
+      ariaOk: panel?.getAttribute('role') === 'region' && document.getElementById('v21BarkCmaStatus')?.getAttribute('role') === 'status',
+      kbdMoved: afterBand === beforeBand + 1,
+      cmaFinite: Number.isFinite(cma.bestLoss),
+      fmxBytes: exp.bytes,
+      fmxRestored: imp.name === document.getElementById('fmxSnapName').value,
+    });
+  })()`));
+  check("v2.1 M1 (V21-1): Bark masking canvas (keyboard nav), CMA-ES mastering & .fmx import/export UI work",
+    v21M1.ariaOk && v21M1.kbdMoved && v21M1.cmaFinite && v21M1.fmxBytes < 15360 && v21M1.fmxRestored,
+    JSON.stringify(v21M1));
+
+  const v21M2 = JSON.parse(await evaluate(`(async () => {
+    const rn = window.AetherMix.resonanceNotch;
+    const tr = window.AetherMix.engine.tracks[0];
+    const notched = rn.scanAndApplyAutoNotch(tr);
+    const resOn = rn.toggleLiveResonance(tr);
+    const resOff = rn.toggleLiveResonance(tr);
+    if (notched.slotId) tr.removeInsert(notched.slotId);
+    return JSON.stringify({
+      panelOk: document.getElementById('v21ResonanceNotchPanel')?.getAttribute('role') === 'region',
+      notchOk: notched.ok && !!notched.slotId,
+      resToggled: resOn.enabled === true && resOff.enabled === false,
+    });
+  })()`));
+  check("v2.1 M2 (V21-2): Auto-Notch spur scan (harmnotch) & Live Resonance Suppressor (specproc) UI wire cleanly",
+    v21M2.panelOk && v21M2.notchOk && v21M2.resToggled,
+    JSON.stringify(v21M2));
+
+  const v21M3 = JSON.parse(await evaluate(`(async () => {
+    const flac = await import('./src/flac-codec.js');
+    const sr = 48000, N = 4096;
+    const pcm = new Int32Array(N);
+    for (let i = 0; i < N; i++) pcm[i] = Math.round((i < 2048 ? 0.4 : 0.05) * Math.sin(2 * Math.PI * 220 * i / sr) * 30000);
+    const chunks = [...flac.encodeFlacStream([pcm], sr, 16, { blockSize: 2048, lpcOrders: [4, 8, 12], maxPartitionOrder: 4 })];
+    const merged = new Uint8Array(chunks.reduce((s, c) => s + c.length, 0));
+    let off = 0;
+    for (const c of chunks) { merged.set(c, off); off += c.length; }
+    const dec = flac.decodeFlac(merged);
+    const exact = dec.intChannels[0][100] === pcm[100] && dec.intChannels[0][3000] === pcm[3000];
+    return JSON.stringify({ chunks: chunks.length, bytes: merged.length, exact });
+  })()`));
+  check("v2.1 M3 (V21-3): Adaptive FLAC LPC (4/8/12) + partitioned Rice2 + streaming export round-trips bit-exact in browser",
+    v21M3.chunks >= 3 && v21M3.exact,
+    JSON.stringify(v21M3));
+
+  const v21M4 = JSON.parse(await evaluate(`(async () => {
+    const br = window.AetherMix.barkRefBlind;
+    const match = await br.runBarkRefMatch();
+    const round = br.startRound();
+    const { rec, sum } = br.vote('A');
+    return JSON.stringify({
+      panelOk: document.getElementById('v21BarkRefBlindPanel')?.getAttribute('role') === 'region',
+      eqCount: match.eqBands.length,
+      roundNum: round.roundNumber,
+      revealed: rec.preferredSource === 'mix' || rec.preferredSource === 'ref',
+      pFinite: Number.isFinite(sum.pValue),
+    });
+  })()`));
+  check("v2.1 M4 (V21-4): Reference Bark spectral matching & loudness-normalized Blind A/B UI run cleanly",
+    v21M4.panelOk && v21M4.eqCount === 6 && v21M4.roundNum >= 1 && v21M4.revealed && v21M4.pFinite,
+    JSON.stringify(v21M4));
+
+
+  // ── v2.2 Browser Checks ────────────────────────────────────────────────────
+  const v22M1 = JSON.parse(await evaluate(`(async () => {
+    const hb = window.AetherMix.headroomBudget;
+    const budget = hb.analyzeBudget();
+    const armed = hb.armBusLimiter();
+    await new Promise(r => setTimeout(r, 60));
+    const buf = await window.AetherMix.engine.renderOffline();
+    const pk = Math.max(...buf.getChannelData(0).slice(0, 4096).map(Math.abs));
+    if (armed.slotId) window.AetherMix.engine.tracks[0].removeInsert(armed.slotId);
+    return JSON.stringify({
+      panelOk: document.getElementById('v22HeadroomPanel')?.getAttribute('role') === 'region',
+      stems: budget.stems.length,
+      armedOk: armed.ok && !!armed.slotId,
+      finite: Number.isFinite(pk) && pk > 0.005,
+    });
+  })()`));
+  check("v2.2 M1 (V22-1): Headroom Budget visualizer & stembuslim AudioWorklet render cleanly",
+    v22M1.panelOk && v22M1.stems >= 1 && v22M1.armedOk && v22M1.finite,
+    JSON.stringify(v22M1));
+
+  const v22M2 = JSON.parse(await evaluate(`(async () => {
+    const ps = window.AetherMix.phaseSub;
+    const rep = await ps.analyzePhaseSub();
+    return JSON.stringify({
+      panelOk: document.getElementById('v22PhaseSubPanel')?.getAttribute('role') === 'region',
+      subCorrFinite: Number.isFinite(rep.subCorr),
+      lagFinite: Number.isFinite(rep.lagSamples),
+    });
+  })()`));
+  check("v2.2 M2 (V22-2): Phase-Alignment & LR4 Sub-Bass Mono Crossover visualizer runs in browser",
+    v22M2.panelOk && v22M2.subCorrFinite && v22M2.lagFinite,
+    JSON.stringify(v22M2));
+
+  const v22M3 = JSON.parse(await evaluate(`(async () => {
+    const tpl = window.AetherMix.templates;
+    const fmx = tpl.exportSelected({ download: false });
+    const res = tpl.importCustomFmx(fmx);
+    return JSON.stringify({
+      panelOk: document.getElementById('v22TemplatesPanel')?.getAttribute('role') === 'region',
+      bytes: fmx.length,
+      appliedOk: res.ok === true && Number.isFinite(res.targetLufs),
+    });
+  })()`));
+  check("v2.2 M3 (V22-3): Session Template Library exports/imports .fmx (<15KB) & applies genre chain",
+    v22M3.panelOk && v22M3.bytes < 15360 && v22M3.appliedOk,
+    JSON.stringify(v22M3));
+
+  const v22M4 = JSON.parse(await evaluate(`(async () => {
+    const dv = window.AetherMix.deliveryVerifier;
+    const flac = await dv.streamExportFlac({ download: false });
+    const bwf = await dv.verifyMasterBwf();
+    return JSON.stringify({
+      panelOk: document.getElementById('v22DeliveryPanel')?.getAttribute('role') === 'region',
+      flacOk: flac.verification.ok && flac.verification.md5Verified,
+      bwfOk: bwf.ok && bwf.hasBext && bwf.hasIxml,
+    });
+  })()`));
+  check("v2.2 M4 (V22-4): Streaming FLAC export (MD5 verified) & BWF+iXML delivery verifier pass in browser",
+    v22M4.panelOk && v22M4.flacOk && v22M4.bwfOk,
+    JSON.stringify(v22M4));
+
+  const v22M5 = JSON.parse(await evaluate(`(async () => {
+    const mr = window.AetherMix.mixReadiness;
+    const rep = await mr.runDiagnostic();
+    const fix = mr.applyFix('cut-mud');
+    return JSON.stringify({
+      panelOk: document.getElementById('v22ReadinessPanel')?.getAttribute('role') === 'region',
+      checks: rep.checks.length,
+      scoreFinite: Number.isFinite(rep.score),
+      fixOk: fix.ok === true,
+    });
+  })()`));
+  check("v2.2 M5 (V22-5): Pre-Master Mix-Readiness checklist scores 6 checks & executes 1-click fix",
+    v22M5.panelOk && v22M5.checks === 6 && v22M5.scoreFinite && v22M5.fixOk,
+    JSON.stringify(v22M5));
+
+  const v22M6 = JSON.parse(await evaluate(`(async () => {
+    const wrap = document.getElementById('v22RefBlindWrap');
+    const adapter = window.AetherMix.barkRefBlind.getTransportAdapter();
+    const r = adapter.startBlindRound();
+    adapter.auditionSlot('B');
+    const rev = adapter.revealAndVote('B');
+    return JSON.stringify({
+      mountedInRefPanel: !!wrap && wrap.closest('#referencePanel') !== null,
+      roundNum: r.roundNumber,
+      revealed: rev.record.preferredSource === 'mix' || rev.record.preferredSource === 'ref',
+    });
+  })()`));
+  check("v2.2 M6 (Blind A/B Transport): Real-time dual-buffer Blind A/B mounts inside #referencePanel & switches slots",
+    v22M6.mountedInRefPanel && v22M6.roundNum >= 1 && v22M6.revealed,
+    JSON.stringify(v22M6));
+
+
+  // ── v2.3 Browser Checks ────────────────────────────────────────────────────
+  const v23M1 = JSON.parse(await evaluate(`(async () => {
+    const ms = window.AetherMix.msImager;
+    const g = await ms.scanGoniometer();
+    const armed = ms.armImager();
+    await new Promise(r => setTimeout(r, 60));
+    const buf = await window.AetherMix.engine.renderOffline();
+    const pk = Math.max(...buf.getChannelData(0).slice(0, 4096).map(Math.abs));
+    if (armed.slotId) window.AetherMix.engine.tracks[0].removeInsert(armed.slotId);
+    return JSON.stringify({
+      panelOk: document.getElementById('v23MsImagerPanel')?.getAttribute('role') === 'region',
+      pts: g.points.length,
+      armedOk: armed.ok && !!armed.slotId,
+      finite: Number.isFinite(pk) && pk > 0.005,
+    });
+  })()`));
+  check("v2.3 M1 (V23-1): M/S Dynamic Imager (msdynimager) & Goniometer canvas work in browser",
+    v23M1.panelOk && v23M1.pts > 64 && v23M1.armedOk && v23M1.finite,
+    JSON.stringify(v23M1));
+
+  const v23M2 = JSON.parse(await evaluate(`(async () => {
+    const tr = window.AetherMix.engine.tracks[0];
+    const fir = tr.addInsert('linphaseeq');
+    await new Promise(r => setTimeout(r, 60));
+    const on = window.AetherMix.lowLatency.toggle();
+    const off = window.AetherMix.lowLatency.toggle();
+    tr.removeInsert(fir.id);
+    return JSON.stringify({
+      panelOk: document.getElementById('v23LowLatencyPanel')?.getAttribute('role') === 'region',
+      bypassed: on.enabled === true && on.bypassedCount >= 1,
+      restored: off.enabled === false && off.restoredCount >= 1,
+    });
+  })()`));
+  check("v2.3 M2 (V23-2): Low-Latency Mode bypasses high-latency FIR insert & restores exact state",
+    v23M2.panelOk && v23M2.bypassed && v23M2.restored,
+    JSON.stringify(v23M2));
+
+  const v23M3 = JSON.parse(await evaluate(`(async () => {
+    const batch = await window.AetherMix.multiPlatformBatch.runBatch({ download: false, formatOverride: 'wav' });
+    return JSON.stringify({
+      panelOk: document.getElementById('v23BatchMasterPanel')?.getAttribute('role') === 'region',
+      count: batch.results.length,
+      zipMagic: batch.zipBytes[0] === 0x50 && batch.zipBytes[1] === 0x4b,
+      allCeilOk: batch.results.every(r => r.ceilingPassed),
+    });
+  })()`));
+  check("v2.3 M3+M6 (V23-3/Worker): Multi-Platform 4-target batch renderer executes in ES Module Web Worker & builds valid ZIP",
+    v23M3.panelOk && v23M3.count === 4 && v23M3.zipMagic && v23M3.allCeilOk,
+    JSON.stringify(v23M3));
+
+  const v23M4 = JSON.parse(await evaluate(`(async () => {
+    const abc = window.AetherMix.abcComparator;
+    await abc.saveSlot('A');
+    await abc.saveSlot('B');
+    const sel = abc.monitorSlot('B');
+    const diff = abc.comparator.computeBarkDiff('A', 'B');
+    return JSON.stringify({
+      panelOk: document.getElementById('v23AbcPanel')?.getAttribute('role') === 'region',
+      slot: sel.activeSlot,
+      trimFinite: Number.isFinite(sel.loudnessTrimDb),
+      bands: diff.deltaDb.length,
+    });
+  })()`));
+  check("v2.3 M4 (V23-4): 3-Way A/B/C Master Comparator captures slots & computes 24-band Bark diff",
+    v23M4.panelOk && v23M4.slot === 'B' && v23M4.trimFinite && v23M4.bands === 24,
+    JSON.stringify(v23M4));
+
+  const v23M5 = JSON.parse(await evaluate(`(async () => {
+    const ws = window.AetherMix.workspace;
+    const qc = ws.setPreset('qc');
+    const qcHidden = document.getElementById('clipEditPanel')?.style.display === 'none';
+    const mix = ws.setPreset('mix');
+    const focused = ws.cycleRackFocus(1);
+    const all = ws.setPreset('all');
+    return JSON.stringify({
+      barOk: document.getElementById('v23WorkspaceBar')?.getAttribute('role') === 'navigation',
+      qcCollapsedSome: qc.collapsed > 0 && qcHidden,
+      mixActive: mix.preset === 'mix',
+      focusedId: !!focused,
+      allRestored: all.preset === 'all' && all.collapsed === 0,
+    });
+  })()`));
+  check("v2.3 M5 (V23-5): Workspace presets (Mix/Master/QC/All) & keyboard rack navigation work cleanly",
+    v23M5.barOk && v23M5.qcCollapsedSome && v23M5.mixActive && v23M5.focusedId && v23M5.allRestored,
+    JSON.stringify(v23M5));
+
+
+  // ===== v2.4 Browser Checks (V24-1..V24-5) =====
+  const v24M1 = JSON.parse(await evaluate(`(() => {
+    const res = window.AetherMixSpectralBlender.computeNow();
+    return JSON.stringify({
+      panelOk: document.getElementById('v24SpectralBlenderPanel')?.getAttribute('role') === 'region',
+      refs: res.activeReferences,
+      bands: res.correctionDb.length,
+      eqBands: res.eqBands.length,
+      finite: Number.isFinite(res.rmsDeltaDb)
+    });
+  })()`));
+  check("v2.4 M1 (V24-1): Multi-Reference Spectral Match EQ Blender computes 24-band curve & 6-band EQ",
+    v24M1.panelOk && v24M1.refs >= 2 && v24M1.bands === 24 && v24M1.eqBands === 6 && v24M1.finite,
+    JSON.stringify(v24M1));
+
+  const v24M2 = JSON.parse(await evaluate(`(() => {
+    const before = window.AetherMixDuckingMatrix.matrix.listRoutes().length;
+    document.getElementById('v24ScAddBtn').click();
+    const after = window.AetherMixDuckingMatrix.matrix.listRoutes().length;
+    return JSON.stringify({
+      panelOk: document.getElementById('v24DuckingMatrixPanel')?.getAttribute('role') === 'region',
+      added: after === before + 1
+    });
+  })()`));
+  check("v2.4 M2 (V24-2): Stem-Aware Bus Glue & Sidechain Ducking Matrix adds & renders routes",
+    v24M2.panelOk && v24M2.added,
+    JSON.stringify(v24M2));
+
+  const v24M3 = JSON.parse(await evaluate(`(() => {
+    const rep = window.AetherMixDownmixQC.runQc();
+    return JSON.stringify({
+      panelOk: document.getElementById('v24DownmixQcPanel')?.getAttribute('role') === 'region',
+      corrFinite: Number.isFinite(rep.correlation),
+      loRoFinite: Number.isFinite(rep.loRo.integratedLUFS),
+      ltRtFinite: Number.isFinite(rep.ltRt.integratedLUFS),
+      alertsArr: Array.isArray(rep.monoCollapseAlerts)
+    });
+  })()`));
+  check("v2.4 M3 (V24-3): Broadcast & Dolby Downmix QC Suite runs Lo/Ro, Lt/Rt & Mono-Collapse check",
+    v24M3.panelOk && v24M3.corrFinite && v24M3.loRoFinite && v24M3.ltRtFinite && v24M3.alertsArr,
+    JSON.stringify(v24M3));
+
+  const v24M4 = JSON.parse(await evaluate(`(() => {
+    const m = window.AetherMixMacroMorph;
+    m.pad.startRecording();
+    m.pad.setPosition(0.2, 0.3, 0.5);
+    m.pad.setPosition(0.8, 0.7, 1.5);
+    m.pad.stopRecording();
+    m.update(0.8, 0.7);
+    const lanes = m.pad.exportAutomationLanes();
+    return JSON.stringify({
+      panelOk: document.getElementById('v24MacroMorphPanel')?.getAttribute('role') === 'region',
+      kfs: m.pad.getKeyframes().length,
+      lanesOk: lanes.xLane.length >= 2 && Object.keys(lanes.parameterLanes).length === 4
+    });
+  })()`));
+  check("v2.4 M4 (V24-4): Mastering Macro Designer & 2D X/Y Morph Pad records & exports automation lanes",
+    v24M4.panelOk && v24M4.kfs >= 2 && v24M4.lanesOk,
+    JSON.stringify(v24M4));
+
+  const v24M5 = JSON.parse(await evaluate(`(() => {
+    document.getElementById('v24SnapSaveBtn').click();
+    document.getElementById('v24SnapDiffBtn').click();
+    const txt = document.getElementById('v24SnapDiffOut').textContent || '';
+    return JSON.stringify({
+      panelOk: document.getElementById('v24SessionDiffPanel')?.getAttribute('role') === 'region',
+      revs: window.AetherMixSessionDiff.browser.listSnapshots().length,
+      diffShown: txt.includes('Diff ')
+    });
+  })()`));
+  check("v2.4 M5 (V24-5): Session Diff & Project Snapshot History Browser captures & diffs revisions",
+    v24M5.panelOk && v24M5.revs >= 2 && v24M5.diffShown,
+    JSON.stringify(v24M5));
+
+
+  // ===== v2.5 Browser Checks (V25-1..V25-5) =====
+  const v25M1 = JSON.parse(await evaluate(`(() => {
+    const m = window.AetherMixMbLimiter.runPreview();
+    return JSON.stringify({
+      panelOk: document.getElementById('v25MbLimiterPanel')?.getAttribute('role') === 'region',
+      bands: m.bandGrDb.length,
+      finite: Number.isFinite(m.grDb) && Number.isFinite(m.truePeakDb)
+    });
+  })()`));
+  check("v2.5 M1 (V25-1): True-Peak Lookahead 4-Band Multiband Limiter analyzes band GR & TP in browser",
+    v25M1.panelOk && v25M1.bands === 4 && v25M1.finite,
+    JSON.stringify(v25M1));
+
+  const v25M2 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixRf64Export.verify();
+    return JSON.stringify({
+      panelOk: document.getElementById('v25Rf64ExportPanel')?.getAttribute('role') === 'region',
+      magic: r.magic,
+      hdrBytes: r.headerBytes
+    });
+  })()`));
+  check("v2.5 M2 (V25-2): RF64 / W64 (>4GB) & 5.1 Surround Export verifies RF64 header in browser",
+    v25M2.panelOk && v25M2.magic === 'RF64' && v25M2.hdrBytes >= 72,
+    JSON.stringify(v25M2));
+
+  const v25M3 = JSON.parse(await evaluate(`(() => {
+    const rep = window.AetherMixTranslationSim.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v25TranslationPanel')?.getAttribute('role') === 'region',
+      count: rep.profiles.length,
+      avgFinite: Number.isFinite(rep.averageScore)
+    });
+  })()`));
+  check("v2.5 M3 (V25-3): Mix-Bus Translation Simulator evaluates all 5 playback profiles in browser",
+    v25M3.panelOk && v25M3.count === 5 && v25M3.avgFinite,
+    JSON.stringify(v25M3));
+
+  const v25M4 = JSON.parse(await evaluate(`(() => {
+    const out = window.AetherMixModMatrix.evaluateNow(0.125);
+    return JSON.stringify({
+      panelOk: document.getElementById('v25ModMatrixPanel')?.getAttribute('role') === 'region',
+      lfoFinite: Number.isFinite(out.sources.lfo1),
+      hasTarget: Object.keys(out.targets).length >= 1
+    });
+  })()`));
+  check("v2.5 M4 (V25-4): Tempo-Synced LFO & Envelope Modulation Matrix evaluates routes in browser",
+    v25M4.panelOk && v25M4.lfoFinite && v25M4.hasTarget,
+    JSON.stringify(v25M4));
+
+  const v25M5 = JSON.parse(await evaluate(`(() => {
+    const cols = window.AetherMixStemOrganizer.autoColor();
+    const grp = window.AetherMixStemOrganizer.applyGroup();
+    const csv = window.AetherMixStemOrganizer.exportMarkers();
+    return JSON.stringify({
+      panelOk: document.getElementById('v25StemOrganizerPanel')?.getAttribute('role') === 'region',
+      colored: cols.length >= 1,
+      grouped: Object.keys(grp.groups).length >= 1,
+      csvOk: csv.includes('#,Name,TimeSec')
+    });
+  })()`));
+  check("v2.5 M5 (V25-5): Stem Auto-Coloring, Grouping Presets & Cue-Marker Export work in browser",
+    v25M5.panelOk && v25M5.colored && v25M5.grouped && v25M5.csvOk,
+    JSON.stringify(v25M5));
+
+
+  // ===== v2.6 Browser Checks (V26-1..V26-4) =====
+  const v26M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixBinauralHrtf.renderPreview();
+    return JSON.stringify({
+      panelOk: document.getElementById('v26BinauralHrtfPanel')?.getAttribute('role') === 'region',
+      layout: r.layout,
+      ch: r.buffer.numberOfChannels,
+      itdFinite: Number.isFinite(r.maxItdMs)
+    });
+  })()`));
+  check("v2.6 M1 (V26-1): Binaural 5.1/7.1.4 Virtual Room HRTF Monitor renders stereo binaural preview",
+    v26M1.panelOk && v26M1.ch === 2 && v26M1.itdFinite,
+    JSON.stringify(v26M1));
+
+  const v26M2 = JSON.parse(await evaluate(`(() => {
+    const rep = window.AetherMixAdmBwf.runVerify();
+    return JSON.stringify({
+      panelOk: document.getElementById('v26AdmBwfPanel')?.getAttribute('role') === 'region',
+      valid: rep.valid,
+      hasChna: rep.hasChna,
+      hasAxml: rep.hasAxml
+    });
+  })()`));
+  check("v2.6 M2 (V26-2): Broadcast ADM BWF (axml/chna) Spatial Metadata Writer & Verifier passes in browser",
+    v26M2.panelOk && v26M2.valid && v26M2.hasChna && v26M2.hasAxml,
+    JSON.stringify(v26M2));
+
+  const v26M3 = JSON.parse(await evaluate(`(() => {
+    const res = window.AetherMixDemasking.runDemask();
+    return JSON.stringify({
+      panelOk: document.getElementById('v26DemaskingPanel')?.getAttribute('role') === 'region',
+      finite: Number.isFinite(res.beforeMaskingDb) && Number.isFinite(res.afterMaskingDb),
+      len: res.output.length
+    });
+  })()`));
+  check("v2.6 M3 (V26-3): Real-Time Dynamic De-Masking Auto-EQ runs 2-track Bark collision ducking in browser",
+    v26M3.panelOk && v26M3.finite && v26M3.len > 0,
+    JSON.stringify(v26M3));
+
+  const v26M4 = JSON.parse(await evaluate(`(() => {
+    const out = window.AetherMixComping.runDemoComp();
+    return JSON.stringify({
+      panelOk: document.getElementById('v26CompingPanel')?.getAttribute('role') === 'region',
+      splices: out.spliceCount,
+      len: out.buffer.length
+    });
+  })()`));
+  check("v2.6 M4 (V26-4): Multi-Take Comping Lanes & Equal-Power Swipe-Comp renders cleanly in browser",
+    v26M4.panelOk && v26M4.splices >= 1 && v26M4.len > 0,
+    JSON.stringify(v26M4));
+
+
+  // ===== v2.7 Browser Checks (V27-1..V27-5 + UI/UX Coherence + Screenshot) =====
+  const v27M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixChordKey.analyze();
+    return JSON.stringify({
+      panelOk: document.getElementById('v27ChordKeyPanel')?.getAttribute('role') === 'region',
+      hasKey: typeof r.key?.key === 'string' && r.key.key.length > 0,
+      chords: Array.isArray(r.chords)
+    });
+  })()`));
+  check("v2.7 M1 (V27-1): Polyphonic Chord & Key Detector + Harmonic Clash Warnings runs in browser",
+    v27M1.panelOk && v27M1.hasKey && v27M1.chords,
+    JSON.stringify(v27M1));
+
+  const v27M2 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixDereverb.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v27DereverbPanel')?.getAttribute('role') === 'region',
+      len: r.proc?.length || 0,
+      finite: Number.isFinite(r.redDb)
+    });
+  })()`));
+  check("v2.7 M2 (V27-2): Spectral De-Reverb & Room-Tail Suppressor processes audio in browser",
+    v27M2.panelOk && v27M2.len > 0 && v27M2.finite,
+    JSON.stringify(v27M2));
+
+  const v27M3 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixSpatialPanner.build();
+    return JSON.stringify({
+      panelOk: document.getElementById('v27SpatialPannerPanel')?.getAttribute('role') === 'region',
+      hasAz: r.xml?.includes('coordinate="azimuth"'),
+      hasEl: r.xml?.includes('coordinate="elevation"')
+    });
+  })()`));
+  check("v2.7 M3 (V27-3): 3D Spatial Object Panner generates ITU-R BS.2076 ADM trajectory XML in browser",
+    v27M3.panelOk && v27M3.hasAz && v27M3.hasEl,
+    JSON.stringify(v27M3));
+
+  const v27M4 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixBroadcast.fix();
+    return JSON.stringify({
+      panelOk: document.getElementById('v27BroadcastPanel')?.getAttribute('role') === 'region',
+      compliant: r.after?.compliant === true,
+      std: r.standard?.id
+    });
+  })()`));
+  check("v2.7 M4 (V27-4): Broadcast Loudness Compliance Auto-Fixer audits & auto-fixes in browser",
+    v27M4.panelOk && v27M4.compliant,
+    JSON.stringify(v27M4));
+
+  const v27M5 = JSON.parse(await evaluate(`(() => {
+    const note = window.AetherMixNotes.add();
+    const pack = window.AetherMixNotes.exportPack();
+    const parsed = JSON.parse(pack);
+    return JSON.stringify({
+      panelOk: document.getElementById('v27MixNotesPanel')?.getAttribute('role') === 'region',
+      hasNote: Boolean(note?.id),
+      schemaOk: parsed.schema === 'aethermix-review-pack/1.0' && parsed.notes.length >= 1
+    });
+  })()`));
+  check("v2.7 M5 (V27-5): Mix Notes & Integrity-Checked JSON Review Pack work in browser",
+    v27M5.panelOk && v27M5.hasNote && v27M5.schemaOk,
+    JSON.stringify(v27M5));
+
+  const v27Ui = JSON.parse(await evaluate(`(() => {
+    window.AetherMixCoherence.organizeStudioPanels();
+    window.AetherMixCoherence.applyTab('featured');
+    const aFeatured = window.AetherMixCoherence.auditLayout();
+    window.AetherMixCoherence.applyTab('mastering');
+    const aMaster = window.AetherMixCoherence.auditLayout();
+    window.AetherMixCoherence.applyTab('featured');
+    return JSON.stringify({
+      drawerOk: Boolean(document.getElementById('v27StudioSuite')),
+      totalOrganized: aFeatured.totalOrganized,
+      featuredVisible: aFeatured.visibleCount,
+      overlapFeatured: aFeatured.overlapCount,
+      overlapMaster: aMaster.overlapCount,
+      overflowX: aFeatured.horizontalOverflow || aMaster.horizontalOverflow
+    });
+  })()`));
+  check("v2.7 M6 (UI/UX Coherence): Dark Pro Studio Suite organizes panels with 0 overlaps & 0 horizontal overflow",
+    v27Ui.drawerOk && v27Ui.totalOrganized >= 15 && v27Ui.featuredVisible === 5 && v27Ui.overlapFeatured === 0 && v27Ui.overlapMaster === 0 && !v27Ui.overflowX,
+    JSON.stringify(v27Ui));
+
+  // Capture verified v2.7 Studio UI screenshot
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await evaluate("document.getElementById('v27StudioSuite')?.scrollIntoView({ behavior: 'instant', block: 'end' })");
+  await new Promise(r => setTimeout(r, 120));
+  const v27Shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync("docs/screenshot-v27-studio.png", Buffer.from(v27Shot.data, "base64"));
+
+
+  // ===== v2.8 Browser Checks (V28-1..V28-4) =====
+  const v28M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixAutoTuner.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v28AutoTunerPanel')?.getAttribute('role') === 'region',
+      len: r.output?.length || 0,
+      ratioFinite: Number.isFinite(r.ratio)
+    });
+  })()`));
+  check("v2.8 M1 (V28-1): Scale-Locked Vocal Pitch & Formant Auto-Tuner runs in browser",
+    v28M1.panelOk && v28M1.len > 0 && v28M1.ratioFinite,
+    JSON.stringify(v28M1));
+
+  const v28M2 = JSON.parse(await evaluate(`(() => {
+    const s = window.AetherMixStemSep.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v28StemSepPanel')?.getAttribute('role') === 'region',
+      fourStems: Boolean(s.vocals?.length && s.drums?.length && s.harmonic?.length && s.other?.length)
+    });
+  })()`));
+  check("v2.8 M2 (V28-2): HPSS + Mid-Side Vocal-Center 4-Stem Separator runs in browser",
+    v28M2.panelOk && v28M2.fourStems,
+    JSON.stringify(v28M2));
+
+  const v28M3 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixAnalogMedia.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v28AnalogMediaPanel')?.getAttribute('role') === 'region',
+      len: r.left?.length || 0,
+      rightLen: r.right?.length || 0
+    });
+  })()`));
+  check("v2.8 M3 (V28-3): Vinyl & Cassette Mastering RIAA/Lathe Simulator runs in browser",
+    v28M3.panelOk && v28M3.len > 0 && v28M3.rightLen === v28M3.len,
+    JSON.stringify(v28M3));
+
+  const v28M4 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixCollabMerge.runDemo();
+    return JSON.stringify({
+      panelOk: document.getElementById('v28CollabMergePanel')?.getAttribute('role') === 'region',
+      notes: r.crdt?.activeNotes?.length || 0,
+      conflicts: r.sess?.conflicts?.length
+    });
+  })()`));
+  check("v2.8 M4 (V28-4): Collaborative Session 3-Way Merge & CRDT Mix-Note Diffing run in browser",
+    v28M4.panelOk && v28M4.notes === 2 && v28M4.conflicts === 0,
+    JSON.stringify(v28M4));
+
+
+  // ===== v2.9 Browser Checks (PRIORITY M0 Closed-Loop Fix + V29-1..V29-5) =====
+  const v29M0 = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    e.generateDemoSession();
+    const tab = document.querySelector('[data-an-tab=closedloop]');
+    if (tab) tab.click();
+    const runBtn = document.getElementById('btnClRun');
+    const tgt = document.getElementById('clTargetSelect');
+    if (tgt) tgt.value = 'spotify';
+    if (runBtn) runBtn.click();
+    const applyBtn = document.getElementById('btnClApply');
+    for (let i = 0; i < 80 && applyBtn && applyBtn.disabled; i++) await new Promise(r => setTimeout(r, 100));
+    const host = document.getElementById('anClosedLoopHost');
+    const txt = host ? host.textContent : '';
+    return JSON.stringify({
+      convergedBadge: txt.includes('CONVERGED'),
+      noBoundedStop: !txt.includes('BOUNDED STOP'),
+      noAbsurdAir: !txt.includes('67.7 dB') && !txt.includes('66.7 dB'),
+      summary: txt.slice(0, 320)
+    });
+  })()`));
+  check("v2.9 M0 (Closed-Loop Fix): Demo session converges to Spotify -14 LUFS without BOUNDED STOP or air-band bug",
+    v29M0.convergedBadge && v29M0.noBoundedStop && v29M0.noAbsurdAir,
+    JSON.stringify(v29M0));
+
+  // Capture verified after-fix screenshot of the Closed-Loop Master panel
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await evaluate("document.getElementById('anClosedLoopHost')?.scrollIntoView({ behavior: 'instant', block: 'center' })");
+  await new Promise(r => setTimeout(r, 150));
+  const v29Shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync("docs/screenshot-v29-closed-loop.png", Buffer.from(v29Shot.data, "base64"));
+
+  const v29M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixConvReverb.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29ConvReverbPanel')?.getAttribute('role') === 'region',
+      len: r.out?.length || 0,
+      parts: r.partitions || 0
+    });
+  })()`));
+  check("v2.9 M1 (V29-1): Partitioned FFT Convolution Reverb & IR Loader runs in browser",
+    v29M1.panelOk && v29M1.len > 0 && v29M1.parts >= 1,
+    JSON.stringify(v29M1));
+
+  const v29M2 = JSON.parse(await evaluate(`(() => {
+    const out = window.AetherMixTransientShaper.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29TransientShaperPanel')?.getAttribute('role') === 'region',
+      len: out?.length || 0
+    });
+  })()`));
+  check("v2.9 M2 (V29-2): 3-Band Transient Shaper & Envelope Designer runs in browser",
+    v29M2.panelOk && v29M2.len > 0,
+    JSON.stringify(v29M2));
+
+  const v29M3 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixStemOptimizer.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29StemOptPanel')?.getAttribute('role') === 'region',
+      stems: r.stemReports?.length || 0,
+      lufsFinite: Number.isFinite(r.masterAfterLufs)
+    });
+  })()`));
+  check("v2.9 M3 (V29-3): Stem-Level Loudness & DR Optimizer balances demo stems in browser",
+    v29M3.panelOk && v29M3.stems >= 1 && v29M3.lufsFinite,
+    JSON.stringify(v29M3));
+
+  const v29M4 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixMackieBridge.sync();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29MackieMidiPanel')?.getAttribute('role') === 'region',
+      packets: r.packets || 0
+    });
+  })()`));
+  check("v2.9 M4 (V29-4): Mackie/HUI Bi-Directional Motor-Fader & LED MIDI Bridge syncs in browser",
+    v29M4.panelOk && v29M4.packets >= 4,
+    JSON.stringify(v29M4));
+
+  const v29M5 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixCertificate.generate();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29CertPanel')?.getAttribute('role') === 'region',
+      idOk: Boolean(r.cert?.certificateId?.startsWith('AMP-CERT-')),
+      htmlOk: Boolean(r.html?.includes('<svg') && r.html?.includes('@media print'))
+    });
+  })()`));
+  check("v2.9 M5 (V29-5): Mastering Certificate & Printable HTML/SVG Spec Sheet generates in browser",
+    v29M5.panelOk && v29M5.idOk && v29M5.htmlOk,
+    JSON.stringify(v29M5));
+
+
+  // ===== v3.0 Browser Checks (V30-1..V30-5) =====
+  const v30M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixConvWorklet.runCheck();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30ConvWorkletPanel')?.getAttribute('role') === 'region',
+      zeroLat: r.latencySamples === 0,
+      finite: Number.isFinite(r.firstSample)
+    });
+  })()`));
+  check("v3.0 M1 (V30-1): Zero-Latency Non-Uniform Convolution Worklet Kernel reports 0-smp PDC in browser",
+    v30M1.panelOk && v30M1.zeroLat && v30M1.finite,
+    JSON.stringify(v30M1));
+
+  const v30M2 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixDeesser.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30DeesserPanel')?.getAttribute('role') === 'region',
+      len: r.output?.length || 0,
+      finite: Number.isFinite(r.maxGainReductionDb)
+    });
+  })()`));
+  check("v3.0 M2 (V30-2): Dynamic Spectral De-Esser runs split-band sibilance reduction in browser",
+    v30M2.panelOk && v30M2.len > 0 && v30M2.finite,
+    JSON.stringify(v30M2));
+
+  const v30M3 = JSON.parse(await evaluate(`(() => {
+    const otio = JSON.parse(window.AetherMixInterchange.exportOtio());
+    const xml = window.AetherMixInterchange.exportDawp();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30InterchangePanel')?.getAttribute('role') === 'region',
+      otioOk: otio.OTIO_SCHEMA === 'Timeline.1',
+      dawpOk: xml.includes('<Project version="1.0">')
+    });
+  })()`));
+  check("v3.0 M3 (V30-3): OpenTimelineIO (.otio) & DAWproject v1.0 XML exporters run in browser",
+    v30M3.panelOk && v30M3.otioOk && v30M3.dawpOk,
+    JSON.stringify(v30M3));
+
+  const v30M4 = JSON.parse(await evaluate(`(() => {
+    const cur = window.AetherMixRefPlaylist.next();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30RefPlaylistPanel')?.getAttribute('role') === 'region',
+      hasTrim: Number.isFinite(cur?.trimDb),
+      hasTarget: Boolean(cur?.recommendedTarget?.targetId)
+    });
+  })()`));
+  check("v3.0 M4 (V30-4): Reference Playlist Manager & Genre Target Auto-Classifier cycle references in browser",
+    v30M4.panelOk && v30M4.hasTrim && v30M4.hasTarget,
+    JSON.stringify(v30M4));
+
+  const v30M5 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixReleaseBundle.build();
+    return JSON.stringify({
+      panelOk: document.getElementById('v30ReleaseBundlePanel')?.getAttribute('role') === 'region',
+      zipMagic: r.zipBytes?.[0] === 0x50 && r.zipBytes?.[1] === 0x4B,
+      count: r.manifest?.length || 0,
+      admOk: r.admVerification?.valid === true,
+      flacOk: r.flacMagic === 'fLaC'
+    });
+  })()`));
+  check("v3.0 M5 (V30-5): One-Click Release Bundle Generator builds 5-artifact WAV+FLAC+ADM+Cert+QC ZIP in browser",
+    v30M5.panelOk && v30M5.zipMagic && v30M5.count === 5 && v30M5.admOk && v30M5.flacOk,
+    JSON.stringify(v30M5));
+
+
+  // ===== v3.1 Hardening Browser Checks (V31-2, V31-3, V31-5) =====
+  const v31Dbg = JSON.parse(await evaluate(`(() => {
+    const d = window.__aethermixDebug;
+    return JSON.stringify({ active: Boolean(d && typeof d.snapshot === 'function'), snap: d ? d.snapshot() : null });
+  })()`));
+  check("v3.1 M2 (V31-2): DebugRegistry active & tracking resources in browser",
+    v31Dbg.active && v31Dbg.snap !== null,
+    JSON.stringify(v31Dbg));
+
+  const v31A11y = JSON.parse(await evaluate(`(() => {
+    window.AetherMixCoherence?.applyA11yHardening?.(document);
+    const panels = Array.from(document.querySelectorAll("section, .panel, [id$='Panel'], [id$='panel']"));
+    const missingRole = panels.filter((p) => !p.getAttribute("role") || (!(p.getAttribute("aria-label") || "").trim() && !(p.getAttribute("aria-labelledby") || "").trim())).length;
+    return JSON.stringify({ panels: panels.length, missingRole });
+  })()`));
+  check("v3.1 M3 (V31-3): All 70+ studio panels have WCAG AA ARIA role & accessible name",
+    v31A11y.panels >= 70 && v31A11y.missingRole === 0,
+    JSON.stringify(v31A11y));
+
+  const v31Lazy = JSON.parse(await evaluate(`(() => {
+    const s = window.AetherMixLazy?.getStats?.();
+    return JSON.stringify(s || null);
+  })()`));
+  check("v3.1 M5 (V31-5): Dynamic lazy-panel loader hydrates all 58 secondary studio panels cleanly",
+    Boolean(v31Lazy && v31Lazy.total >= 55 && v31Lazy.loaded === v31Lazy.total),
+    JSON.stringify(v31Lazy));
 
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {

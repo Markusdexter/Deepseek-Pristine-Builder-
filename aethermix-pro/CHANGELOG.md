@@ -1,3 +1,139 @@
+## [3.1.0] - 2027-01-01 (Hardening Release)
+### Fixed & Hardened
+- **V31-1 Real Chromium E2E Journey & Release Bundle Agreement** (`src/release-bundle.js`, `tools/e2e-journey.mjs`, `tests/v31-e2e-journey.test.mjs`): Replaced hardcoded certificate LRA/Crest/Correlation with real measured buffer metrics and added `flacMd5` to `qc_report.json`; verified 0.00 LU / 0.00 dBTP agreement across live meters, WAV, FLAC MD5, ADM BWF, QC JSON & HTML Certificate in headless Chromium.
+- **V31-2 Memory & Leak Audit** (`src/debug-registry.js`, `src/audio-engine.js`, `tools/leak-audit.mjs`, `tests/v31-leak-audit.test.mjs`): Capped `_removedTrackCache` to an 8-entry LRU, cleared stale `this.eq` / `this._primaryComp` / `this.compressor` refs in `removeInsert()`, and verified AudioNodes/worklets/tracks/inserts return to baseline (0) with bounded heap (+12.08 MB) across 50 tracks + 50 inserts + 10 closed-loop passes.
+- **V31-3 WCAG 2.1 AA Accessibility Hardening** (`src/a11y-hardening.js`, `src/ui-coherence.js`, `tools/a11y-audit.mjs`, `tests/v31-a11y-audit.test.mjs`): Reduced violations from **79 to 0** across 508 controls, 538 text elements (>= 4.5:1 contrast), and 74 studio panels.
+- **V31-4 6-Parser Fuzzing & FLAC OOM Guard** (`src/flac-codec.js`, `tests/v31-parser-fuzz.test.mjs`): Guarded `decodeFlac()` against STREAMINFO `totalSamples` OOM allocation bombs and fuzzed Project/Preset JSON, `.fmx`, `.aethermix` ZIP, Review-Pack, WAV/ADM BWF, and FLAC parsers with >500 corrupted/truncated inputs (0 hangs, 0 uncaught crashes).
+- **V31-5 Cold-Load Performance & Lazy-Loading** (`src/lazy-panels.js`, `src/ui.js`, `tools/perf-audit.mjs`, `tests/v31-cold-load-perf.test.mjs`): Deferred 59 secondary studio panels via dynamic `import()`, cutting cold-load modules from **176 -> 63 (-64.2%)**, JS KB from **1,572 -> 937 KB (-40.4%)**, and average TTI from **748 -> 472 ms (-36.9%)**.
+- **Hardening Report**: Added `docs/HARDENING-3.1.md`.
+### Verification
+- Unit tests: **483 PASS / 0 FAIL / 0 SKIP** (up from 470 in v3.0.0).
+- Golden DSP benchmarks: **6/6 PASS**.
+- Headless browser checks: **180/180 PASS**, **0 console errors** (up from 177 in v3.0.0).
+
+## [3.0.0] - 2027-01-01
+### Changed & Fixed
+- **M0 Closed-Loop Master Band-Activity Refinement** (`src/analysis/closed-loop-master.js`, `tests/v30-closed-loop-dark-mix.test.mjs`): Band inactivity now depends on absolute energy (> -90 dBFS), spectral noise-floor clearance (+8 dB above 10th-percentile Welch PSD), and 55 dB analysis dynamic range — genuinely dark mixes (e.g. LP pink noise @ ~6 kHz) receive bounded air boosts while truly empty ultrasonic bands are cleanly ignored.
+### Added
+- **V30-1 Zero-Latency First-Block Non-Uniform Partitioned Convolution Worklet Kernel** (`src/dsp/conv-worklet-kernel.js`, `src/dsp/conv-worklet-ui.js`): Direct 128-sample head FIR + FFT tail partitions reporting `0` samples latency to Automatic PDC (< 1e-5 vs direct linear convolution).
+- **V30-2 Dynamic Spectral De-Esser & Split-Band Sibilance Compressor** (`src/dsp/spectral-deesser.js`, `src/dsp/spectral-deesser-ui.js`): Phase-complementary 2-pole split-band sibilance detector (4.5–10.5 kHz) with adaptive ratio compression preserving vocal body (< 0.5 dB) while taming 7 kHz sibilance (>= 5 dB).
+- **V30-3 OpenTimelineIO (.otio JSON) & DAWproject v1.0 (project.xml) Interchange Exporters** (`src/interchange-export.js`, `src/interchange-export-ui.js`): Full `Timeline.1` RationalTime JSON and XML-escaped `<Project version="1.0">` interchange output.
+- **V30-4 Adaptive Loudness-Normalized Reference Playlist Manager & Genre Target Auto-Classifier** (`src/reference-playlist.js`, `src/reference-playlist-ui.js`): Anchor-LUFS level-matched playlist cycling + spectral/crest/sub-ratio genre classifier.
+- **V30-5 One-Click Release Bundle Generator** (`src/release-bundle.js`, `src/release-bundle-ui.js`): Packages 5 verified studio delivery artifacts (`master_24bit.wav`, `master_lossless.flac`, `master_adm_bwf.wav`, `mastering_certificate.html`, `qc_report.json`) into a single CRC-32 ZIP.
+- **Major Release Documentation** (`docs/RELEASE-3.0.md`): Complete product summary, feature inventory by area, standards compliance matrix, and known limitations.
+### Verification
+- Unit tests: **470 PASS / 0 FAIL / 0 SKIP** (up from 460 in v2.9.0).
+- Golden DSP benchmarks: **6/6 PASS**.
+- Headless browser checks: **177/177 PASS**, **0 console errors** (up from 172 in v2.9.0).
+
+## [2.9.0] - 2027-01-01
+### Fixed
+- **PRIORITY M0 Closed-Loop Master Convergence Fix** (`src/analysis/closed-loop-master.js`, `tests/v29-closed-loop-fix.test.mjs`, `docs/screenshot-v29-closed-loop.png`):
+  - Fixed empty/sparse band floor bug that caused Air (10 kHz) to report `-67.7 dB` below target; clamped `bandOffsetsDb` to sane `[-18, +18]` dB bounds and skipped unpopulated bands (> 28 dB below midrange anchor).
+  - Enforced signal-flow ordering (Stereo / EQ / Dynamics first with level-invariant loudness compensation, Loudness + True-Peak ceiling last) and a strict monotonic acceptance gate with damped backoff.
+  - Before: `BOUNDED STOP` in 6 passes, LUFS oscillated `-11.8 → -14.1 → -18.5 → -14.1`, error `43.97 → 46.26 → 38.80`. After: **`CONVERGED` in 3 passes**, `-13.1 → -14.0 LUFS`, `TP -5.63 dBTP`, strictly monotonic error `5.41 → 5.37 → 5.35 → 3.80`.
+### Added
+- **V29-1 Real-Time Partitioned Uniform-Overlap FFT Convolution Reverb & WAV IR Loader** (`src/dsp/convolution-reverb.js`, `src/dsp/convolution-reverb-ui.js`): Exact partitioned FFT convolution (< 1e-5 vs direct linear convolution), synthetic room IR generator, and 16/24/32-bit WAV IR loader.
+- **V29-2 Multi-Band Transient Shaper & Envelope Designer** (`src/dsp/multiband-transient-shaper.js`, `src/dsp/multiband-transient-shaper-ui.js`): Phase-complementary 3-band crossover (250 Hz / 3.2 kHz) with fast/slow dual-envelope Attack & Sustain shaping.
+- **V29-3 Stem-Level Loudness & Dynamic Range Target Optimizer** (`src/stem-loudness-optimizer.js`, `src/stem-loudness-optimizer-ui.js`): Role-aware per-stem LUFS/Crest balancing with master bus LUFS + True-Peak normalization.
+- **V29-4 Hardware MIDI Mackie Control / HUI Bi-Directional Motor-Fader & LED Bridge** (`src/mackie-hui-bridge.js`, `src/mackie-hui-bridge-ui.js`): 14-bit Pitch Bend motor faders, Mute/Solo/Rec/Transport LEDs, V-Pot encoders, and MCU channel-pressure meter bridge.
+- **V29-5 Interactive Audio Mastering Certificate & Printable HTML/SVG Delivery Spec Sheet** (`src/mastering-certificate.js`, `src/mastering-certificate-ui.js`): Deterministic FNV-1a certificate ID, platform compliance badges, inline SVG meter diagram, and XSS-safe printable HTML/SVG spec sheet.
+### Verification
+- Unit tests: **460 PASS / 0 FAIL / 0 SKIP** (up from 450 in v2.8.0).
+- Golden DSP benchmarks: **6/6 PASS**.
+- Headless browser checks: **172/172 PASS**, **0 console errors** (up from 166 in v2.8.0).
+
+## [2.8.0] - 2027-01-01
+### Added
+- **M0 Reproducible Codebase Metrics** (`tools/metrics.mjs`, `docs/METRICS.md`): Single source of truth for all line counts strictly excluding binary assets so counts are apples-to-apples and monotonic.
+- **V28-1 Scale-Locked Vocal Pitch Correction & Formant Auto-Tuner** (`src/dsp/pitch-autotuner.js`, `src/dsp/pitch-autotuner-ui.js`): Pure-DSP YIN CMNDF fundamental pitch tracker, 7 musical scales, and formant-preserving TD-PSOLA pitch synthesis.
+- **V28-2 Automatic Stem Separation — HPSS + Mid-Side Vocal-Center Extractor** (`src/dsp/stem-separator.js`, `src/dsp/stem-separator-ui.js`): Fitzgerald 2010 median-filtered Wiener-mask HPSS (> 30 dB reconstruction SNR) combined with Mid-Side 200 Hz–5.5 kHz vocal-center extraction.
+- **V28-3 Loudness-Matched Vinyl & Cassette Mastering Pre-Emphasis + RIAA / Lathe Simulation** (`src/dsp/analog-media-master.js`, `src/dsp/analog-media-master-ui.js`): Exact IEC 60098 RIAA pre/de-emphasis (3180 µs / 318 µs / 75 µs, < 0.3 dB round-trip error), elliptical LF mono-maker, lathe pinch limiter, and IEC Type I/II cassette tape simulation.
+- **V28-4 Multi-User Collaborative Session Merge & Conflict-Free Mix-Note Diffing** (`src/collab-session-merge.js`, `src/collab-session-merge-ui.js`): Commutative/idempotent LWW-Element-Set CRDT note merge + 3-way session parameter merger with structured conflict reporting.
+- **V28-5 Automated Regression Benchmark Suite & Continuous DSP Audio-Quality Golden CI** (`tools/dsp-golden-bench.mjs`, `tools/ci.mjs`, `docs/ci-workflow.example.yml`): 6 deterministic golden DSP checks, single-command local/CI runner (`node tools/ci.mjs [--with-browser]`), and documentation-only GitHub Actions workflow reference under `docs/`.
+### Verification
+- Unit tests: **450 PASS / 0 FAIL / 0 SKIP** (up from 438 in v2.7.0).
+- Golden DSP benchmarks: **6/6 PASS**.
+- Headless browser checks: **166/166 PASS**, **0 console errors** (up from 162 in v2.7.0).
+
+## [2.7.0] - 2027-01-01
+### Added
+- **V27-1 Polyphonic Chord & Key/Scale Progression Detector + Harmonic Mix-Clash Warnings** (`src/analysis/chord-key-detector.js`, `src/analysis/chord-key-detector-ui.js`): 8192-pt FFT parabolic-interpolated 12-bin chromagram, Krumhansl-Schmuckler major/minor key correlation, windowed chord progression tracker, and 2-track minor-2nd/tritone clash warnings.
+- **V27-2 Spectral De-Reverb & Room-Tail Suppressor** (`src/dsp/spectral-dereverb.js`, `src/dsp/spectral-dereverb-ui.js`): 75%-overlap COLA Hann STFT late-reflection power estimator with Wiener suppression floor (>= 6 dB synthetic room-tail attenuation while preserving dry transient attacks).
+- **V27-3 Loudness-Normalized 3D Spatial Object Panner → ADM BWF** (`src/dsp/spatial-object-panner.js`, `src/dsp/spatial-object-panner-ui.js`): 3D Azimuth/Elevation/Distance keyframe trajectories, constant-power loudness-normalized stereo preview, and verifiable ITU-R BS.2076 ADM BWF (`axml` + `chna`) trajectory export.
+- **V27-4 Pure-JS Broadcast Loudness Compliance Auto-Fixer** (`src/broadcast-compliance.js`, `src/broadcast-compliance-ui.js`): Exact spec audit and auto-fix for **EBU R128** (-23.0 ±0.5 LU, -1.0 dBTP), **ATSC A/85** (-24.0 ±2.0 LU, -2.0 dBTP), **ARIB TR-B32** (-24.0 ±1.0 LU, -1.0 dBTP), and **Free TV OP-59** (-24.0 ±1.0 LU, -2.0 dBTP).
+- **V27-5 Interactive Mix Notes, Time-Stamped Client Review Comments & JSON Review Pack** (`src/mix-notes.js`, `src/mix-notes-ui.js`): Time-sorted comment CRUD, resolution/category filters, and FNV-1a checksum-verified `aethermix-review-pack/1.0` JSON export/import with tamper rejection.
+- **M6 UI/UX Coherence Pass & Dark Pro Studio Suite** (`src/ui-coherence.js`, `docs/screenshot-v27-studio.png`): Organized 39 expansion panels into a clean 5-tab Dark Pro Studio Drawer with collapsible accordions, unified dark input/card styling, 0 panel overlaps, and 0 horizontal overflow — verified visually and via automated geometry checks in Chromium.
+### Verification
+- Unit tests: **438 PASS / 0 FAIL / 0 SKIP** (up from 423 in v2.6.0).
+- Headless browser checks: **162/162 PASS**, **0 console errors** (up from 156 in v2.6.0).
+
+## [2.6.0] — 2027-01-01
+
+### Added
+- **Binaural 5.1 / 7.1.4 Virtual Room & Head-Tracked HRTF Monitor (V26-1)**: Woodworth spherical-head fractional-delay ITD, contralateral head-shadow ILD filtering, height-channel elevation cues, head-tracking yaw/pitch rotation, and early room reflections (`src/dsp/binaural-hrtf-v26.js`, `src/dsp/binaural-hrtf-ui.js`).
+- **Pure-JS Broadcast ADM BWF (`axml` / `chna`) Spatial Metadata Writer & Verifier (V26-2)**: ITU-R BS.2076-2 `axml` XML and EBU Tech 3364 `chna` binary channel-assignment chunk embedding & cross-reference verification for RIFF/RF64 WAVs (`src/adm-bwf.js`, `src/adm-bwf-ui.js`).
+- **Real-Time Dynamic De-Masking Auto-EQ (V26-3)**: Live 2-track 24-band Bark collision detector & envelope-followed dynamic peaking EQ ducker between priority (Vocal) and target (Instrument) buses (`src/dsp/demasking-autoeq.js`, `src/dsp/demasking-autoeq-ui.js`).
+- **Multi-Take Comping Lanes & Equal-Power Swipe-Comp Editor (V26-4)**: Non-overlapping swipe-comp region manager with automatic equal-power cosine/sine crossfades at every splice boundary (`src/comping-lanes.js`, `src/comping-lanes-ui.js`).
+- **Headless CLI Batch Mastering Runner (V26-5)**: Pure Node ES module CLI (`tools/aethermix-cli.mjs`) with `--help`, `.fmx` chain validation, multi-platform WAV/RF64/FLAC renders, Downmix QC, and structured `--qc-json` output.
+- **Hot-Path Performance Pass 2 (V26-6 / M6)**: Packed N/2 Real-FFT for Bark spectrum (161.45 → 98.39 ms, 1.64× faster, bit-exact), branchless mirrored circular ring in `meter-processor.js` (47.97 → 40.95 ms, 1.17× faster, bit-exact), and WeakMap peak mipmap cache in `drawWaveform` (95.18 → 3.68 ms, 25.86× faster, bit-exact).
+
+### Verified
+- **Unit Suite**: 423 PASS / 0 FAIL / 0 SKIP (up from 410 in v2.5.0)
+- **Headless Browser Suite**: 156/156 PASS, 0 console errors (up from 152 in v2.5.0)
+
+---
+
+## [2.5.0] — 2027-01-01
+
+### Added
+- **True-Peak Lookahead 4-Band Multiband Mastering Limiter (V25-1)**: 4-band 24 dB/oct LR4 crossover (`mblimiter`, 31st AudioWorklet DSP kernel) with lookahead delay reporting, configurable band-link & stereo-link, and final 4x inter-sample true-peak brickwall guard (`src/dsp/multiband-limiter-v25.js`, `src/dsp/multiband-limiter-ui.js`).
+- **Streaming RF64 / W64 (> 4 GB) WAV Writer & 5.1 Surround Export (V25-2)**: EBU Tech 3306 RF64 (`ds64` 64-bit chunks), Sony Wave64 (W64), and 5.1 Surround (`WAVE_FORMAT_EXTENSIBLE`, `dwChannelMask = 0x3F`) writers (`src/rf64-wav.js`, `src/rf64-export-ui.js`), plus automatic RF64 fallback in `encodeWavArrayBuffer` above 4 GB instead of throwing.
+- **Automated Mix-Bus Translation Simulator (V25-3)**: 5 calibrated listening profiles (Car Cabin, Smartphone Speaker, Club PA, Studio Nearfield, Consumer Earbuds) with cascaded biquad EQ, mono folddown, and translation scoring (`src/analysis/translation-sim.js`, `src/analysis/translation-sim-ui.js`).
+- **Tempo-Synced LFO & Envelope Follower Modulation Matrix (V25-4)**: Sine/triangle/saw/square/S&H tempo-synced LFOs (`1/16..4bars`) and audio envelope follower routable to any insert/master parameter with bipolar depth & range clamping (`src/dsp/modulation-matrix.js`, `src/dsp/modulation-matrix-ui.js`).
+- **Stem Auto-Coloring, Track Grouping Presets & Cue-Marker Export (V25-5)**: Studio role classification & hex palette auto-coloring, Pop/Rock/Electronic/Orchestral bus grouping presets, and CSV / Reaper / Pro Tools cue-marker exporters (`src/stem-organizer.js`, `src/stem-organizer-ui.js`).
+- **Hot-Path Performance Pass (V25-6 / M6)**: Precomputed FFT bit-reversal/twiddle plans & Hann window cache (`src/analysis.js`), precomputed 24×24 Schroeder spreading matrix & scratch buffers (`src/analysis/bark-psychoacoustics.js`), fused zero-allocation K-weight live meter, branchless TP4x interior loop, and cached log-frequency `SpectrumAnalyzer` layout (`src/metering.js`) — 7.77× faster spectrum drawing (79.93 → 10.29 ms), 2.01× faster live metering (212.30 → 105.75 ms), 1.25× faster 4096-pt FFT (61.58 → 49.15 ms).
+
+### Verified
+- **Unit Suite**: 410 PASS / 0 FAIL / 0 SKIP (up from 392 in v2.4.0)
+- **Headless Browser Suite**: 152/152 PASS, 0 console errors (up from 147 in v2.4.0)
+
+---
+
+## [2.4.0] — 2027-01-01
+
+### Added
+- **Codebase Audit Sweep & Metering Fixes (V24-6 / M0)**: Audited all modules for hidden caps, truncations, boundary bugs (0/1-sample, odd lengths, 8 kHz & 384 kHz sample rates, >4 GB WAV overflow), and BS.1770/4x true-peak math approximations; fixed 5 real bugs with regression tests in `tests/v24-audit-regressions.test.mjs` and documented all findings in `docs/AUDIT-v2.4.md`.
+- **Dynamic Spectral Match EQ & Multi-Reference Target Curve Blender (V24-1)**: Blend up to 3 reference 24-band Bark envelopes with normalized weights, adjustable smoothing & amount, safety clamping, and 6-band EQ synthesis (`src/analysis/spectral-match-blender.js`, `src/analysis/spectral-match-blender-ui.js`).
+- **Stem-Aware Bus Glue & Sidechain Ducking Matrix (V24-2)**: Route detector stems to target buses with auditionable HP/LP/BP sidechain filter, soft-knee envelope ducking, and self-loop protection (`src/dsp/stem-ducking-matrix.js`, `src/dsp/stem-ducking-matrix-ui.js`).
+- **Broadcast & Dolby/Spatial Downmix QC Suite (V24-3)**: ITU-R BS.775 Lo/Ro, Dolby Pro Logic II Lt/Rt (90° surround phase shift), and Mono folddown verification with BS.1770 loudness, 4x true peak, and windowed mono-collapse alert log (`src/analysis/downmix-qc.js`, `src/analysis/downmix-qc-ui.js`).
+- **Automated Mastering Chain Macro Designer & 2D X/Y Morph Pad (V24-4)**: Bilinear 4-corner X/Y morphing across up to 8 DSP parameters with automation keyframe recording, playback interpolation, and lane export (`src/macro-morph-pad.js`, `src/macro-morph-pad-ui.js`).
+- **Session Diff & Project Snapshot History Browser (V24-5)**: Semantic deep diff across `.fmx` / `.aethermix` / session revisions and non-destructive track-chain cherry-picking (`src/session-diff.js`, `src/session-diff-ui.js`).
+
+### Verified
+- **Unit Suite**: 392 PASS / 0 FAIL / 0 SKIP (up from 370 in v2.3.0)
+- **Headless Browser Suite**: 147/147 PASS, 0 console errors (up from 142 in v2.3.0)
+
+---
+
+## [1.9.0] — 2027-01-01
+
+### Added
+- **Red Book DDP 2.00 Image Export (V19-1)**: `buildDdpImageSet` & `parseDdpImageSet` in `src/album-sequencer.js` plus **Export DDP 2.00 (.zip)** button in `src/album-sequencer-ui.js` generating spec-compliant `DDPID`, `DDPMS`, `DDPPQ`, 44.1 kHz TPDF-dithered sector-aligned `IMAGE.DAT`, and `CHECKSUM.TXT`.
+- **Pure-JS RFC 9639 FLAC Codec & Optional FLAC Stems (V19-2)**: zero-dependency `src/flac-codec.js` (16/24-bit, CRC-8/16, RFC 1321 MD5, mid-side stereo, FIXED 0..4 + Rice2 encoding, full LPC/FIXED/CONSTANT/VERBATIM decoding) wired into `.aethermix` archives with UI format selector (32-bit WAV / 24-bit FLAC).
+- **Draggable Timeline Canvas Fade Handles (V19-3)**: interactive `#waveformFadeOverlay` over `#waveformCanvas` with live curve preview, pointer drag, and keyboard arrow control.
+- **v1.8 Quality Pass (V19-4)**: ARIA `role="region"` / `aria-label` and `role="status"` / `aria-live="polite"` across all 5 v1.8 panels, plus full undo/redo commands for project archive import and sidechain routing.
+- **Guiding-Doc DSP Inserts (V19-5)**: `chebyshaper` (weighted Chebyshev T1..T5 harmonic synthesis with exact ADAA1 antiderivatives & DC blocker) and `hilbertwide` (2x4th-order all-pass Hilbert quadrature mono-safe stereo widener) from `godmode-master-compendium.md §2.2`, plus 5 newly queued v2.0 roadmap targets.
+
+### Fixed
+- Browser-check `assistant produced suggestion cards` now polls up to 15 s instead of waiting a fixed 3 s.
+
+### Verified
+- **Unit Suite**: 305 PASS / 0 FAIL / 0 SKIP
+- **Headless Browser Suite**: 123/123 PASS, 0 console errors
+
+---
+
 ## [1.8.0] — 2027-01-01
 
 ### Added
@@ -58,6 +194,49 @@
 ---
 
 # Changelog
+
+## v2.3.0 — 2027-01-01
+- **V23-1**: Added Mid-Side Dynamic EQ & 24 dB/oct LR4 Band-Split Stereo Imager (`msdynimager`, 30th AudioWorklet DSP kernel) + Live Lissajous Goniometer Overlay UI (`src/dsp/ms-dyn-imager-v23.js`, `src/dsp/ms-imager-ui.js`).
+- **V23-2**: Added Zero-Latency / Low-Latency Live Monitoring Mode Toggle (`src/low-latency-mode.js`, `src/low-latency-ui.js`) auto-bypassing high-latency FIR/STFT inserts with exact prior-bypass restoration.
+- **V23-3**: Added Multi-Platform Batch Master Renderer (`src/multi-platform-batch.js`, `src/multi-platform-batch-ui.js`) rendering Spotify (-14), Apple Music (-16), Club (-8.5), and Broadcast EBU R128 (-23) with exact BS.1770 normalization, strict 4x inter-sample true-peak ceiling enforcement, and PKZIP + manifest packaging.
+- **V23-4**: Added Loudness-Normalized 3-Way A/B/C Master Chain Comparator with Integrated 24-Band Bark Spectral Diff Canvas (`src/analysis/abc-comparator.js`, `src/analysis/abc-comparator-ui.js`).
+- **V23-5**: Added Full Keyboard Studio Navigation (`Alt+0..3`, `Alt+[/]`) & Collapsible Rack Workspace Presets (`Mix` / `Master` / `QC` / `All`, `src/workspace-presets.js`, `src/workspace-presets-ui.js`).
+- **V23-6**: Offloaded streaming FLAC & multi-platform batch renders to an ES Module Web Worker (`src/workers/export-worker.js`, `src/workers/export-worker-client.js`) with live progress reporting and `AbortSignal` cancellation; fixed 36-bit `totalSamples` encoding in `src/flac-codec.js` and added O(blockSize)-memory `createIncrementalFlacEncoder` verified on a **61-minute (> 1 hour, 175,680,000 samples @ 48 kHz)** stereo FLAC stream with zero truncation or duration cap.
+- **Verification**: **370/370 unit tests PASS** (0 fail, 0 skip); **142/142 headless browser checks PASS** (0 console errors).
+
+## v2.2.0 — 2027-01-01
+- **M0 (Browser Check Hardening)**: Made `v1.3 dynamic EQ band moves while playing` deterministic across slower machines via generous polling + center-frequency fallback probe while keeping the `< -0.2 dB` threshold intact (`tools/browser-check.mjs`).
+- **V22-1**: Added True-Peak Multi-Stem Bus Limiter (`stembuslim`, 29th AudioWorklet DSP kernel) & Stem-to-Master Headroom Budget Visualizer UI with 4x true-peak estimation and auto-trim (`src/dsp/stem-bus-limiter-v22.js`, `src/dsp/headroom-budget-ui.js`).
+- **V22-2**: Added Real-Time Dynamic Phase-Alignment & LR4 Sub-Bass Mono Crossover Visualizer UI with sub/full/high correlation meters, sub-sample L/R lag estimator, and 1-click Sub-80 Mono Maker (`src/analysis/phase-sub-visualizer.js`, `src/analysis/phase-sub-ui.js`).
+- **V22-3**: Added Session Template Library & 6 One-Click Genre Mastering Chains exported/imported via `< 15 KB` CRC-32 `.fmx` snapshots (`src/session-templates.js`, `src/session-templates-ui.js`).
+- **V22-4**: Added Direct Streaming FLAC Export (`exportStreamingFlacBytes`) & Automated Delivery Metadata Verifier supporting WAV/BWF (`bext` + `iXML`), FLAC MD5, and DDP 2.00 ZIP packages (`src/delivery-verifier.js`, `src/delivery-verifier-ui.js`).
+- **V22-5**: Added Automated Pre-Master Mix-Readiness Diagnostic Checklist (6 checks: headroom/clipping, crest, Bark mud, phase/sub, tonal tilt, DC offset) with 1-click fixes (`src/analysis/mix-readiness.js`, `src/analysis/mix-readiness-ui.js`).
+- **V22-6**: Integrated Real-Time Dual-Buffer Blind A/B Transport Switching (`BlindABTransportAdapter`) directly into `#referencePanel` with forced loudness matching (`src/analysis/bark-ref-match.js`, `src/analysis/bark-ref-match-ui.js`).
+- **Verification**: **361/361 unit tests PASS** (0 fail, 0 skip); **137/137 headless browser checks PASS** (0 console errors).
+
+## v2.1.0 — 2027-01-01
+- **V21-1**: Added interactive 24-band Bark masking analyzer canvas (keyboard-accessible Left/Right/Home/End band inspection), CMA-ES mastering panel with live chain apply, and portable `< 15 KB` `.fmx` snapshot export/import UI (`src/analysis/bark-cmaes-ui-core.js`, `src/analysis/bark-cmaes-ui.js`).
+- **V21-2**: Added automatic harmonic spur Auto-Notch scan (`scanTrackForHarmonicNotch` in `src/dsp/harmonic-notch-v20.js`), `harmnotch` & `sub80bus` DSP insert controls (`src/dsp/dsp-ui.js`), and Live Resonance Suppressor (`specproc` #93) UI wiring (`src/dsp/resonance-notch-ui.js`).
+- **V21-3**: Upgraded pure-JS RFC 9639 FLAC encoder (`src/flac-codec.js`) with adaptive multi-order LPC (orders 4, 8, 12), partitioned Rice2 entropy coding (partition orders 0..4), and incremental streaming generator `encodeFlacStream`.
+- **V21-4**: Added level-invariant 24-band Reference-Track Bark Spectral Matching (6-band parametric EQ prescription + LUFS trim) and loudness-normalized Blind A/B test controller with exact binomial p-value (`src/analysis/bark-ref-match.js`, `src/analysis/bark-ref-match-ui.js`).
+- **V21-5**: Added headless Golden-Audio Regression Suite (`tests/v21-golden-audio-regression.test.mjs`) using `src/audio-assert.js` across all 28 AudioWorklet DSP kernels (no-clip, peak, phase correlation, latency-aligned bypass null-test) and all export formats (WAV 16/24/32f, BWF 24/32f, FLAC 16/24 + Stream, DDP 2.00 CDDA).
+- **Verification**: **349/349 unit tests PASS** (0 fail, 0 skip); **131/131 headless browser checks PASS** (0 console errors).
+
+## v2.0.0 — 2027-01-01
+- **Priority M0 (v1.8-fixed Patch Port)**: Audited all 6 fixes from `AetherMix-Pro-v1.8-fixed.zip` against `master` (`cd38083`):
+  - Ported XSS plain-text escaping for track names (`src/ui.js`, `src/automation-ui.js`, `src/clip-editing-ui.js`, `src/sidechain-ui.js`).
+  - Ported real Closed-Loop Master apply (live AudioWorklet + offline stream EQ/compression/stereo/loudness transfer) + `tests/closed-loop-apply.test.mjs`.
+  - Ported 32-bit float BWF (`bext`) metadata + real local export timestamp + `tests/bwf-export-formats.test.mjs`.
+  - Ported real rendered-master delivery audit measurements (`src/analysis/delivery-audit.js`, `src/v16-studio-ux.js`) + `tests/v16-delivery-measurements.test.mjs`.
+  - Ported stem batch ZIP bit-depth & normalization honors with verified WAV headers (`src/stem-batch-export.js`) + `tests/v17-stem-export-regression.test.mjs`.
+  - Verified `.aethermix` import session restore was already covered and superior on `master` (transactional rollback, FLAC stems, undo/redo) — kept `master`'s v1.9 implementation.
+- **V20-1**: Added 24-band Zwicker Bark psychoacoustic analyzer with Schroeder spreading function & Bricasti-style Sub-80 Hz parallel engine (`sub80bus` AudioWorklet insert, `src/analysis/bark-psychoacoustics.js`).
+- **V20-2**: Added deterministic seeded sep-CMA-ES evolutionary optimizer for closed-loop mastering (`src/analysis/cmaes-master.js`).
+- **V20-3**: Added portable 4-layer `.fmx` optimization snapshot export/import (< 15 KB JSON + CRC-32 integrity check, `src/fmx-snapshot.js`).
+- **V20-4**: Added Comb & Harmonic Notch Filterbank (`harmnotch` AudioWorklet insert, up to 16 harmonics) + Median-MAD narrowband spur detector (`src/dsp/harmonic-notch-v20.js`).
+- **V20-5**: Added headless Audio QA assertion helper (`src/audio-assert.js`: `assertNoClipping`, `assertPeak`, `assertFrequency`, `assertLufs`, `assertPhaseCorrelation`, `runAudioQaSuite`).
+- **V20-6**: Added Levinson-Durbin LPC encoding (order 8, 12-bit quantized coefficients) to the pure-JS RFC 9639 FLAC encoder (`src/flac-codec.js`).
+- **Verification**: **340/340 unit tests PASS** (0 fail, 0 skip); **127/127 headless browser checks PASS** (0 console errors).
 
 ## [1.5.0] - 2026-12-31 (Live Kernel Wiring + Pending Roadmap Algorithms)
 
