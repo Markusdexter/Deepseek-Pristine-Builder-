@@ -41,6 +41,8 @@ const SHELL = [
   "./src/dsp/headroom-budget-ui.js",
   "./src/analysis/phase-sub-visualizer.js",
   "./src/analysis/phase-sub-ui.js",
+  "./src/session-templates.js",
+  "./src/session-templates-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
