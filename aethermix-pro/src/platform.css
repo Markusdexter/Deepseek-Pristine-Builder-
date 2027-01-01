@@ -1,0 +1,157 @@
+/* AetherMix Pro — Platform UI styles (v1.3) */
+
+.platform-bar { gap: 10px; }
+.platform-title {
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.platform-bar select { max-width: 190px; }
+
+.platform-progress {
+  position: relative;
+  display: inline-block;
+  width: 150px;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-main);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.platform-progress[hidden] { display: none; }
+.platform-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(90deg, #0088aa, var(--accent));
+  transition: width 0.12s linear;
+}
+.platform-progress-label {
+  position: relative;
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.platform-ir-drop {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: copy;
+}
+.platform-ir-drop.drag-over,
+#auxBusesPanel .band-card.drag-over { border-color: var(--accent); color: var(--accent); }
+
+.platform-cpu { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+.platform-cpu-track {
+  display: inline-block;
+  width: 70px;
+  height: 8px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.platform-cpu-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--green);
+  transition: width 0.3s ease;
+}
+.platform-cpu-fill.hot { background: var(--amber); }
+.platform-cpu-val { min-width: 38px; font-variant-numeric: tabular-nums; color: var(--text-main); }
+
+#platformToastRoot {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 10000;
+  max-width: min(420px, calc(100vw - 32px));
+}
+.platform-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  animation: platform-toast-in 0.18s ease-out;
+}
+.platform-toast.warn { border-left-color: var(--amber); }
+.platform-toast.error { border-left-color: var(--red); }
+.platform-toast.success { border-left-color: var(--green); }
+.platform-toast-text { flex: 1; }
+.platform-toast-action {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.platform-toast-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+@keyframes platform-toast-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.platform-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 7, 12, 0.66);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10001;
+}
+.platform-dialog {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  min-width: 340px;
+  max-width: 92vw;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+.platform-dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.platform-dialog h2 { font-size: 15px; color: var(--accent); }
+.shortcut-table { border-collapse: collapse; width: 100%; }
+.shortcut-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); }
+.shortcut-table kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .platform-bar .tool-group { flex-wrap: wrap; }
+  .platform-progress { width: 110px; }
+}
