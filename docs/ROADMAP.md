@@ -400,3 +400,21 @@ Status Legend:
 | V30-3 | Full Session Project Export to OpenTimelineIO / DAWproject XML Interchange Format | DONE |
 | V30-4 | Adaptive Loudness-Normalized Reference Playlist Manager & Genre Target Auto-Classifier | DONE |
 | V30-5 | End-to-End Mastering Pipeline Presets & One-Click Release Bundle Generator (WAV+FLAC+ADM+Cert) | DONE |
+
+## v3.1 Hardening Release (COMPLETED — 2027-01-01)
+| ID | Milestone | Status |
+|---|---|---|
+| V31-1 | Real 4-Stem Chromium E2E User Journey & Release Bundle Meter/MD5 Verification (`tools/e2e-journey.mjs`) | DONE |
+| V31-2 | Memory & Resource Leak Audit, DebugRegistry & Bounded LRU Track Cache (`src/debug-registry.js`, `tools/leak-audit.mjs`) | DONE |
+| V31-3 | WCAG 2.1 AA Accessibility Audit & Hardening (79 -> 0 violations) (`src/a11y-hardening.js`, `tools/a11y-audit.mjs`) | DONE |
+| V31-4 | 6-Parser Fuzzing Suite & FLAC STREAMINFO OOM Bomb Guard (`tests/v31-parser-fuzz.test.mjs`) | DONE |
+| V31-5 | Cold-Load Performance & Dynamic Lazy-Loading of 59 Secondary Panels (-64% modules, -37% TTI) (`src/lazy-panels.js`, `tools/perf-audit.mjs`) | DONE |
+
+## Proposed Next Queue — v3.2
+| ID | Milestone | Status |
+|---|---|---|
+| V32-1 | Real-Time AudioWorklet Offload for Spectral De-Esser & Multiband Transient Shaper | PENDING |
+| V32-2 | Multi-Track Offline Stem Bounce Worker Pool with Progress & Cancellation | PENDING |
+| V32-3 | Monitor Room-EQ Calibration Import (REW / .cal Minimum & Linear-Phase Monitor Bus FIR) | PENDING |
+| V32-4 | Deterministic Audio Regression Snapshot Suite for All 12 Core Insert Processors | PENDING |
+| V32-5 | Offline-First PWA Asset Integrity & IndexedDB Quota Manager | PENDING |

@@ -1,3 +1,16 @@
+## [3.1.0] - 2027-01-01 (Hardening Release)
+### Fixed & Hardened
+- **V31-1 Real Chromium E2E Journey & Release Bundle Agreement** (`src/release-bundle.js`, `tools/e2e-journey.mjs`, `tests/v31-e2e-journey.test.mjs`): Replaced hardcoded certificate LRA/Crest/Correlation with real measured buffer metrics and added `flacMd5` to `qc_report.json`; verified 0.00 LU / 0.00 dBTP agreement across live meters, WAV, FLAC MD5, ADM BWF, QC JSON & HTML Certificate in headless Chromium.
+- **V31-2 Memory & Leak Audit** (`src/debug-registry.js`, `src/audio-engine.js`, `tools/leak-audit.mjs`, `tests/v31-leak-audit.test.mjs`): Capped `_removedTrackCache` to an 8-entry LRU, cleared stale `this.eq` / `this._primaryComp` / `this.compressor` refs in `removeInsert()`, and verified AudioNodes/worklets/tracks/inserts return to baseline (0) with bounded heap (+12.08 MB) across 50 tracks + 50 inserts + 10 closed-loop passes.
+- **V31-3 WCAG 2.1 AA Accessibility Hardening** (`src/a11y-hardening.js`, `src/ui-coherence.js`, `tools/a11y-audit.mjs`, `tests/v31-a11y-audit.test.mjs`): Reduced violations from **79 to 0** across 508 controls, 538 text elements (>= 4.5:1 contrast), and 74 studio panels.
+- **V31-4 6-Parser Fuzzing & FLAC OOM Guard** (`src/flac-codec.js`, `tests/v31-parser-fuzz.test.mjs`): Guarded `decodeFlac()` against STREAMINFO `totalSamples` OOM allocation bombs and fuzzed Project/Preset JSON, `.fmx`, `.aethermix` ZIP, Review-Pack, WAV/ADM BWF, and FLAC parsers with >500 corrupted/truncated inputs (0 hangs, 0 uncaught crashes).
+- **V31-5 Cold-Load Performance & Lazy-Loading** (`src/lazy-panels.js`, `src/ui.js`, `tools/perf-audit.mjs`, `tests/v31-cold-load-perf.test.mjs`): Deferred 59 secondary studio panels via dynamic `import()`, cutting cold-load modules from **176 -> 63 (-64.2%)**, JS KB from **1,572 -> 937 KB (-40.4%)**, and average TTI from **748 -> 472 ms (-36.9%)**.
+- **Hardening Report**: Added `docs/HARDENING-3.1.md`.
+### Verification
+- Unit tests: **483 PASS / 0 FAIL / 0 SKIP** (up from 470 in v3.0.0).
+- Golden DSP benchmarks: **6/6 PASS**.
+- Headless browser checks: **180/180 PASS**, **0 console errors** (up from 177 in v3.0.0).
+
 ## [3.0.0] - 2027-01-01
 ### Changed & Fixed
 - **M0 Closed-Loop Master Band-Activity Refinement** (`src/analysis/closed-loop-master.js`, `tests/v30-closed-loop-dark-mix.test.mjs`): Band inactivity now depends on absolute energy (> -90 dBFS), spectral noise-floor clearance (+8 dB above 10th-percentile Welch PSD), and 55 dB analysis dynamic range — genuinely dark mixes (e.g. LP pink noise @ ~6 kHz) receive bounded air boosts while truly empty ultrasonic bands are cleanly ignored.
