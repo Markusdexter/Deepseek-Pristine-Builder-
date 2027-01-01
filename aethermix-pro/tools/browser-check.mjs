@@ -2000,6 +2000,81 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v23M5.barOk && v23M5.qcCollapsedSome && v23M5.mixActive && v23M5.focusedId && v23M5.allRestored,
     JSON.stringify(v23M5));
 
+
+  // ===== v2.4 Browser Checks (V24-1..V24-5) =====
+  const v24M1 = JSON.parse(await evaluate(`(() => {
+    const res = window.AetherMixSpectralBlender.computeNow();
+    return JSON.stringify({
+      panelOk: document.getElementById('v24SpectralBlenderPanel')?.getAttribute('role') === 'region',
+      refs: res.activeReferences,
+      bands: res.correctionDb.length,
+      eqBands: res.eqBands.length,
+      finite: Number.isFinite(res.rmsDeltaDb)
+    });
+  })()`));
+  check("v2.4 M1 (V24-1): Multi-Reference Spectral Match EQ Blender computes 24-band curve & 6-band EQ",
+    v24M1.panelOk && v24M1.refs >= 2 && v24M1.bands === 24 && v24M1.eqBands === 6 && v24M1.finite,
+    JSON.stringify(v24M1));
+
+  const v24M2 = JSON.parse(await evaluate(`(() => {
+    const before = window.AetherMixDuckingMatrix.matrix.listRoutes().length;
+    document.getElementById('v24ScAddBtn').click();
+    const after = window.AetherMixDuckingMatrix.matrix.listRoutes().length;
+    return JSON.stringify({
+      panelOk: document.getElementById('v24DuckingMatrixPanel')?.getAttribute('role') === 'region',
+      added: after === before + 1
+    });
+  })()`));
+  check("v2.4 M2 (V24-2): Stem-Aware Bus Glue & Sidechain Ducking Matrix adds & renders routes",
+    v24M2.panelOk && v24M2.added,
+    JSON.stringify(v24M2));
+
+  const v24M3 = JSON.parse(await evaluate(`(() => {
+    const rep = window.AetherMixDownmixQC.runQc();
+    return JSON.stringify({
+      panelOk: document.getElementById('v24DownmixQcPanel')?.getAttribute('role') === 'region',
+      corrFinite: Number.isFinite(rep.correlation),
+      loRoFinite: Number.isFinite(rep.loRo.integratedLUFS),
+      ltRtFinite: Number.isFinite(rep.ltRt.integratedLUFS),
+      alertsArr: Array.isArray(rep.monoCollapseAlerts)
+    });
+  })()`));
+  check("v2.4 M3 (V24-3): Broadcast & Dolby Downmix QC Suite runs Lo/Ro, Lt/Rt & Mono-Collapse check",
+    v24M3.panelOk && v24M3.corrFinite && v24M3.loRoFinite && v24M3.ltRtFinite && v24M3.alertsArr,
+    JSON.stringify(v24M3));
+
+  const v24M4 = JSON.parse(await evaluate(`(() => {
+    const m = window.AetherMixMacroMorph;
+    m.pad.startRecording();
+    m.pad.setPosition(0.2, 0.3, 0.5);
+    m.pad.setPosition(0.8, 0.7, 1.5);
+    m.pad.stopRecording();
+    m.update(0.8, 0.7);
+    const lanes = m.pad.exportAutomationLanes();
+    return JSON.stringify({
+      panelOk: document.getElementById('v24MacroMorphPanel')?.getAttribute('role') === 'region',
+      kfs: m.pad.getKeyframes().length,
+      lanesOk: lanes.xLane.length >= 2 && Object.keys(lanes.parameterLanes).length === 4
+    });
+  })()`));
+  check("v2.4 M4 (V24-4): Mastering Macro Designer & 2D X/Y Morph Pad records & exports automation lanes",
+    v24M4.panelOk && v24M4.kfs >= 2 && v24M4.lanesOk,
+    JSON.stringify(v24M4));
+
+  const v24M5 = JSON.parse(await evaluate(`(() => {
+    document.getElementById('v24SnapSaveBtn').click();
+    document.getElementById('v24SnapDiffBtn').click();
+    const txt = document.getElementById('v24SnapDiffOut').textContent || '';
+    return JSON.stringify({
+      panelOk: document.getElementById('v24SessionDiffPanel')?.getAttribute('role') === 'region',
+      revs: window.AetherMixSessionDiff.browser.listSnapshots().length,
+      diffShown: txt.includes('Diff ')
+    });
+  })()`));
+  check("v2.4 M5 (V24-5): Session Diff & Project Snapshot History Browser captures & diffs revisions",
+    v24M5.panelOk && v24M5.revs >= 2 && v24M5.diffShown,
+    JSON.stringify(v24M5));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

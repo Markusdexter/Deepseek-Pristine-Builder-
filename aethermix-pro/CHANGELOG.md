@@ -1,3 +1,19 @@
+## [2.4.0] — 2027-01-01
+
+### Added
+- **Codebase Audit Sweep & Metering Fixes (V24-6 / M0)**: Audited all modules for hidden caps, truncations, boundary bugs (0/1-sample, odd lengths, 8 kHz & 384 kHz sample rates, >4 GB WAV overflow), and BS.1770/4x true-peak math approximations; fixed 5 real bugs with regression tests in `tests/v24-audit-regressions.test.mjs` and documented all findings in `docs/AUDIT-v2.4.md`.
+- **Dynamic Spectral Match EQ & Multi-Reference Target Curve Blender (V24-1)**: Blend up to 3 reference 24-band Bark envelopes with normalized weights, adjustable smoothing & amount, safety clamping, and 6-band EQ synthesis (`src/analysis/spectral-match-blender.js`, `src/analysis/spectral-match-blender-ui.js`).
+- **Stem-Aware Bus Glue & Sidechain Ducking Matrix (V24-2)**: Route detector stems to target buses with auditionable HP/LP/BP sidechain filter, soft-knee envelope ducking, and self-loop protection (`src/dsp/stem-ducking-matrix.js`, `src/dsp/stem-ducking-matrix-ui.js`).
+- **Broadcast & Dolby/Spatial Downmix QC Suite (V24-3)**: ITU-R BS.775 Lo/Ro, Dolby Pro Logic II Lt/Rt (90° surround phase shift), and Mono folddown verification with BS.1770 loudness, 4x true peak, and windowed mono-collapse alert log (`src/analysis/downmix-qc.js`, `src/analysis/downmix-qc-ui.js`).
+- **Automated Mastering Chain Macro Designer & 2D X/Y Morph Pad (V24-4)**: Bilinear 4-corner X/Y morphing across up to 8 DSP parameters with automation keyframe recording, playback interpolation, and lane export (`src/macro-morph-pad.js`, `src/macro-morph-pad-ui.js`).
+- **Session Diff & Project Snapshot History Browser (V24-5)**: Semantic deep diff across `.fmx` / `.aethermix` / session revisions and non-destructive track-chain cherry-picking (`src/session-diff.js`, `src/session-diff-ui.js`).
+
+### Verified
+- **Unit Suite**: 392 PASS / 0 FAIL / 0 SKIP (up from 370 in v2.3.0)
+- **Headless Browser Suite**: 147/147 PASS, 0 console errors (up from 142 in v2.3.0)
+
+---
+
 ## [1.9.0] — 2027-01-01
 
 ### Added

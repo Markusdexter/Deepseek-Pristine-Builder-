@@ -82,6 +82,7 @@ export function designResampleKernel(ratio, opts = {}) {
  */
 export function resampleChannel(input, inRate, outRate, opts = {}) {
   if (!(inRate > 0) || !(outRate > 0)) throw new Error("Invalid sample rate for resampling.");
+  if (!input || input.length === 0) return new Float32Array(0);
   if (inRate === outRate) return new Float32Array(input);
   const ratio = outRate / inRate;
   const kernel = opts.kernel && opts.kernel.ratio === ratio ? opts.kernel : designResampleKernel(ratio, opts);
@@ -129,7 +130,7 @@ export function resampleBuffer(buffer, outRate, opts = {}) {
     channels.push(resampleChannel(buffer.getChannelData(ch), inRate, outRate, { ...opts, kernel }));
     if (typeof opts.onProgress === "function") opts.onProgress((ch + 1) / buffer.numberOfChannels);
   }
-  const length = channels[0].length;
+  const length = channels[0] ? channels[0].length : 0;
   return {
     sampleRate: outRate,
     numberOfChannels: buffer.numberOfChannels,

@@ -402,8 +402,10 @@ const TP_PHASES = (() => {
     for (let t = 0; t < TP_TAPS; t++) {
       const x = t - TP_TAPS / 2 + 1 - p / 4;
       const sinc = Math.abs(x) < 1e-12 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
-      const u = (t + 0.5) / TP_TAPS;
-      const wnd = 0.42 - 0.5 * Math.cos(2 * Math.PI * u) + 0.08 * Math.cos(4 * Math.PI * u); // Blackman
+      const half = TP_TAPS / 2;
+      const wnd = Math.abs(x) < half
+        ? 0.42 + 0.5 * Math.cos((Math.PI * x) / half) + 0.08 * Math.cos((2 * Math.PI * x) / half)
+        : 0;
       h[t] = sinc * wnd;
       sum += h[t];
     }

@@ -177,6 +177,9 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
   const bytesPerSample = isFloat32 ? 4 : bitDepth === 16 ? 2 : 3;
   const blockAlign = numChannels * bytesPerSample;
   const dataSize = numFrames * blockAlign;
+  if (36 + dataSize > 0xffffffff) {
+    throw new RangeError(`RIFF WAV exceeds 4 GB uint32 header limit (${36 + dataSize} bytes). Use streaming FLAC export for > 4 GB renders.`);
+  }
   const arrayBuffer = new ArrayBuffer(44 + dataSize);
   const view = new DataView(arrayBuffer);
 
@@ -205,6 +208,10 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
 
   if (isFloat32) {
     for (let i = 0; i < numFrames; i++) {
+      if ((platProgress || platCancel) && (i & 16383) === 0) {
+        if (platCancel && platCancel()) throw new ExportCancelledError();
+        if (platProgress) platProgress(i / Math.max(1, numFrames));
+      }
       for (let ch = 0; ch < numChannels; ch++) {
         view.setFloat32(offset, channels[ch][i], true);
         offset += 4;
