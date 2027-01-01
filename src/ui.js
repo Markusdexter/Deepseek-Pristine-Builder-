@@ -1067,6 +1067,7 @@ import "./analysis/downmix-qc-ui.js"; // v2.4 M3: Broadcast & Dolby/Spatial Down
 import "./macro-morph-pad-ui.js"; // v2.4 M4: Mastering Macro Designer & X/Y Morph Pad
 import "./session-diff-ui.js"; // v2.4 M5: Session Diff & Project Snapshot History Browser
 import "./dsp/multiband-limiter-ui.js"; // v2.5 M1: True-Peak Lookahead 4-Band Multiband Limiter
+import "./rf64-export-ui.js"; // v2.5 M2: RF64/W64 (>4GB) & 5.1 Surround Export
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
