@@ -1090,6 +1090,7 @@ import "./stem-loudness-optimizer-ui.js"; // v2.9 M3: Stem-Level Loudness & DR O
 import "./mackie-hui-bridge-ui.js"; // v2.9 M4: Mackie/HUI Bi-Directional MIDI Bridge
 import "./mastering-certificate-ui.js"; // v2.9 M5: Audio Mastering Certificate & HTML/SVG Spec Sheet
 import "./dsp/conv-worklet-ui.js"; // v3.0 M1: Zero-Latency Non-Uniform Convolution Worklet Kernel
+import "./dsp/spectral-deesser-ui.js"; // v3.0 M2: Dynamic Spectral De-Esser
 import "./ui-coherence.js"; // v2.7 M6: Dark Pro Tabbed Studio Drawer & UI/UX Coherence Pass
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
