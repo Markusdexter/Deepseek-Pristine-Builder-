@@ -268,11 +268,16 @@ Status Legend:
 | **V17-4** | `text 8.txt` (`audio-forge`) | Multi-track stem batch ZIP export (store-mode PKZIP + manifest) & loudness-matched A/B reference auditioning | **DONE** | `src/stem-batch-export.js`, `src/stem-ref-ui.js`, `tests/v17-stem-ref.test.mjs` |
 | **V17-5** | DAW Ergonomics | WebMIDI hardware controller CC mapping with one-click MIDI Learn & virtual CC simulator | **DONE** | `src/midi-cc.js`, `src/midi-ui.js`, `tests/v17-midi-cc.test.mjs` |
 | **V17-6** | `text 7.txt` / `text 8.txt` | Continuous Master A/B Snapshot Morphing & Genre-Target Mix-Bus Calibration Assistant | **DONE** | `src/preset-morph.js`, `src/preset-morph-ui.js`, `tests/v17-preset-morph.test.mjs` |
-| **V18-1** | DAW Mixing | External-sidechain stereo bus routing for live AudioWorklet `specproc` & `mbsidechain` | **PENDING** | Planned for v1.8 |
-| **V18-2** | Mastering Delivery | DDP / Cue-sheet album sequencing & multi-track gap/fade mastering compiler | **PENDING** | Planned for v1.8 |
-| **V18-3** | Spatial Audio | Binaural HRTF stereo-to-headphones monitoring simulator with crossfeed & room target | **PENDING** | Planned for v1.8 |
-| **V18-4** | Audio Editing | Non-destructive clip fades, crossfades & beat-grid snap editing on timeline canvas | **PENDING** | Planned for v1.8 |
-| **V18-5** | Collaboration | Portable single-file `.aethermix` project bundle export/import (JSON + embedded FLAC/WAV stems) | **PENDING** | Planned for v1.8 |
+| **V18-1** | DAW Mixing | External-sidechain stereo bus routing for live AudioWorklet `specproc` & `mbsidechain` | **DONE** | `src/sidechain-router.js`, `src/sidechain-ui.js`, `src/dsp/dsp-host.js` (sidechainInput on the insert), `tests/v18-external-sidechain.test.mjs`; browser check V18-1 |
+| **V18-2** | Mastering Delivery | DDP / Cue-sheet album sequencing & multi-track gap/fade mastering compiler | **DONE** | `src/album-sequencer.js`, `src/album-sequencer-ui.js` (gaps, equal-power crossfades, Red Book CUE, LUFS balancing); DDP image writing not included (CUE sheet only); `tests/v18-album-sequencer.test.mjs`; browser check V18-2 |
+| **V18-3** | Spatial Audio | Binaural HRTF stereo-to-headphones monitoring simulator with crossfeed & room target | **DONE** | `src/dsp/crossfeed-v18.js` (Bauer/Linkwitz crossfeed presets), `tests/v18-crossfeed.test.mjs`; browser check M3/M6/M7/M9 |
+| **V18-4** | Audio Editing | Non-destructive clip fades, crossfades & beat-grid snap editing on timeline canvas | **DONE** | `src/clip-editing.js`, `src/clip-editing-ui.js` (panel-driven fades with exact revert, beat-grid snap); `tests/v18-clip-editing.test.mjs`; browser check V18-4 |
+| **V18-5** | Collaboration | Portable single-file `.aethermix` project bundle export/import (JSON + embedded FLAC/WAV stems) | **DONE** | `src/project-archive.js`, `src/project-archive-session.js`, `src/project-archive-ui.js` (CRC-32, 32-bit float WAV stems, full session incl. automation, sidechain routes & clip-fade originals, rollback on failure, legacy v1.8 archives readable); WAV only, no FLAC; `tests/v18-project-archive*.test.mjs`; browser archive UI check |
+| **V18-6** | Analog Modelling | Analog console / transformer saturation & crosstalk AudioWorklet insert (`consolebus`) | **DONE** | `src/dsp/console-bus-v18.js`, `tests/v18-console-bus.test.mjs`; browser check M3/M6/M7/M9 |
+| **V18-7** | Low End | Sub-harmonic bass & psychoacoustic enhancer AudioWorklet insert (`subsynth`) | **DONE** | `src/dsp/sub-enhancer-v18.js`, `tests/v18-sub-enhancer.test.mjs`; browser check M3/M6/M7/M9 |
+| **V18-8** | Mastering QC | Mastering QC & mix diagnostics report (DC offset, clips, 6-platform matrix) | **DONE** | `src/qc-report.js`, `src/qc-report-ui.js`, `tests/v18-qc-report.test.mjs`; browser check V18-8 |
+| **V18-9** | Spatial / Mid-Side | Stereo field & mid/side mastering processor AudioWorklet insert (`stereofield`) | **DONE** | `src/dsp/stereo-field-v18.js`, `tests/v18-stereo-field.test.mjs`; browser check M3/M6/M7/M9 |
+| **V18-QA** | Quality Pass | Dispose removed/replaced AudioWorklet inserts (incl. dynamic-EQ worklet) to stop audio-thread leaks; zero horizontal overflow | **DONE** | `src/audio-engine.js`, `src/dynamic-eq.js`, `src/worklets/dynamic-eq-processor.js`, `tests/v18-qa-leaks.test.mjs`; browser QA checks |
 
 ---
 
@@ -283,8 +288,8 @@ Status Legend:
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
-| Part 4 — v1.6–v1.7 Integration, AudioWorklet DSP & Studio UX | 14 | 0 | 5 | 0 | 19 |
-| **Total Roadmap Items** | **152** | **0** | **5** | **5** | **162** |
+| Part 4 — v1.6–v1.8 Integration, AudioWorklet DSP & Studio UX | 24 | 0 | 0 | 0 | 24 |
+| **Total Roadmap Items** | **162** | **0** | **0** | **5** | **167** |
 
 ## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
@@ -296,10 +301,10 @@ Status Legend:
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
 
-## Next 5 Targets (v1.8 Queue)
+## Next 5 Targets (v1.9 Queue)
 
-1. **V18-1** — External-sidechain stereo bus routing for live AudioWorklet `specproc` (#91) and `mbsidechain`.
-2. **V18-2** — Album mastering sequencer with track gaps, crossfades, PQ/CUE sheet & loudness-balanced compilation export.
-3. **V18-3** — Binaural HRTF / Bauer crossfeed headphone monitoring simulator with studio room target presets.
-4. **V18-4** — Non-destructive clip fade-in/fade-out handles, crossfades & BPM beat-grid snapping on the timeline canvas.
-5. **V18-5** — Portable single-file `.aethermix` project archive export/import bundling session state, automation & audio stems.
+1. **V19-1** — DDP image export (DDPID/DDPMS + audio image) alongside the album CUE sheet (V18-2 delivered CUE only).
+2. **V19-2** — Optional FLAC stem encoding inside the `.aethermix` archive to shrink project files (V18-5 stores 32-bit float WAV).
+3. **V19-3** — Draggable fade handles drawn on the timeline canvas for clip fades (V18-4 fades are applied from the clip-edit panel).
+4. **V19-4** — Fresh quality pass over the v1.8 panels and inserts (layout, keyboard access, undo coverage for archive import and sidechain routes).
+5. **V19-5** — Re-read the guiding documents for any requirements not yet captured on this roadmap, and queue them.

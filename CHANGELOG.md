@@ -1,3 +1,29 @@
+## [1.8.0] — 2027-01-01
+
+### Added
+- **External Sidechain Router (V18-1)**: route any track as the sidechain key into live `specproc` and `mbsidechain` inserts, with self-loop and wrong-type protection (`src/sidechain-router.js`, `src/sidechain-ui.js`).
+- **Album Mastering Sequencer (V18-2)**: track gaps, equal-power crossfades, Red Book CUE sheet and LUFS-balanced compilation (`src/album-sequencer.js`, `src/album-sequencer-ui.js`).
+- **Crossfeed Headphone Monitoring (V18-3)**: binaural / Bauer-Linkwitz crossfeed insert `crossfeed` (`src/dsp/crossfeed-v18.js`).
+- **Clip Fades & Beat Grid (V18-4)**: non-destructive fade-in/out, equal-power crossfades and BPM beat-grid snapping with exact revert (`src/clip-editing.js`, `src/clip-editing-ui.js`).
+- **`.aethermix` Project Archive (V18-5)**: single-file CRC-32 verified project export/import (`src/project-archive.js`, `src/project-archive-ui.js`).
+- **Console Bus (V18-6)**: analog console / transformer saturation & crosstalk insert `consolebus`.
+- **Sub Enhancer (V18-7)**: sub-harmonic bass & psychoacoustic enhancer insert `subsynth`.
+- **Mastering QC Report (V18-8)**: DC offset, clip and 6-platform diagnostics report (`src/qc-report.js`, `src/qc-report-ui.js`).
+- **Stereo Field (V18-9)**: stereo field & mid/side mastering insert `stereofield`.
+
+### Fixed
+- Removed and replaced AudioWorklet inserts are now disposed, including the dynamic-EQ worklet behind EQ inserts.
+- Archive export/import now stores 32-bit float audio and the full session (automation, sidechain routes, clip-fade originals), restores transactionally with rollback, and still reads legacy v1.8 archives.
+- Worklet-backed `specproc` / `mbsidechain` inserts now expose their sidechain input.
+- Stereo-field insert no longer throws in the DSP worklet meter report.
+- Archive modules added to the service-worker offline shell.
+
+### Verified
+- **Unit Suite**: 289 PASS / 0 FAIL / 0 SKIP
+- **Headless Browser Suite**: 118/118 PASS, 0 console errors
+
+---
+
 ## [1.7.0] — 2026-12-31
 
 ### Added

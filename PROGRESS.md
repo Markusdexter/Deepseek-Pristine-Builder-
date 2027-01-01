@@ -1,3 +1,39 @@
+# AetherMix Pro — v1.8 Build Progress (2027-01-01)
+
+- **Baseline**: `71e5e5c` (v1.7.0: 266 unit tests, 107/107 browser checks, 0 console errors)
+- **Final v1.8 Status**: **289/289 unit tests PASS**, **118/118 browser checks PASS**, **0 console errors**
+- **Net Change (v1.8)**: **+3,216 insertions / −17 deletions** across 38 files (v1.7.0 → v1.8 fix branch)
+- **Line Totals**: Core (`src/*.js src/worklets/*.js src/*.css index.html`) **22,109** lines | Full app (all `src/**/*.js`, `src/**/*.css`, `index.html`) **35,595** lines | All code + tests + tools **44,026** lines
+
+| Milestone | Commit | Summary | Unit Tests Added |
+|---|---|---|---|
+| **v1.8-QA** | `5f5984b` | Dispose removed & replaced AudioWorklet inserts (audio-thread leak fix) | +2 (`tests/v18-qa-leaks.test.mjs`) |
+| **v1.8-M1** | `f99a59f` | External sidechain routing into live `specproc` & `mbsidechain` | +2 (`tests/v18-external-sidechain.test.mjs`) |
+| **v1.8-M2** | `06e857e` | Album mastering sequencer: gaps, equal-power crossfades, CUE sheet, LUFS balancing | +3 (`tests/v18-album-sequencer.test.mjs`) |
+| **v1.8-M3** | `9a61b6c` | Binaural / Bauer-Linkwitz crossfeed headphone monitoring insert (`crossfeed`) | +2 (`tests/v18-crossfeed.test.mjs`) |
+| **v1.8-M4** | `63aceb5` | Non-destructive clip fades, equal-power crossfades & BPM beat-grid snapping | +4 (`tests/v18-clip-editing.test.mjs`) |
+| **v1.8-M5** | `d900892` | Portable single-file `.aethermix` project archive with CRC-32 verification | +1 (`tests/v18-project-archive.test.mjs`) |
+| **v1.8-M6** | `a2b9bfb` | Analog console / transformer saturation & crosstalk insert (`consolebus`) | +1 (`tests/v18-console-bus.test.mjs`) |
+| **v1.8-M7** | `57e2f8b` | Sub-harmonic bass & psychoacoustic enhancer insert (`subsynth`) | +1 (`tests/v18-sub-enhancer.test.mjs`) |
+| **v1.8-M8** | `e460e06` | Mastering QC & mix diagnostics report (DC, clips, 6-platform matrix) | +1 (`tests/v18-qc-report.test.mjs`) |
+| **v1.8-M9** | `96a9231` | Stereo field & mid/side mastering processor insert (`stereofield`) | +1 (`tests/v18-stereo-field.test.mjs`) |
+| **v1.8-Fix** | `ad9a080` | Browser-check fixes: archive restores full session audio/state with rollback, sidechain input on `DspInsert`, dynamic-EQ worklet disposal, stereo-field meter guard, archive modules in SW shell | +5 (`tests/v18-project-archive-audio.test.mjs`) |
+| **v1.8-Verify** | (docs commit) | Full verification: 289/289 unit, 118/118 browser, 0 console errors; every v1.8 feature covered by a browser check | +11 browser checks vs v1.7 |
+
+### Root causes fixed in v1.8-Fix
+- **Project archive**: export wrote 16-bit WAV and only a partial session (master volume, master DSP, automation), and import verified the file without loading audio or tracks. New `project-archive-session.js` saves 32-bit float audio plus the full session state (tracks, inserts, automation, sidechain routes, clip-fade originals and BPM) and restores it transactionally, rolling back if anything fails. Legacy archives with a zero bits-per-sample field are still readable.
+- **Sidechain**: `supportsSidechain` / `sidechainInput` were created on the fallback base instead of on `DspInsert`, so worklet-backed `specproc` / `mbsidechain` inserts had no sidechain input.
+- **Dynamic EQ leak**: EQ inserts had no `dispose()`, so removing one left its dynamic-EQ AudioWorklet running. EQ inserts now stop and disconnect that worklet and drop registry references.
+- **Stereo field**: the kernel had no `meter`, so the DSP worklet's meter message threw; it now reports `grDb: 0`, and the worklet also guards a missing meter.
+- **Offline cache**: the three archive modules were added to the service-worker shell.
+
+### Limitations
+- Album sequencer writes a Red Book CUE sheet, not a DDP image.
+- `.aethermix` stores WAV audio only (no FLAC).
+- Clip fades are applied from the clip-edit panel, not by dragging handles on the timeline canvas.
+
+---
+
 # AetherMix Pro — v1.7 Build Progress (2026-12-31)
 
 - **Baseline**: `068b066` (v1.6.0: 248 unit tests, 101/101 browser checks, 0 console errors)
