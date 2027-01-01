@@ -328,11 +328,21 @@ Status Legend:
 ### Next 5 Targets (Queued for v2.6)
 | ID | Area | Feature | Status | Notes |
 |---|---|---|---|---|
-| **V26-1** | Mastering / Spatial | Binaural 5.1 / 7.1.4 Virtual Room & Head-Tracked HRTF Monitor Renderer | **PENDING** | Queued for v2.6 |
-| **V26-2** | Delivery / Codec | Pure-JS Broadcast ADM BWF (`axml` / `chna`) Spatial Metadata Writer & Verifier | **PENDING** | Queued for v2.6 |
-| **V26-3** | EQ / Analysis | Real-Time Dynamic De-Masking Auto-EQ (live 2-track Bark collision ducking between Vocal & Instrument buses) | **PENDING** | Queued for v2.6 |
-| **V26-4** | Mixing / Workflow | Multi-Take Comping Lanes & Crossfaded Swipe-Comp Region Editor | **PENDING** | Queued for v2.6 |
-| **V26-5** | QA / Automation | Headless CLI Batch Mastering Runner (Node script executing `.fmx` chains + multi-platform RF64/FLAC renders + QC JSON) | **PENDING** | Queued for v2.6 |
+| **V26-1** | Mastering / Spatial | Binaural 5.1 / 7.1.4 Virtual Room & Head-Tracked HRTF Monitor Renderer | **DONE** | Shipped in v2.6 (`src/dsp/binaural-hrtf-v26.js`, `src/dsp/binaural-hrtf-ui.js`) |
+| **V26-2** | Delivery / Codec | Pure-JS Broadcast ADM BWF (`axml` / `chna`) Spatial Metadata Writer & Verifier | **DONE** | Shipped in v2.6 (`src/adm-bwf.js`, `src/adm-bwf-ui.js`) |
+| **V26-3** | EQ / Analysis | Real-Time Dynamic De-Masking Auto-EQ (live 2-track Bark collision ducking between Vocal & Instrument buses) | **DONE** | Shipped in v2.6 (`src/dsp/demasking-autoeq.js`, `src/dsp/demasking-autoeq-ui.js`) |
+| **V26-4** | Mixing / Workflow | Multi-Take Comping Lanes & Crossfaded Swipe-Comp Region Editor | **DONE** | Shipped in v2.6 (`src/comping-lanes.js`, `src/comping-lanes-ui.js`) |
+| **V26-5** | QA / Automation | Headless CLI Batch Mastering Runner (Node script executing `.fmx` chains + multi-platform RF64/FLAC renders + QC JSON) | **DONE** | Shipped in v2.6 (`tools/aethermix-cli.mjs`, `tests/v26-cli-runner.test.mjs`) |
+| **V26-6** | Performance / Engine | Hot-Path Performance Pass 2 (Packed N/2 Real-FFT Bark, branchless mirrored worklet TP ring, WeakMap waveform mipmap cache) | **DONE** | Shipped in v2.6 (`src/analysis/bark-psychoacoustics.js`, `src/worklets/meter-processor.js`, `src/metering.js`, `tests/v26-perf-pass2.test.mjs`) |
+
+### Next 5 Targets (Queued for v2.7)
+| ID | Area | Feature | Status | Notes |
+|---|---|---|---|---|
+| **V27-1** | Analysis / DSP | Polyphonic Chord & Key/Scale Progression Detector with Harmonic Mix-Clash Warnings | **PENDING** | Queued for v2.7 |
+| **V27-2** | Repair / Mastering | Spectral De-Reverb & Room-Tail Suppressor (WPE/STFT late-reflection attenuation) | **PENDING** | Queued for v2.7 |
+| **V27-3** | Mastering / Spatial | Loudness-Normalized Spatial Object Panner (3D Azimuth/Elevation trajectory automation -> ADM BWF) | **PENDING** | Queued for v2.7 |
+| **V27-4** | Delivery / Codec | Pure-JS Broadcast Loudness Compliance Auto-Fixer (EBU R128 / ATSC A/85 / ARIB TR-B32 / OP-59) | **PENDING** | Queued for v2.7 |
+| **V27-5** | Workflow / UX | Interactive Mix Notes, Time-Stamped Client Review Comments & Shareable JSON Review Pack | **PENDING** | Queued for v2.7 |
 
 ---
 
