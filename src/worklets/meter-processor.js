@@ -53,7 +53,7 @@ function buildPolyphase() {
     for (let k = 0; k < TP_TAPS; k++) {
       const x = k - TP_TAPS / 2 + 1 - phase;
       const sinc = Math.abs(x) < 1e-8 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
-      const win = 0.54 - 0.46 * Math.cos((2 * Math.PI * (k + 0.5)) / TP_TAPS);
+      const win = Math.abs(x) < TP_TAPS / 2 ? 0.54 + 0.46 * Math.cos((Math.PI * x) / (TP_TAPS / 2)) : 0.08;
       c[k] = sinc * win;
       sum += c[k];
     }
@@ -141,7 +141,7 @@ class BS1770MeterProcessor extends AudioWorkletProcessor {
     if (n === 0) return -Infinity;
     const relThr = (sum / n) * 0.1;
     sum = 0; n = 0;
-    for (const e of blocks) if (e > absThr && e > relThr) { sum += e; n++; }
+    for (const e of blocks) if (e > absThr && e >= relThr) { sum += e; n++; }
     return n ? toLufs(sum / n) : -Infinity;
   }
 

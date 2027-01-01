@@ -82,7 +82,9 @@ const POLYPHASE_BANK = (() => {
     for (let k = 0; k < POLYPHASE_TAPS; k++) {
       const x = k - POLYPHASE_HALF + 1 - phase;
       const sinc = Math.abs(x) < 1e-8 ? 1.0 : Math.sin(Math.PI * x) / (Math.PI * x);
-      const win = 0.54 - 0.46 * Math.cos((2 * Math.PI * (k + 0.5)) / POLYPHASE_TAPS);
+      const win = Math.abs(x) < POLYPHASE_HALF
+        ? 0.54 + 0.46 * Math.cos((Math.PI * x) / POLYPHASE_HALF)
+        : 0.08;
       coeffs[k] = sinc * win;
       sum += coeffs[k];
     }
@@ -98,6 +100,9 @@ const POLYPHASE_BANK = (() => {
  * @returns {{ linear: number, dbTP: number, samplePeakDb: number }}
  */
 export function computeTruePeak4x(samples) {
+  if (!samples || samples.length === 0) {
+    return { linear: 0, dbTP: -100, samplePeakDb: -100 };
+  }
   let samplePeak = 0;
   let truePeak = 0;
   const len = samples.length;
@@ -107,13 +112,14 @@ export function computeTruePeak4x(samples) {
     if (absVal > samplePeak) samplePeak = absVal;
     if (absVal > truePeak) truePeak = absVal;
 
-    // Evaluate 3 interpolated sub-sample phases between i and i+1
-    if (i >= POLYPHASE_HALF && i < len - POLYPHASE_HALF) {
+    // Evaluate 3 interpolated sub-sample phases between i and i+1 (zero-padded at boundaries)
+    if (len >= 2) {
       for (let p = 1; p < 4; p++) {
         const coeffs = POLYPHASE_BANK[p];
         let acc = 0;
         for (let k = 0; k < POLYPHASE_TAPS; k++) {
-          acc += samples[i - POLYPHASE_HALF + 1 + k] * coeffs[k];
+          const idx = i - POLYPHASE_HALF + 1 + k;
+          if (idx >= 0 && idx < len) acc += samples[idx] * coeffs[k];
         }
         const a = Math.abs(acc);
         if (a > truePeak) truePeak = a;
@@ -261,7 +267,7 @@ export class LUFSMeter {
     if (aboveAbs.length === 0) return -70;
     const avgAbs = aboveAbs.reduce((a, b) => a + b, 0) / aboveAbs.length;
     const relThresh = avgAbs * Math.pow(10, -10 / 10); // -10 LU relative gate
-    const aboveRel = aboveAbs.filter((e) => e > relThresh);
+    const aboveRel = aboveAbs.filter((e) => e >= relThresh);
     if (aboveRel.length === 0) return -70;
     const finalMean = aboveRel.reduce((a, b) => a + b, 0) / aboveRel.length;
     return -0.691 + 10 * Math.log10(finalMean);
@@ -275,7 +281,11 @@ export class LUFSMeter {
   analyzeBuffer(audioBuffer) {
     const sr = audioBuffer.sampleRate;
     const coeffs = computeKWeightingCoefficients(sr);
-    const chCount = Math.min(2, audioBuffer.numberOfChannels);
+    // ITU-R BS.1770-4 channel weights: L/R/C=1.0, LFE(ch3)=0.0, Ls/Rs(ch4,5)=1.41 (+1.5 dB)
+    const chCount = Math.min(6, Math.max(0, audioBuffer.numberOfChannels || 0));
+    const chWeights = chCount >= 6 ? [1.0, 1.0, 1.0, 0.0, 1.41, 1.41]
+      : chCount === 5 ? [1.0, 1.0, 1.0, 1.41, 1.41]
+      : Array(chCount).fill(1.0);
     const filtered = [];
     let truePeakDb = -100;
 
@@ -287,23 +297,40 @@ export class LUFSMeter {
       filtered.push(applyBiquad(s1, coeffs.stage2));
     }
 
-    const totalSamples = audioBuffer.length;
-    const block400 = Math.round(sr * 0.4);
-    const hop100 = Math.round(sr * 0.1);
+    const totalSamples = audioBuffer.length || 0;
+    const block400 = Math.max(1, Math.round(sr * 0.4));
+    const hop100 = Math.max(1, Math.round(sr * 0.1));
     const blocks400 = [];
     let momentaryMax = -70;
 
     for (let start = 0; start + block400 <= totalSamples; start += hop100) {
       let energy = 0;
       for (let ch = 0; ch < filtered.length; ch++) {
+        const w = chWeights[ch];
+        if (w === 0) continue;
         let sum = 0;
         const data = filtered[ch];
         for (let i = start; i < start + block400; i++) sum += data[i] * data[i];
-        energy += sum / block400;
+        energy += w * (sum / block400);
       }
       blocks400.push(energy);
       const lufs = energy > 1e-10 ? -0.691 + 10 * Math.log10(energy) : -70;
       if (lufs > momentaryMax) momentaryMax = lufs;
+    }
+
+    // Short-item fallback (< 400 ms but non-empty): measure over available samples instead of -70 LUFS
+    if (blocks400.length === 0 && totalSamples > 0 && filtered.length > 0) {
+      let energy = 0;
+      for (let ch = 0; ch < filtered.length; ch++) {
+        const w = chWeights[ch];
+        if (w === 0) continue;
+        let sum = 0;
+        const data = filtered[ch];
+        for (let i = 0; i < totalSamples; i++) sum += data[i] * data[i];
+        energy += w * (sum / totalSamples);
+      }
+      blocks400.push(energy);
+      momentaryMax = energy > 1e-10 ? -0.691 + 10 * Math.log10(energy) : -70;
     }
 
     // 3-second short-term blocks (hop 100 ms) for short-term max & EBU Tech 3342 LRA
@@ -315,10 +342,12 @@ export class LUFSMeter {
       for (let start = 0; start + block3000 <= totalSamples; start += hop100) {
         let energy = 0;
         for (let ch = 0; ch < filtered.length; ch++) {
+          const w = chWeights[ch];
+          if (w === 0) continue;
           let sum = 0;
           const data = filtered[ch];
           for (let i = start; i < start + block3000; i++) sum += data[i] * data[i];
-          energy += sum / block3000;
+          energy += w * (sum / block3000);
         }
         stEnergies.push(energy);
         const lufs = energy > 1e-10 ? -0.691 + 10 * Math.log10(energy) : -70;
