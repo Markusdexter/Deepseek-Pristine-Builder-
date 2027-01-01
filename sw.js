@@ -91,6 +91,8 @@ const SHELL = [
   "./src/dsp/spectral-dereverb-ui.js",
   "./src/dsp/spatial-object-panner.js",
   "./src/dsp/spatial-object-panner-ui.js",
+  "./src/broadcast-compliance.js",
+  "./src/broadcast-compliance-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
