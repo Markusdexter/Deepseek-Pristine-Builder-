@@ -35,6 +35,7 @@ const SHELL = [
   "./src/project-archive.js",
   "./src/project-archive-ui.js",
   "./src/project-archive-session.js",
+  "./src/analysis/bark-psychoacoustics.js",
   "./src/analysis.js",
   "./src/assistant.js",
   "./src/history.js",
