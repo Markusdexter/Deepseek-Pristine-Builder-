@@ -47,6 +47,8 @@ const SHELL = [
   "./src/delivery-verifier-ui.js",
   "./src/analysis/mix-readiness.js",
   "./src/analysis/mix-readiness-ui.js",
+  "./src/dsp/ms-dyn-imager-v23.js",
+  "./src/dsp/ms-imager-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
