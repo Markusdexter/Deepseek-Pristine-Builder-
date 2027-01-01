@@ -2,6 +2,7 @@ import { SubHarmonicEnhancerKernel, SUBSYNTH_DEFAULTS } from "./sub-enhancer-v18
 import { StereoFieldKernel, STEREOFIELD_DEFAULTS } from "./stereo-field-v18.js";
 import { ChebyshevShaperKernel, CHEBYSHAPER_DEFAULTS, HilbertWidenerKernel, HILBERTWIDE_DEFAULTS } from "./cheby-hilbert-v19.js";
 import { Sub80ParallelKernel, SUB80BUS_DEFAULTS } from "../analysis/bark-psychoacoustics.js";
+import { HarmonicNotchKernel, HARMNOTCH_DEFAULTS } from "./harmonic-notch-v20.js";
 import { ConsoleBusKernel, CONSOLEBUS_DEFAULTS } from "./console-bus-v18.js";
 import { BinauralCrossfeedKernel, CROSSFEED_DEFAULTS } from "./crossfeed-v18.js";
 import { RealtimeSpectralProcessorKernel, SPECPROC_DEFAULTS } from "./realtime-stft-v17.js";
@@ -1325,7 +1326,7 @@ export class MoorerReverbProcessor extends KernelBase {
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus", "subsynth", "stereofield", "chebyshaper", "hilbertwide", "sub80bus"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus", "subsynth", "stereofield", "chebyshaper", "hilbertwide", "sub80bus", "harmnotch"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1355,7 +1356,8 @@ export const DSP_LABELS = Object.freeze({
   stereofield: "Stereo Field & M/S Imager",
   chebyshaper: "Chebyshev Harmonic Shaper",
   hilbertwide: "Hilbert Mono-Safe Widener",
-  sub80bus: "Sub-80 Hz Parallel Engine"
+  sub80bus: "Sub-80 Hz Parallel Engine",
+  harmnotch: "Harmonic Notch Filterbank"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1387,6 +1389,7 @@ export function createKernel(type, sampleRate) {
     case "chebyshaper": return new ChebyshevShaperKernel(sampleRate);
     case "hilbertwide": return new HilbertWidenerKernel(sampleRate);
     case "sub80bus": return new Sub80ParallelKernel(sampleRate);
+    case "harmnotch": return new HarmonicNotchKernel(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1420,6 +1423,7 @@ export function defaultsFor(type) {
     case "chebyshaper": return { ...CHEBYSHAPER_DEFAULTS };
     case "hilbertwide": return { ...HILBERTWIDE_DEFAULTS };
     case "sub80bus": return { ...SUB80BUS_DEFAULTS };
+    case "harmnotch": return { ...HARMNOTCH_DEFAULTS };
     default: return {};
   }
 }
