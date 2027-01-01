@@ -193,8 +193,12 @@ try {
   check("session JSON export", JSON.parse(exported).format === "aethermix-pro-session");
 
   await evaluate("document.getElementById('btnAssistAnalyze').click()");
-  await sleep(3000);
-  const cards = await evaluate("document.querySelectorAll('#assistCards .suggestion-card').length");
+  let cards = 0;
+  for (let i = 0; i < 60; i++) {
+    cards = await evaluate("document.querySelectorAll('#assistCards .suggestion-card').length");
+    if (cards > 0) break;
+    await sleep(250);
+  }
   check("assistant produced suggestion cards", cards > 0, "cards=" + cards);
   const applied = await evaluate("(() => { const b = document.querySelector('#assistCards [data-sug]'); if (!b) return 'none'; b.click(); return b.textContent; })()");
   check("assistant Apply works", applied === "Applied" || applied === "none", applied);
