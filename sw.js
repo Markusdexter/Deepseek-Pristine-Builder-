@@ -111,6 +111,8 @@ const SHELL = [
   "./src/stem-loudness-optimizer-ui.js",
   "./src/mackie-hui-bridge.js",
   "./src/mackie-hui-bridge-ui.js",
+  "./src/mastering-certificate.js",
+  "./src/mastering-certificate-ui.js",
   "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
