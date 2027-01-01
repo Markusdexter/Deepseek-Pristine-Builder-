@@ -1063,6 +1063,7 @@ import "./analysis/abc-comparator-ui.js"; // v2.3 M4: 3-Way A/B/C Master Compara
 import "./workspace-presets-ui.js"; // v2.3 M5: Keyboard Studio Navigation & Collapsible Workspace Presets
 import "./analysis/spectral-match-blender-ui.js"; // v2.4 M1: Multi-Reference Spectral Match EQ Blender
 import "./dsp/stem-ducking-matrix-ui.js"; // v2.4 M2: Stem-Aware Bus Glue & Sidechain Ducking Matrix
+import "./analysis/downmix-qc-ui.js"; // v2.4 M3: Broadcast & Dolby/Spatial Downmix QC Suite
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
