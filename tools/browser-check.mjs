@@ -1820,6 +1820,99 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v21M4.panelOk && v21M4.eqCount === 6 && v21M4.roundNum >= 1 && v21M4.revealed && v21M4.pFinite,
     JSON.stringify(v21M4));
 
+
+  // ── v2.2 Browser Checks ────────────────────────────────────────────────────
+  const v22M1 = JSON.parse(await evaluate(`(async () => {
+    const hb = window.AetherMix.headroomBudget;
+    const budget = hb.analyzeBudget();
+    const armed = hb.armBusLimiter();
+    await new Promise(r => setTimeout(r, 60));
+    const buf = await window.AetherMix.engine.renderOffline();
+    const pk = Math.max(...buf.getChannelData(0).slice(0, 4096).map(Math.abs));
+    if (armed.slotId) window.AetherMix.engine.tracks[0].removeInsert(armed.slotId);
+    return JSON.stringify({
+      panelOk: document.getElementById('v22HeadroomPanel')?.getAttribute('role') === 'region',
+      stems: budget.stems.length,
+      armedOk: armed.ok && !!armed.slotId,
+      finite: Number.isFinite(pk) && pk > 0.005,
+    });
+  })()`));
+  check("v2.2 M1 (V22-1): Headroom Budget visualizer & stembuslim AudioWorklet render cleanly",
+    v22M1.panelOk && v22M1.stems >= 1 && v22M1.armedOk && v22M1.finite,
+    JSON.stringify(v22M1));
+
+  const v22M2 = JSON.parse(await evaluate(`(async () => {
+    const ps = window.AetherMix.phaseSub;
+    const rep = await ps.analyzePhaseSub();
+    return JSON.stringify({
+      panelOk: document.getElementById('v22PhaseSubPanel')?.getAttribute('role') === 'region',
+      subCorrFinite: Number.isFinite(rep.subCorr),
+      lagFinite: Number.isFinite(rep.lagSamples),
+    });
+  })()`));
+  check("v2.2 M2 (V22-2): Phase-Alignment & LR4 Sub-Bass Mono Crossover visualizer runs in browser",
+    v22M2.panelOk && v22M2.subCorrFinite && v22M2.lagFinite,
+    JSON.stringify(v22M2));
+
+  const v22M3 = JSON.parse(await evaluate(`(async () => {
+    const tpl = window.AetherMix.templates;
+    const fmx = tpl.exportSelected({ download: false });
+    const res = tpl.importCustomFmx(fmx);
+    return JSON.stringify({
+      panelOk: document.getElementById('v22TemplatesPanel')?.getAttribute('role') === 'region',
+      bytes: fmx.length,
+      appliedOk: res.ok === true && Number.isFinite(res.targetLufs),
+    });
+  })()`));
+  check("v2.2 M3 (V22-3): Session Template Library exports/imports .fmx (<15KB) & applies genre chain",
+    v22M3.panelOk && v22M3.bytes < 15360 && v22M3.appliedOk,
+    JSON.stringify(v22M3));
+
+  const v22M4 = JSON.parse(await evaluate(`(async () => {
+    const dv = window.AetherMix.deliveryVerifier;
+    const flac = await dv.streamExportFlac({ download: false });
+    const bwf = await dv.verifyMasterBwf();
+    return JSON.stringify({
+      panelOk: document.getElementById('v22DeliveryPanel')?.getAttribute('role') === 'region',
+      flacOk: flac.verification.ok && flac.verification.md5Verified,
+      bwfOk: bwf.ok && bwf.hasBext && bwf.hasIxml,
+    });
+  })()`));
+  check("v2.2 M4 (V22-4): Streaming FLAC export (MD5 verified) & BWF+iXML delivery verifier pass in browser",
+    v22M4.panelOk && v22M4.flacOk && v22M4.bwfOk,
+    JSON.stringify(v22M4));
+
+  const v22M5 = JSON.parse(await evaluate(`(async () => {
+    const mr = window.AetherMix.mixReadiness;
+    const rep = await mr.runDiagnostic();
+    const fix = mr.applyFix('cut-mud');
+    return JSON.stringify({
+      panelOk: document.getElementById('v22ReadinessPanel')?.getAttribute('role') === 'region',
+      checks: rep.checks.length,
+      scoreFinite: Number.isFinite(rep.score),
+      fixOk: fix.ok === true,
+    });
+  })()`));
+  check("v2.2 M5 (V22-5): Pre-Master Mix-Readiness checklist scores 6 checks & executes 1-click fix",
+    v22M5.panelOk && v22M5.checks === 6 && v22M5.scoreFinite && v22M5.fixOk,
+    JSON.stringify(v22M5));
+
+  const v22M6 = JSON.parse(await evaluate(`(async () => {
+    const wrap = document.getElementById('v22RefBlindWrap');
+    const adapter = window.AetherMix.barkRefBlind.getTransportAdapter();
+    const r = adapter.startBlindRound();
+    adapter.auditionSlot('B');
+    const rev = adapter.revealAndVote('B');
+    return JSON.stringify({
+      mountedInRefPanel: !!wrap && wrap.closest('#referencePanel') !== null,
+      roundNum: r.roundNumber,
+      revealed: rev.record.preferredSource === 'mix' || rev.record.preferredSource === 'ref',
+    });
+  })()`));
+  check("v2.2 M6 (Blind A/B Transport): Real-time dual-buffer Blind A/B mounts inside #referencePanel & switches slots",
+    v22M6.mountedInRefPanel && v22M6.roundNum >= 1 && v22M6.revealed,
+    JSON.stringify(v22M6));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);
