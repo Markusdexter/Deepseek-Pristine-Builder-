@@ -9,7 +9,12 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.signal import sosfilt, sosfilt_zi
 
-from .dynamics import Compressor, CompressorConfig, _compute_static_gr_db, _smooth_envelope
+from .dynamics import (
+    Compressor,
+    CompressorConfig,
+    _compute_static_gr_db,
+    _smooth_envelope,
+)
 from .eq import ChannelMode
 from .filters import FilterType, LinkwitzRileyCrossover, apply_sos, design_biquad
 from .stereo import decode_ms, encode_ms
@@ -133,7 +138,7 @@ class DynamicEQ:
         else:
             energy = sc ** 2
 
-        win = max(1, int(round(0.010 * sample_rate)))  # 10 ms RMS detector window
+        win = max(1, round(0.010 * sample_rate))  # 10 ms RMS detector window
         csum = np.cumsum(np.pad(energy, (win, 0), mode="constant"))
         rms = np.sqrt(np.maximum((csum[win:] - csum[:-win]) / float(win), 0.0))
         return np.asarray(linear_to_db(rms, floor_db=-120.0), dtype=np.float64)
@@ -333,5 +338,5 @@ class DeEsser:
             self.config.max_reduction_db,
         )
         self.last_max_gr_db = float(np.max(smooth_gr))
-        gain = db_to_linear(-smooth_gr)[np.newaxis, :]
+        gain = np.asarray(db_to_linear(-smooth_gr))[np.newaxis, :]
         return AudioBuffer(samples=buffer.samples * gain, sample_rate=sr, metadata=dict(buffer.metadata))

@@ -10,7 +10,6 @@ import pytest
 from mixing_mastering.filters import (
     FilterType,
     LinkwitzRileyCrossover,
-    apply_sos,
     design_biquad,
     frequency_response,
 )
@@ -21,11 +20,17 @@ from mixing_mastering.io import (
     resample_audio,
     save_audio,
 )
-from mixing_mastering.types import AudioBuffer, AudioIOError, DSPConfigError, db_to_linear, linear_to_db
+from mixing_mastering.types import (
+    AudioBuffer,
+    AudioIOError,
+    DSPConfigError,
+    db_to_linear,
+    linear_to_db,
+)
 
 
 def _make_sine(freq_hz: float, duration_s: float = 1.0, sr: int = 48000, amp: float = 0.5, channels: int = 2) -> AudioBuffer:
-    t = np.arange(int(round(duration_s * sr)), dtype=np.float64) / sr
+    t = np.arange(round(duration_s * sr), dtype=np.float64) / sr
     wave = amp * np.sin(2.0 * np.pi * freq_hz * t)
     samples = np.tile(wave, (channels, 1))
     return AudioBuffer(samples=samples, sample_rate=sr)
@@ -52,7 +57,7 @@ def test_audio_buffer_basics() -> None:
     gained = buf.apply_gain_db(-6.0)
     assert pytest.approx(gained.peak_linear(), rel=1e-3) == 0.5 * db_to_linear(-6.0)
     sliced = buf.slice_seconds(0.1, 0.3)
-    assert sliced.num_samples == int(round(0.2 * 48000))
+    assert sliced.num_samples == round(0.2 * 48000)
 
     with pytest.raises(DSPConfigError):
         AudioBuffer(samples=np.zeros((2, 100)), sample_rate=0)

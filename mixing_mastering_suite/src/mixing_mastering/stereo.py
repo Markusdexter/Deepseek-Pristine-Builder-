@@ -131,7 +131,7 @@ def haas_widener(
     xover = LinkwitzRileyCrossover((min(highpass_hz, 0.4 * sr),), sr)
     low, high = xover.split(buffer.samples)
 
-    delay_samples = max(1, int(round(0.001 * delay_ms * sr)))
+    delay_samples = max(1, round(0.001 * delay_ms * sr))
     delayed_r = np.zeros_like(high[1])
     if delay_samples < high.shape[1]:
         delayed_r[delay_samples:] = high[1, :-delay_samples]

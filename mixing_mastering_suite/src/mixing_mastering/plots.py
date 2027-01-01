@@ -8,7 +8,12 @@ import numpy as np
 
 from .chain import MasteringReport
 from .eq import ParametricEQ
-from .metering import compute_spectrum, goniometer_points, loudness_timeline, measure_loudness
+from .metering import (
+    compute_spectrum,
+    goniometer_points,
+    loudness_timeline,
+    measure_loudness,
+)
 from .stereo import phase_correlation
 from .types import AudioBuffer
 
@@ -19,7 +24,7 @@ try:
     import matplotlib.pyplot as plt
 
     HAS_MATPLOTLIB = True
-except Exception:  # pragma: no cover - environment dependent
+except Exception:  # pragma: no cover - environment dependent  # noqa: BLE001
     plt = None  # type: ignore[assignment]
     HAS_MATPLOTLIB = False
 
@@ -239,7 +244,7 @@ def generate_mastering_dashboard(
         fontsize=12,
         fontweight="bold",
     )
-    fig.tight_layout(rect=[0, 0, 1, 0.96])
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.96))
     fig.savefig(str(out_p), dpi=130)
     plt.close(fig)
     return out_p

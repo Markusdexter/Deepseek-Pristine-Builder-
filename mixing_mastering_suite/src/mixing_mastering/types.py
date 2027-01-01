@@ -71,6 +71,12 @@ class AudioBuffer:
             )
         if arr.shape[0] == 0:
             raise DSPConfigError("AudioBuffer must have at least one channel")
+        if arr.size and not np.all(np.isfinite(arr)):
+            bad = int(np.size(arr) - np.count_nonzero(np.isfinite(arr)))
+            raise DSPConfigError(
+                f"AudioBuffer contains {bad} non-finite sample(s) (NaN or inf); "
+                "repair the source before processing"
+            )
         self.samples = np.ascontiguousarray(arr, dtype=np.float64)
 
     @property
@@ -186,8 +192,8 @@ class AudioBuffer:
 
     def slice_seconds(self, start_s: float, end_s: float | None = None) -> AudioBuffer:
         """Return a time-sliced copy from start_s to end_s seconds."""
-        start_idx = max(0, int(round(start_s * self.sample_rate)))
-        end_idx = self.num_samples if end_s is None else min(self.num_samples, int(round(end_s * self.sample_rate)))
+        start_idx = max(0, round(start_s * self.sample_rate))
+        end_idx = self.num_samples if end_s is None else min(self.num_samples, round(end_s * self.sample_rate))
         if end_idx < start_idx:
             raise DSPConfigError(f"Invalid slice range: start_s={start_s}, end_s={end_s}")
         return AudioBuffer(

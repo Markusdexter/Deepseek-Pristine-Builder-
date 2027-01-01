@@ -5,19 +5,19 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from . import __version__
 from .analysis import analyze_audio
-from .batch import BatchMasteringConfig, batch_master_directory
-from .evolution import TasteMemory, run_evolutionary_tournament, suggest_multitrack_mix
-from .mixer import MixSession, MixerEngine, MixTrack
-from .plots import generate_mastering_dashboard, plot_goniometer, plot_loudness_timeline, plot_spectrum_comparison
 from .assistant import suggest_mastering
+from .batch import BatchMasteringConfig, batch_master_directory
 from .chain import MasteringChain, MasteringChainConfig
+from .evolution import TasteMemory, run_evolutionary_tournament, suggest_multitrack_mix
 from .io import load_audio, save_audio
 from .metering import measure_loudness
+from .mixer import MixerEngine, MixSession, MixTrack
+from .plots import plot_goniometer, plot_loudness_timeline, plot_spectrum_comparison
 from .presets import get_preset, list_presets, load_preset, save_preset
 from .reference import ReferenceMatchConfig, match_reference
 from .types import AudioError

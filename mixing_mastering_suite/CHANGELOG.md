@@ -2,6 +2,27 @@
 
 All notable changes to the Mixing & Mastering Suite will be documented in this file.
 
+## [0.3.0] - 2027-01-01
+
+### Added
+- Contract/oracle harness (contract.py), delivery targets and compliance report (delivery.py), seeded test signal pack with SHA-256 manifest (testsignals.py, scripts/make_test_pack.py).
+- 4x/8x Kaiser polyphase true-peak verification (verify_true_peak).
+- ISP-safe lookahead true-peak limiter (isp_limiter.py, B24) and closed-loop master (closed_loop.py, B25).
+- COLA-correct STFT/WOLA framework (stft.py, B8) and consistent iterative STFT de-clipping (declip.py, B9).
+- Minimum-phase matching EQ (match_eq.py, B13).
+- Cross-module signal audit tests (tests/test_signal_audit.py).
+- docs/MANIFEST.md, docs/DSP_TAXONOMY.md, docs/SWEEP_REPORT.md.
+
+### Fixed
+- True-peak readings were +12.04 dB (4x) / +18.06 dB (8x) too high because the interpolation FIR was scaled twice.
+- Oversampled clipper and true-peak limiter final hard-clip guards replaced by constant-gain trims.
+- GUI render-error dialog crashed with NameError because it referenced a deleted exception variable.
+- NaN/inf input is now rejected instead of propagating.
+- Low sample rates (e.g. 8 kHz) no longer fail in multiband compressor, stereo imager and mastering chain.
+- Truncating int() sample-count conversions replaced by round().
+- io.apply_tpdf_dither now delegates to dither.apply_dither.
+- Ruff and mypy clean.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

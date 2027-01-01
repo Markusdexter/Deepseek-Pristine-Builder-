@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.signal import resample_poly, sosfilt, welch
+from scipy.signal import firwin, resample_poly, sosfilt, welch
 
 from .types import EPSILON, MIN_DB, AudioBuffer, DSPConfigError, linear_to_db
 
@@ -91,8 +92,8 @@ def _block_loudness_series(
     Returns (weighted_energy_per_block, lufs_per_block).
     """
     n_channels, n_samples = k_weighted.shape
-    win = max(1, int(round(window_s * sample_rate)))
-    hop = max(1, int(round(hop_s * sample_rate)))
+    win = max(1, round(window_s * sample_rate))
+    hop = max(1, round(hop_s * sample_rate))
     weights = _channel_weights(n_channels)
 
     sq = k_weighted ** 2
@@ -113,20 +114,109 @@ def _block_loudness_series(
     return weighted_energy, lufs
 
 
-def measure_true_peak_db(buffer: AudioBuffer, oversample_factor: int = 4) -> float:
-    """Measure inter-sample true peak in dBTP using polyphase oversampling (default 4x)."""
+@lru_cache(maxsize=16)
+def design_true_peak_fir(
+    oversample_factor: int = 4,
+    taps_per_phase: int = 24,
+    kaiser_beta: float = 8.6,
+) -> NDArray[np.float64]:
+    """Design a Kaiser-windowed polyphase interpolation FIR filter for true-peak metering.
+
+    Uses odd length 2 * (taps_per_phase // 2) * oversample_factor + 1 with
+    Unity DC gain (firwin normalisation); scipy.signal.resample_poly applies the
+    oversample_factor interpolation gain itself, so polyphase interpolation preserves
+    unity amplitude in the passband (ITU-R BS.1770-5 Annex 2 compliant at 4x,
+    and high-accuracy 8x verification mode).
+    """
+    if oversample_factor < 2:
+        raise DSPConfigError(f"oversample_factor must be >= 2, got {oversample_factor}")
+    if taps_per_phase < 8:
+        raise DSPConfigError(f"taps_per_phase must be >= 8, got {taps_per_phase}")
+    half_phases = max(4, taps_per_phase // 2)
+    numtaps = 2 * half_phases * oversample_factor + 1
+    cutoff = 1.0 / float(oversample_factor)
+    h = firwin(numtaps, cutoff=cutoff, window=("kaiser", float(kaiser_beta)), pass_zero=True)
+    # NOTE: do NOT scale by oversample_factor here. scipy.signal.resample_poly
+    # multiplies any supplied window by `up` itself to compensate for the zeros
+    # inserted during upsampling. Scaling here as well applied a second gain of
+    # `up` (x4 = +12.04 dB at 4x, x8 = +18.06 dB at 8x) and made every true-peak
+    # reading far too high.
+    return np.asarray(h, dtype=np.float64)
+
+
+def measure_true_peak_db(
+    buffer: AudioBuffer,
+    oversample_factor: int = 4,
+    *,
+    taps_per_phase: int = 24,
+    kaiser_beta: float = 8.6,
+) -> float:
+    """Measure inter-sample true peak in dBTP using Kaiser-windowed polyphase FIR interpolation.
+
+    Supports 4x (ITU-R BS.1770 minimum) and 8x (high-precision verification).
+    Never clamps the output at 0 dBTP so inter-sample overs are always reported accurately.
+    """
     if buffer.num_samples == 0:
         return MIN_DB
     if oversample_factor <= 1:
         return buffer.peak_db()
 
+    fir = design_true_peak_fir(
+        oversample_factor=int(oversample_factor),
+        taps_per_phase=int(taps_per_phase),
+        kaiser_beta=float(kaiser_beta),
+    )
     max_tp = 0.0
     for ch in range(buffer.num_channels):
-        up = resample_poly(buffer.samples[ch], up=oversample_factor, down=1)
+        up = resample_poly(buffer.samples[ch], up=int(oversample_factor), down=1, window=fir)
         ch_peak = float(np.max(np.abs(up)))
-        if ch_peak > max_tp:
-            max_tp = ch_peak
+        max_tp = max(max_tp, ch_peak)
+    sample_lin = float(np.max(np.abs(buffer.samples)))
+    max_tp = max(max_tp, sample_lin)
     return float(linear_to_db(max_tp))
+
+
+@dataclass(frozen=True)
+class TruePeakVerification:
+    """Detailed 4x/8x true-peak verification readout with declared margin."""
+
+    sample_peak_dbfs: float
+    true_peak_4x_dbtp: float
+    true_peak_8x_dbtp: float
+    inter_sample_overshoot_db: float
+    ceiling_dbtp: float
+    margin_db: float
+    passed: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def verify_true_peak(
+    buffer: AudioBuffer,
+    ceiling_dbtp: float = -1.0,
+    margin_db: float = 0.15,
+) -> TruePeakVerification:
+    """Verify inter-sample true peak at both 4x and 8x oversampling against a ceiling.
+
+    Never clamps readings at 0 dBTP. Reports the worst-case (max) of 4x and 8x
+    against ceiling_dbtp + margin_db.
+    """
+    sp = buffer.peak_db()
+    tp4 = measure_true_peak_db(buffer, oversample_factor=4)
+    tp8 = measure_true_peak_db(buffer, oversample_factor=8)
+    worst_tp = max(tp4, tp8)
+    overshoot = max(0.0, worst_tp - sp)
+    passed = worst_tp <= (ceiling_dbtp + margin_db)
+    return TruePeakVerification(
+        sample_peak_dbfs=sp,
+        true_peak_4x_dbtp=tp4,
+        true_peak_8x_dbtp=tp8,
+        inter_sample_overshoot_db=overshoot,
+        ceiling_dbtp=ceiling_dbtp,
+        margin_db=margin_db,
+        passed=passed,
+    )
 
 
 def compute_spectrum(
@@ -357,3 +447,82 @@ def compute_cola_error(
     if mean_val <= EPSILON:
         return 1.0
     return float(np.max(np.abs(interior - mean_val)) / mean_val)
+
+
+def measure_loudness_chunked(
+    buffer: AudioBuffer,
+    chunk_samples: int = 16384,
+    oversample_tp: int = 4,
+) -> LoudnessReport:
+    """Measure BS.1770 loudness by streaming K-weighting across fixed-size chunks.
+
+    Verifies chunk-size independence (T19): streaming K-weighting with preserved
+    SOS filter state produces the exact same integrated LUFS and LRA as whole-file
+    measurement.
+    """
+    if chunk_samples <= 0:
+        raise DSPConfigError(f"chunk_samples must be positive, got {chunk_samples}")
+    if buffer.num_samples == 0:
+        return measure_loudness(buffer, oversample_tp=oversample_tp)
+
+    sos = design_k_weighting_sos(buffer.sample_rate)
+    n_ch, n_samp = buffer.samples.shape
+    k_weighted = np.empty((n_ch, n_samp), dtype=np.float64)
+    zi = np.zeros((sos.shape[0], n_ch, 2), dtype=np.float64)
+    for start in range(0, n_samp, chunk_samples):
+        end = min(n_samp, start + chunk_samples)
+        chunk = buffer.samples[:, start:end]
+        out_chunk, zi = sosfilt(sos, chunk, axis=-1, zi=zi)
+        k_weighted[:, start:end] = out_chunk
+
+    m_energy, m_lufs = _block_loudness_series(k_weighted, buffer.sample_rate, window_s=0.4, hop_s=0.1)
+    momentary_max = float(np.max(m_lufs)) if m_lufs.size else MIN_DB
+    abs_mask = m_lufs > -70.0
+    if not np.any(abs_mask):
+        integrated_lufs = MIN_DB
+    else:
+        abs_mean_energy = float(np.mean(m_energy[abs_mask]))
+        abs_lufs = -0.691 + 10.0 * np.log10(max(abs_mean_energy, 1e-24))
+        rel_mask = abs_mask & (m_lufs > (abs_lufs - 10.0))
+        if not np.any(rel_mask):
+            integrated_lufs = abs_lufs
+        else:
+            rel_mean_energy = float(np.mean(m_energy[rel_mask]))
+            integrated_lufs = float(-0.691 + 10.0 * np.log10(max(rel_mean_energy, 1e-24)))
+
+    st_energy, st_lufs = _block_loudness_series(k_weighted, buffer.sample_rate, window_s=3.0, hop_s=0.1)
+    short_term_max = float(np.max(st_lufs)) if st_lufs.size else MIN_DB
+    st_abs_mask = st_lufs > -70.0
+    if np.sum(st_abs_mask) < 2:
+        lra = 0.0
+    else:
+        st_abs_mean = float(np.mean(st_energy[st_abs_mask]))
+        st_abs_lufs = -0.691 + 10.0 * np.log10(max(st_abs_mean, 1e-24))
+        st_rel_mask = st_abs_mask & (st_lufs > (st_abs_lufs - 20.0))
+        gated_st = st_lufs[st_rel_mask]
+        if gated_st.size < 2:
+            lra = 0.0
+        else:
+            p10, p95 = np.percentile(gated_st, [10.0, 95.0])
+            lra = float(max(0.0, p95 - p10))
+
+    true_peak = measure_true_peak_db(buffer, oversample_factor=oversample_tp)
+    sample_peak = buffer.peak_db()
+    rms_db = buffer.rms_db()
+    crest_factor = max(0.0, sample_peak - rms_db)
+    plr = max(0.0, true_peak - integrated_lufs) if integrated_lufs > -69.5 else 0.0
+
+    return LoudnessReport(
+        integrated_lufs=integrated_lufs,
+        momentary_max_lufs=momentary_max,
+        short_term_max_lufs=short_term_max,
+        loudness_range_lu=lra,
+        true_peak_dbtp=true_peak,
+        sample_peak_dbfs=sample_peak,
+        rms_dbfs=rms_db,
+        crest_factor_db=crest_factor,
+        plr_db=plr,
+        duration_s=buffer.duration,
+        sample_rate=buffer.sample_rate,
+        channels=buffer.num_channels,
+    )

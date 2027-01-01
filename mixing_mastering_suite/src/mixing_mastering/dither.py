@@ -22,7 +22,7 @@ try:
     from numba import njit as _njit  # type: ignore[import-not-found]
 
     HAS_NUMBA = True
-except Exception:  # pragma: no cover - optional acceleration
+except Exception:  # pragma: no cover - optional acceleration  # noqa: BLE001
     HAS_NUMBA = False
 
     def _njit(*_args, **_kwargs):  # type: ignore[misc]

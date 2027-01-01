@@ -76,7 +76,7 @@ class TransientShaper:
         sustain_mask = np.clip(-diff_db / 12.0, 0.0, 1.0)
 
         gain_db = attack_mask * cfg.attack_db + sustain_mask * cfg.sustain_db + cfg.output_gain_db
-        gain_lin = db_to_linear(gain_db)[np.newaxis, :]
+        gain_lin = np.asarray(db_to_linear(gain_db))[np.newaxis, :]
         return AudioBuffer(samples=buffer.samples * gain_lin, sample_rate=sr, metadata=dict(buffer.metadata))
 
 
@@ -185,8 +185,17 @@ class OversampledClipper:
         else:
             wet = self._clip_array(driven, ceil_lin)
 
-        # Final sample-level safety guard at ceiling
-        wet = np.clip(wet, -ceil_lin, ceil_lin)
+        # Final safety guard at the ceiling.
+        if os_f > 1:
+            # Downsampling a clipped signal can overshoot the ceiling slightly
+            # (Gibbs ringing). A hard clip here would re-introduce the aliasing
+            # that oversampling removed, so trim the oversampled result with a
+            # single constant gain instead (waveshape and alias rejection kept).
+            wet_peak = float(np.max(np.abs(wet))) if wet.size else 0.0
+            if wet_peak > ceil_lin:
+                wet = wet * (ceil_lin / wet_peak)
+        else:
+            wet = np.clip(wet, -ceil_lin, ceil_lin)
         out = (1.0 - cfg.mix) * buffer.samples + cfg.mix * wet
         return AudioBuffer(samples=out, sample_rate=sr, metadata=dict(buffer.metadata))
 

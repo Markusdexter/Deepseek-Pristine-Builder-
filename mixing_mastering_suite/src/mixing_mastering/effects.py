@@ -110,13 +110,13 @@ class AlgorithmicReverb:
 
         comb_sum = np.zeros_like(mono_in, dtype=np.float64)
         for base_delay in _COMB_TUNINGS_44K:
-            d = max(4, int(round((base_delay + spread_offset) * scale)))
+            d = max(4, round((base_delay + spread_offset) * scale))
             comb_sum += _damped_comb_filter(mono_in, d, feedback=feedback, damping=damp)
         comb_sum /= float(np.sqrt(len(_COMB_TUNINGS_44K)))
 
         diffused = comb_sum
         for base_ap in _ALLPASS_TUNINGS_44K:
-            d_ap = max(4, int(round((base_ap + spread_offset) * scale)))
+            d_ap = max(4, round((base_ap + spread_offset) * scale))
             diffused = _schroeder_allpass(diffused, d_ap, feedback=0.5)
         return diffused
 
@@ -132,7 +132,7 @@ class AlgorithmicReverb:
         tank_in = np.mean(dry, axis=0) * 0.5
 
         # Apply pre-delay
-        predelay_samples = int(round(0.001 * self.config.predelay_ms * sr))
+        predelay_samples = round(0.001 * self.config.predelay_ms * sr)
         if predelay_samples > 0:
             if predelay_samples < tank_in.shape[0]:
                 delayed = np.zeros_like(tank_in)
@@ -142,7 +142,7 @@ class AlgorithmicReverb:
                 tank_in = np.zeros_like(tank_in)
 
         if buffer.is_stereo:
-            spread = int(round(_STEREO_SPREAD_44K * (sr / 44100.0)))
+            spread = round(_STEREO_SPREAD_44K * (sr / 44100.0))
             wet_l = self._process_channel(tank_in, sr, spread_offset=0)
             wet_r = self._process_channel(tank_in, sr, spread_offset=spread)
             # Stereo width blending between wet L and R
@@ -216,8 +216,8 @@ class StereoDelay:
         sr = buffer.sample_rate
         dry = buffer.samples
         n = buffer.num_samples
-        d_l = max(1, int(round(0.001 * self.config.left_delay_ms * sr)))
-        d_r = max(1, int(round(0.001 * self.config.right_delay_ms * sr)))
+        d_l = max(1, round(0.001 * self.config.left_delay_ms * sr))
+        d_r = max(1, round(0.001 * self.config.right_delay_ms * sr))
         fb = self.config.feedback
 
         if not buffer.is_stereo or not self.config.ping_pong:

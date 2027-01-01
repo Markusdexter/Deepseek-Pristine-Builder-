@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -208,9 +208,20 @@ class LinkwitzRileyCrossover:
 
     crossover_freqs: tuple[float, ...]
     sample_rate: int
+    adapt_to_nyquist: bool = True
 
     def __post_init__(self) -> None:
         freqs = tuple(float(f) for f in self.crossover_freqs)
+        if self.adapt_to_nyquist and self.sample_rate > 0:
+            # Default crossover sets (e.g. 8 kHz) exceed Nyquist at low sample
+            # rates such as 8 kHz. Map any crossover at/above 0.45*fs smoothly
+            # into (f, 0.45*fs) so the split stays valid and ordered instead of
+            # raising. Set adapt_to_nyquist=False to get a strict error instead.
+            limit = 0.45 * self.sample_rate
+            freqs = tuple(
+                f if (f <= 0.0 or f < limit) else limit + (0.045 * self.sample_rate) * (1.0 - np.exp(-(f - limit) / limit)) * 0.9
+                for f in freqs
+            )
         if len(freqs) < 1:
             raise DSPConfigError("LinkwitzRileyCrossover requires at least one crossover frequency")
         if any(freqs[i] >= freqs[i + 1] for i in range(len(freqs) - 1)):

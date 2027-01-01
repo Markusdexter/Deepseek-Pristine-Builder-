@@ -333,8 +333,6 @@ def suggest_multitrack_mix(
         return MixAssistantReport(genre=genre, track_suggestions=[], masking_warnings=[])
 
     analyses: dict[str, AudioAnalysis] = {name: analyze_audio(buf) for name, buf in tracks.items()}
-    valid_lufs = [a.loudness.integrated_lufs for a in analyses.values() if a.loudness.integrated_lufs > -69.0]
-    anchor_lufs = float(np.median(valid_lufs)) if valid_lufs else -18.0
 
     # Group tracks by dominant spectral region to detect clashes and spread stereo panning
     band_owners: dict[str, list[str]] = {}

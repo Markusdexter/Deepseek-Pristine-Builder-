@@ -30,7 +30,7 @@ from mixing_mastering.types import AudioBuffer
 
 
 def _tone(freq: float, dur_s: float = 1.0, sr: int = 48000, amp: float = 0.25) -> AudioBuffer:
-    t = np.arange(int(round(dur_s * sr)), dtype=np.float64) / sr
+    t = np.arange(round(dur_s * sr), dtype=np.float64) / sr
     s = amp * np.sin(2.0 * np.pi * freq * t)
     return AudioBuffer(samples=np.vstack([s, s]), sample_rate=sr)
 

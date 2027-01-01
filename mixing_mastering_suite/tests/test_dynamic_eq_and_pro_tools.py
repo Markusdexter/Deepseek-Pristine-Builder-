@@ -14,7 +14,6 @@ from mixing_mastering.dynamic_eq import (
     DynamicEQConfig,
 )
 from mixing_mastering.eq import ParametricEQ
-from mixing_mastering.filters import FilterType
 from mixing_mastering.metering import measure_loudness
 from mixing_mastering.pro_tools import (
     ClipperConfig,
@@ -33,7 +32,7 @@ from mixing_mastering.types import AudioBuffer, db_to_linear
 
 
 def _sine(freq: float, dur_s: float = 0.8, sr: int = 48000, amp: float = 0.2, ch: int = 2) -> AudioBuffer:
-    t = np.arange(int(round(dur_s * sr)), dtype=np.float64) / sr
+    t = np.arange(round(dur_s * sr), dtype=np.float64) / sr
     s = amp * np.sin(2.0 * np.pi * freq * t)
     return AudioBuffer(samples=np.tile(s, (ch, 1)), sample_rate=sr)
 

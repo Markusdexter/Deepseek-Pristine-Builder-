@@ -18,7 +18,7 @@ from mixing_mastering.dynamics import HAS_NUMBA, _smooth_envelope
 
 def run_benchmarks(duration_s: float = 10.0, sample_rate: int = 48000) -> None:
     rng = np.random.default_rng(1234)
-    n = int(duration_s * sample_rate)
+    n = round(duration_s * sample_rate)
     detector = np.abs(rng.normal(0.0, 12.0, size=n))
 
     print(f"DSP Benchmark ({duration_s:.1f}s stereo @ {sample_rate} Hz | Numba JIT: {HAS_NUMBA})")

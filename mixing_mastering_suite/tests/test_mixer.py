@@ -30,7 +30,7 @@ from mixing_mastering.types import AudioBuffer, DSPConfigError, linear_to_db
 
 
 def _tone(freq: float, dur_s: float = 1.0, sr: int = 48000, amp: float = 0.2, ch: int = 2) -> AudioBuffer:
-    t = np.arange(int(round(dur_s * sr)), dtype=np.float64) / sr
+    t = np.arange(round(dur_s * sr), dtype=np.float64) / sr
     s = amp * np.sin(2.0 * np.pi * freq * t)
     return AudioBuffer(samples=np.tile(s, (ch, 1)), sample_rate=sr)
 

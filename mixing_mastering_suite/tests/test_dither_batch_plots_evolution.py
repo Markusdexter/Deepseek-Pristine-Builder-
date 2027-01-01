@@ -4,7 +4,6 @@ evolutionary TasteMemory search, multitrack mix assistant, new genre presets, an
 from __future__ import annotations
 
 import csv
-import json
 from pathlib import Path
 
 import numpy as np
@@ -13,10 +12,17 @@ import pytest
 from mixing_mastering.batch import BatchMasteringConfig, batch_master_directory
 from mixing_mastering.chain import MasteringChain
 from mixing_mastering.cli import main as cli_main
-from mixing_mastering.dither import DitherShape, apply_dither, noise_transfer_function_db
+from mixing_mastering.dither import (
+    DitherShape,
+    apply_dither,
+    noise_transfer_function_db,
+)
 from mixing_mastering.eq import EQBand, ParametricEQ, ParametricEQConfig
-from mixing_mastering.evolution import TasteMemory, run_evolutionary_tournament, suggest_multitrack_mix
-from mixing_mastering.filters import FilterType
+from mixing_mastering.evolution import (
+    TasteMemory,
+    run_evolutionary_tournament,
+    suggest_multitrack_mix,
+)
 from mixing_mastering.io import save_audio
 from mixing_mastering.plots import (
     HAS_MATPLOTLIB,
@@ -27,16 +33,20 @@ from mixing_mastering.plots import (
     plot_spectrum_comparison,
 )
 from mixing_mastering.presets import get_preset, list_presets
-from mixing_mastering.reference import ReferenceMatchConfig, design_minimum_phase_fir, match_reference
+from mixing_mastering.reference import (
+    ReferenceMatchConfig,
+    design_minimum_phase_fir,
+    match_reference,
+)
 from mixing_mastering.types import AudioBuffer
 
 
 def _mix_buf(sr: int = 48000, dur_s: float = 1.5, level: float = 0.15) -> AudioBuffer:
-    t = np.arange(int(round(dur_s * sr)), dtype=np.float64) / sr
+    t = np.arange(round(dur_s * sr), dtype=np.float64) / sr
     rng = np.random.default_rng(7)
-    l = level * (0.5 * np.sin(2 * np.pi * 80 * t) + 0.3 * np.sin(2 * np.pi * 440 * t) + 0.1 * rng.normal(0, 1, size=len(t)))
+    left = level * (0.5 * np.sin(2 * np.pi * 80 * t) + 0.3 * np.sin(2 * np.pi * 440 * t) + 0.1 * rng.normal(0, 1, size=len(t)))
     r = level * (0.5 * np.sin(2 * np.pi * 80 * t) + 0.3 * np.sin(2 * np.pi * 442 * t + 0.3) + 0.1 * rng.normal(0, 1, size=len(t)))
-    return AudioBuffer(samples=np.vstack([l, r]), sample_rate=sr)
+    return AudioBuffer(samples=np.vstack([left, r]), sample_rate=sr)
 
 
 @pytest.mark.parametrize(

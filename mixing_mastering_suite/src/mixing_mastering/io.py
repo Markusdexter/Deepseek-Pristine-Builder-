@@ -65,8 +65,8 @@ def resample_audio(buffer: AudioBuffer, target_sample_rate: int) -> AudioBuffer:
 
     if up > 2000 or down > 2000:
         scale = 2000 / max(up, down)
-        up = max(1, int(round(up * scale)))
-        down = max(1, int(round(down * scale)))
+        up = max(1, round(up * scale))
+        down = max(1, round(down * scale))
 
     resampled_channels = [
         resample_poly(buffer.samples[ch], up=up, down=down).astype(np.float64, copy=False)
@@ -84,49 +84,15 @@ def apply_tpdf_dither(
     noise_shaping: bool = False,
     seed: int | None = None,
 ) -> NDArray[np.float64]:
-    """Apply Triangular Probability Density Function (TPDF) dither for bit-depth reduction.
+    """Apply TPDF dither for bit-depth reduction (compatibility wrapper).
 
-    TPDF dither adds the sum of two independent uniform random variables in
-    [-0.5 LSB, +0.5 LSB] (total peak-to-peak 2 LSB), eliminating quantization
-    harmonic distortion. When noise_shaping is enabled, a first-order
-    error-feedback filter pushes quantization noise toward Nyquist where human
-    hearing is less sensitive.
+    Delegates to :func:`mixing_mastering.dither.apply_dither`, the single
+    dither implementation (TPDF = sum of two independent uniform variables in
+    [-0.5 LSB, +0.5 LSB], variance LSB^2/6). ``noise_shaping=True`` selects the
+    first-order error-feedback shaper.
     """
-    if bit_depth not in (16, 24):
-        raise DSPConfigError(f"TPDF dither is supported for 16 or 24 bits, got {bit_depth}")
-
-    rng = np.random.default_rng(seed)
-    scale = float(2 ** (bit_depth - 1))
-    lsb = 1.0 / scale
-
-    arr = np.asarray(samples, dtype=np.float64)
-    u1 = rng.uniform(-0.5, 0.5, size=arr.shape)
-    u2 = rng.uniform(-0.5, 0.5, size=arr.shape)
-    tpdf_noise = (u1 + u2) * lsb
-
-    if not noise_shaping:
-        dithered = arr + tpdf_noise
-        quantized = np.round(dithered * scale) / scale
-        return np.clip(quantized, -1.0, 1.0 - lsb)
-
-    # First-order high-pass noise shaping (error feedback)
-    out = np.empty_like(arr)
-    max_val = 1.0 - lsb
-    for ch in range(arr.shape[0]):
-        x = arr[ch]
-        n = tpdf_noise[ch]
-        y = out[ch]
-        err = 0.0
-        for i in range(x.shape[0]):
-            v = x[i] - 0.5 * err + n[i]
-            q = round(v * scale) / scale
-            if q > max_val:
-                q = max_val
-            elif q < -1.0:
-                q = -1.0
-            err = q - (x[i] - 0.5 * err)
-            y[i] = q
-    return out
+    shape = DitherShape.FIRST_ORDER if noise_shaping else DitherShape.TPDF
+    return apply_dither(samples, bit_depth=bit_depth, shape=shape, seed=seed)
 
 
 def load_audio(

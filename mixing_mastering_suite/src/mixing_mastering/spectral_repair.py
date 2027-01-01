@@ -7,10 +7,9 @@ broadband noise, and harsh narrowband resonances before tonal EQ, saturation, or
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any, Literal
+from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 from scipy.ndimage import median_filter
 from scipy.signal import istft, stft
 
@@ -194,7 +193,7 @@ class SpectralDeNoiser:
 
         sr = buffer.sample_rate
         nperseg = min(cfg.nperseg, buffer.num_samples)
-        noverlap = int(round(nperseg * (1.0 - cfg.hop_fraction)))
+        noverlap = round(nperseg * (1.0 - cfg.hop_fraction))
         floor_lin = float(db_to_linear(cfg.spectral_floor_db))
         alpha = float(np.clip(cfg.smoothing, 0.0, 0.95))
 
@@ -210,7 +209,7 @@ class SpectralDeNoiser:
             else:
                 # Select the quietest time frames by broadband energy and average their PSD
                 frame_energy = np.sum(power, axis=0)
-                k_quiet = max(1, int(round(frame_energy.shape[0] * (cfg.noise_percentile / 100.0))))
+                k_quiet = max(1, round(frame_energy.shape[0] * (cfg.noise_percentile / 100.0)))
                 quiet_idx = np.argsort(frame_energy)[:k_quiet]
                 noise_psd = np.mean(power[:, quiet_idx], axis=1, keepdims=True)
 
@@ -280,7 +279,7 @@ class ResonanceSuppressor:
 
         sr = buffer.sample_rate
         nperseg = min(cfg.nperseg, buffer.num_samples)
-        noverlap = int(round(nperseg * (1.0 - cfg.hop_fraction)))
+        noverlap = round(nperseg * (1.0 - cfg.hop_fraction))
         med_k = max(3, cfg.median_bins | 1)
 
         out = np.empty_like(buffer.samples)

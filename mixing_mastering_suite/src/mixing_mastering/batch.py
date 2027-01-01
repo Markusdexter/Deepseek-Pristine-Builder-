@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from .chain import MasteringChain, MasteringChainConfig, MasteringReport
+from .chain import MasteringChain, MasteringChainConfig
 from .io import load_audio, save_audio
 from .metering import measure_loudness
 from .types import AudioIOError, DSPConfigError
@@ -172,7 +172,7 @@ def _process_one_track(
             duration_s=round(report.output_loudness.duration_s, 3),
             report_json_path=rep_path_str,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return BatchTrackResult(
             input_path=input_path_str,
             output_path=output_path_str,
@@ -196,7 +196,7 @@ def _compute_album_targets(
             buf = load_audio(f, target_sample_rate=config.target_sample_rate)
             lufs = measure_loudness(buf, oversample_tp=1).integrated_lufs
             measured[str(f)] = lufs
-        except Exception:
+        except Exception:  # noqa: BLE001
             measured[str(f)] = base_target
 
     valid_vals = [v for v in measured.values() if v > -69.0]

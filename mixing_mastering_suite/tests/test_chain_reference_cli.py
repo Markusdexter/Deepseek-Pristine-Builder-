@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from mixing_mastering.assistant import suggest_mastering
-from mixing_mastering.chain import MasteringChain, MasteringChainConfig
+from mixing_mastering.chain import MasteringChain
 from mixing_mastering.cli import main as cli_main
 from mixing_mastering.filters import FilterType, apply_sos, design_biquad
 from mixing_mastering.gui import is_gui_available
@@ -23,7 +23,7 @@ from mixing_mastering.types import AudioBuffer
 def _make_musical_test_buffer(sr: int = 48000, duration_s: float = 2.0, level: float = 0.12) -> AudioBuffer:
     """Synthesize a rich multi-harmonic stereo test mix with bass, mids, highs, and slight stereo spread."""
     rng = np.random.default_rng(99)
-    n = int(round(duration_s * sr))
+    n = round(duration_s * sr)
     t = np.arange(n, dtype=np.float64) / sr
 
     bass = 0.5 * np.sin(2.0 * np.pi * 65.0 * t) + 0.3 * np.sin(2.0 * np.pi * 130.0 * t)
@@ -149,7 +149,7 @@ def test_cli_end_to_end(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     capsys.readouterr()
 
     # GUI availability check fails gracefully in headless environment
-    ok, reason = is_gui_available()
+    ok, _reason = is_gui_available()
     if not ok:
         assert cli_main(["gui"]) == 3
         assert "Cannot launch GUI" in capsys.readouterr().err

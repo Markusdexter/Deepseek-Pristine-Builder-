@@ -27,7 +27,7 @@ try:
     from numba import njit as _njit  # type: ignore[import-not-found]
 
     HAS_NUMBA = True
-except Exception:  # pragma: no cover - optional acceleration
+except Exception:  # pragma: no cover - optional acceleration  # noqa: BLE001
     HAS_NUMBA = False
 
     def _njit(*_args, **_kwargs):  # type: ignore[misc]
@@ -95,7 +95,7 @@ def _smooth_envelope(
     blocks = padded.reshape(n_blocks, block_size)
     # Block mean preserves unbiased level equivalence to sample-accurate smoothing
     blk_mean = np.mean(blocks, axis=1)
-    blk_sr = max(1, int(round(sample_rate / float(block_size))))
+    blk_sr = max(1, round(sample_rate / float(block_size)))
     att = _time_const_coeff(attack_ms, blk_sr)
     rel = _time_const_coeff(release_ms, blk_sr)
     blk_env = _smooth_envelope_core(np.ascontiguousarray(blk_mean, dtype=np.float64), att, rel)
@@ -183,7 +183,7 @@ class Compressor:
         if self.config.detection_mode == "peak":
             env = np.abs(sidechain)
         else:
-            win_samples = max(1, int(round(0.001 * self.config.rms_window_ms * sample_rate)))
+            win_samples = max(1, round(0.001 * self.config.rms_window_ms * sample_rate))
             sq = sidechain ** 2
             # Fast moving average via cumulative sum
             csum = np.cumsum(np.pad(sq, ((0, 0), (win_samples, 0)), mode="constant"), axis=1)
@@ -375,7 +375,7 @@ class ExpanderGate:
 
         open_thresh = self.config.threshold_db
         close_thresh = self.config.threshold_db - self.config.hysteresis_db
-        hold_samples = max(0, int(round(0.001 * self.config.hold_ms * sr)))
+        hold_samples = max(0, round(0.001 * self.config.hold_ms * sr))
         att_coeff = _time_const_coeff(self.config.attack_ms, sr)
         rel_coeff = _time_const_coeff(self.config.release_ms, sr)
         one_m_att = 1.0 - att_coeff
@@ -418,7 +418,7 @@ class ExpanderGate:
                 env_atten = rel_coeff * env_atten + one_m_rel * target_atten
             atten_db[i] = env_atten
 
-        gain = db_to_linear(-atten_db)[np.newaxis, :]
+        gain = np.asarray(db_to_linear(-atten_db))[np.newaxis, :]
         return AudioBuffer(samples=buffer.samples * gain, sample_rate=sr, metadata=dict(buffer.metadata))
 
 
@@ -491,7 +491,7 @@ class TruePeakLimiter:
     ) -> tuple[NDArray[np.float64], float]:
         peak_env = self._detect_peak_envelope(samples)
 
-        lookahead_samples = max(1, int(round(0.001 * self.config.lookahead_ms * sample_rate)))
+        lookahead_samples = max(1, round(0.001 * self.config.lookahead_ms * sample_rate))
         # Centered/forward sliding max so gain drops before the transient arrives
         if lookahead_samples > 1:
             window = 2 * lookahead_samples + 1
@@ -556,7 +556,10 @@ class TruePeakLimiter:
                 if final_tp > ceiling_lin:
                     out *= ceiling_lin / final_tp
 
-        # Guarantee sample peak never exceeds ceiling
-        out = np.clip(out, -ceiling_lin, ceiling_lin)
+        # Guarantee the sample peak never exceeds the ceiling. Use a constant-gain
+        # trim rather than a hard clip so no new harmonics/aliases are created.
+        sample_peak = float(np.max(np.abs(out))) if out.size else 0.0
+        if sample_peak > ceiling_lin:
+            out = out * (ceiling_lin / sample_peak)
         self.last_max_gr_db = gr1
         return AudioBuffer(samples=out, sample_rate=sr, metadata=dict(buffer.metadata))

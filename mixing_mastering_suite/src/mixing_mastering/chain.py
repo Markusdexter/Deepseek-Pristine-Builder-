@@ -30,7 +30,12 @@ from .effects import (
 from .eq import ParametricEQ, ParametricEQConfig
 from .io import BitDepth, DitherMode, load_audio, save_audio
 from .metering import LoudnessReport, measure_loudness
-from .pro_tools import ClipperConfig, OversampledClipper, TransientShaper, TransientShaperConfig
+from .pro_tools import (
+    ClipperConfig,
+    OversampledClipper,
+    TransientShaper,
+    TransientShaperConfig,
+)
 from .stereo import MultibandStereoImager, StereoImagerConfig
 from .types import AudioBuffer, DSPConfigError
 
@@ -183,14 +188,14 @@ class MasteringReport:
         """Return a clean before/after mastering report summary."""
         lines = [
             f"=== Mastering Report ({self.chain_name}) ===",
-            f"Input  : {self.input_loudness.integrated_lufs:6.2f} LUFS | "
+            (f"Input  : {self.input_loudness.integrated_lufs:6.2f} LUFS | "
             f"TP {self.input_loudness.true_peak_dbtp:6.2f} dBTP | "
             f"LRA {self.input_loudness.loudness_range_lu:4.1f} LU | "
-            f"Crest {self.input_loudness.crest_factor_db:4.1f} dB",
-            f"Output : {self.output_loudness.integrated_lufs:6.2f} LUFS | "
+            f"Crest {self.input_loudness.crest_factor_db:4.1f} dB"),
+            (f"Output : {self.output_loudness.integrated_lufs:6.2f} LUFS | "
             f"TP {self.output_loudness.true_peak_dbtp:6.2f} dBTP | "
             f"LRA {self.output_loudness.loudness_range_lu:4.1f} LU | "
-            f"Crest {self.output_loudness.crest_factor_db:4.1f} dB",
+            f"Crest {self.output_loudness.crest_factor_db:4.1f} dB"),
             f"Loudness Match Gain: {self.applied_loudness_gain_db:+.2f} dB",
             "",
             "Stage Flow:",

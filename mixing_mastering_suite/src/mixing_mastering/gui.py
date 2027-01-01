@@ -22,7 +22,7 @@ try:
     from tkinter import filedialog, messagebox, ttk
 
     _TK_AVAILABLE = True
-except Exception:  # pragma: no cover - environment dependent
+except Exception:  # pragma: no cover - environment dependent  # noqa: BLE001
     tk = None  # type: ignore[assignment]
     filedialog = None  # type: ignore[assignment]
     messagebox = None  # type: ignore[assignment]
@@ -122,7 +122,7 @@ class MixingMasteringApp:
                 f"{self.buffer.sample_rate} Hz, {self.buffer.duration:.2f}s)"
             )
             self._on_analyze()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             messagebox.showerror("Load Error", str(exc))
 
     def _on_analyze(self) -> None:
@@ -136,7 +136,11 @@ class MixingMasteringApp:
             ana = analyze_audio(self.buffer)
             assist = suggest_mastering(self.buffer, genre=self.preset_var.get(), analysis=ana)
             summary = ana.summary() + "\n\n" + assist.summary()
-            self.root.after(0, lambda: (self._set_text(summary), self.status_var.set("Analysis complete.")))
+            def _done() -> None:
+                self._set_text(summary)
+                self.status_var.set("Analysis complete.")
+
+            self.root.after(0, _done)
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -166,9 +170,20 @@ class MixingMasteringApp:
                 mastered, report = MasteringChain(cfg).process(self.buffer)
                 save_audio(mastered, out_path, bit_depth=24, dither="tpdf")
                 text = report.summary() + f"\n\nSaved to: {out_path}"
-                self.root.after(0, lambda: (self._set_text(text), self.status_var.set("Render complete.")))
-            except Exception as exc:
-                self.root.after(0, lambda: (messagebox.showerror("Render Error", str(exc)), self.status_var.set("Render failed.")))
+                def _done() -> None:
+                    self._set_text(text)
+                    self.status_var.set("Render complete.")
+
+                self.root.after(0, _done)
+            except Exception as exc:  # noqa: BLE001
+                # Bind the message now: Python deletes `exc` when the except block
+                # ends, so a deferred lambda referencing it raised NameError.
+                err_msg = str(exc)
+                def _failed(msg: str = err_msg) -> None:
+                    messagebox.showerror("Render Error", msg)
+                    self.status_var.set("Render failed.")
+
+                self.root.after(0, _failed)
 
         threading.Thread(target=_worker, daemon=True).start()
 

@@ -1,4 +1,4 @@
-# Mixing & Mastering Suite (v0.2.0)
+# Mixing & Mastering Suite (v0.3.0)
 
 A modular, production-ready Python audio mixing, restoration, and mastering suite built on pure **NumPy**, **SciPy**, and **soundfile** DSP (with optional guarded support for **matplotlib**, **numba**, **librosa**, **pedalboard**, and **tkinter**).
 

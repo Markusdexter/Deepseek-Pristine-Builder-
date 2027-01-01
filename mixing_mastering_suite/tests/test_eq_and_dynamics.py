@@ -22,7 +22,7 @@ from mixing_mastering.types import AudioBuffer, db_to_linear
 
 
 def _sine(freq_hz: float, dur_s: float = 1.0, sr: int = 48000, amp: float = 0.2, channels: int = 2) -> AudioBuffer:
-    t = np.arange(int(round(dur_s * sr)), dtype=np.float64) / sr
+    t = np.arange(round(dur_s * sr), dtype=np.float64) / sr
     w = amp * np.sin(2.0 * np.pi * freq_hz * t)
     return AudioBuffer(samples=np.tile(w, (channels, 1)), sample_rate=sr)
 

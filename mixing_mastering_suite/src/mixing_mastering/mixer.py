@@ -445,9 +445,9 @@ class MixRenderResult:
     def summary(self) -> str:
         lines = [
             "=== Multitrack Mix Render Summary ===",
-            f"Master: {self.master_loudness.integrated_lufs:6.2f} LUFS | "
+            (f"Master: {self.master_loudness.integrated_lufs:6.2f} LUFS | "
             f"TP {self.master_loudness.true_peak_dbtp:6.2f} dBTP | "
-            f"Duration {self.master.duration:.2f} s",
+            f"Duration {self.master.duration:.2f} s"),
             "",
             "Track Stems:",
         ]
@@ -518,11 +518,11 @@ class MixerEngine:
         total_samples = 0
         for tr in sess.tracks:
             buf = self._resolve_track_buffer(tr)
-            offset = int(round(tr.time_offset_s * sr))
+            offset = round(tr.time_offset_s * sr)
             total_samples = max(total_samples, offset + buf.num_samples)
             loaded[tr.name] = (tr, buf, offset)
 
-        total_samples += int(round(max(0.0, sess.tail_seconds) * sr))
+        total_samples += round(max(0.0, sess.tail_seconds) * sr)
         total_samples = max(total_samples, 1)
 
         # Solo-in-place logic across tracks & groups

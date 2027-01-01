@@ -51,10 +51,10 @@ class AssistantReport:
         """Render a readable list of prioritized mastering recommendations."""
         lines = [
             f"=== AI-Assisted Mastering Suggestions (Genre Target: {self.genre}) ===",
-            f"Measured: {self.analysis.loudness.integrated_lufs:.2f} LUFS | "
+            (f"Measured: {self.analysis.loudness.integrated_lufs:.2f} LUFS | "
             f"TP {self.analysis.loudness.true_peak_dbtp:.2f} dBTP | "
             f"Crest {self.analysis.loudness.crest_factor_db:.1f} dB | "
-            f"Tilt {self.analysis.spectral_tilt_db_per_oct:+.2f} dB/oct",
+            f"Tilt {self.analysis.spectral_tilt_db_per_oct:+.2f} dB/oct"),
             "",
         ]
         if not self.suggestions:
