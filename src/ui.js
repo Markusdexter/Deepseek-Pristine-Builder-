@@ -1052,6 +1052,7 @@ import "./analysis/bark-cmaes-ui.js"; // v2.1 M1: 24-Band Bark Masking, CMA-ES M
 import "./dsp/resonance-notch-ui.js"; // v2.1 M2: Auto-Notch Spur Scanner & Live Resonance Suppressor UI
 import "./analysis/bark-ref-match-ui.js"; // v2.1 M4: Reference Bark Spectral Matching & Blind A/B Test UI
 import "./dsp/headroom-budget-ui.js"; // v2.2 M1: Stem-to-Master Headroom Budget & True-Peak Bus Limiter UI
+import "./analysis/phase-sub-ui.js"; // v2.2 M2: Dynamic Phase-Alignment & Sub-Bass Mono Crossover Visualizer
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
