@@ -8,8 +8,17 @@
  */
 import { coeffFromTau } from './tau-coefficient.mjs';
 
+function requireFinitePositive(value, name) {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new RangeError(`${name} must be a finite number > 0`);
+  }
+}
+
 export function createBallistics(attackTau = 0.005, releaseTau = 0.1, sampleRate = 48000) {
-  if (attackTau <= 0 || releaseTau <= 0) throw new Error('taus must be > 0');
+  requireFinitePositive(attackTau, 'attackTau');
+  requireFinitePositive(releaseTau, 'releaseTau');
+  requireFinitePositive(sampleRate, 'sampleRate');
+
   if (Math.abs(attackTau - releaseTau) < 1e-6) {
     console.warn('Warning: attack and release τ nearly identical — consider distinguishing');
   }
@@ -19,7 +28,10 @@ export function createBallistics(attackTau = 0.005, releaseTau = 0.1, sampleRate
 
   return {
     process(targetGainDb) {
-      // targetGainDb is from gain computer (≤ 0 for downward)
+      // Validate before touching state: a bad target must not poison the envelope.
+      if (!Number.isFinite(targetGainDb)) {
+        throw new RangeError('targetGainDb must be finite');
+      }
       if (targetGainDb < currentGainDb) {
         // More reduction needed → attack (faster)
         currentGainDb = attackCoeff * currentGainDb + (1 - attackCoeff) * targetGainDb;

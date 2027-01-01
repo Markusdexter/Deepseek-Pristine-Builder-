@@ -1,77 +1,70 @@
 /**
  * Ballistics oracle tests — Item 26
- * Green: attack responds faster than release; independent coeffs; follows target.
- * Red: invalid τ rejected.
+ * Green: independent attack/release response and stable state handling.
+ * Red: invalid parameters and non-finite target gains rejected before state mutation.
  */
 import { createBallistics, processBallisticsBuffer } from './ballistics.mjs';
 import { coeffFromTau } from './tau-coefficient.mjs';
 
 const sr = 48000;
-const attackTau = 0.005;  // 5 ms
-const releaseTau = 0.150; // 150 ms
+const attackTau = 0.005;
+const releaseTau = 0.150;
+const assert = (condition, message) => {
+  if (!condition) throw new Error(`FAIL: ${message}`);
+};
+const throws = (fn, message) => {
+  let didThrow = false;
+  try { fn(); } catch { didThrow = true; }
+  assert(didThrow, message);
+};
+
 const bal = createBallistics(attackTau, releaseTau, sr);
+assert(Math.abs(bal.getAttackCoeff() - coeffFromTau(attackTau, sr)) <= 1e-12, 'attack coefficient');
+assert(Math.abs(bal.getReleaseCoeff() - coeffFromTau(releaseTau, sr)) <= 1e-12, 'release coefficient');
+assert(Math.abs(bal.getAttackCoeff() - bal.getReleaseCoeff()) >= 0.001, 'attack/release are independent');
+console.log('Independent attack/release coefficients green: PASS');
 
-// Coeffs must differ
-const aCoeff = bal.getAttackCoeff();
-const rCoeff = bal.getReleaseCoeff();
-if (Math.abs(aCoeff - coeffFromTau(attackTau, sr)) > 1e-12 || Math.abs(rCoeff - coeffFromTau(releaseTau, sr)) > 1e-12) {
-  console.error('FAIL: coeffs not matching');
-  process.exit(1);
-}
-if (Math.abs(aCoeff - rCoeff) < 0.001) {
-  console.error('FAIL: attack and release coeffs too similar');
-  process.exit(1);
-}
-console.log('Independent attack/release coeffs green: PASS (a:', aCoeff.toFixed(6), 'r:', rCoeff.toFixed(6), ')');
-
-// Attack faster than release: measure time to reach 50% of target
-function timeTo50(bal, target, isAttack) {
-  bal.reset();
-  const steps = sr; // 1s max
-  const targets = new Float64Array(steps).fill(target);
-  const env = processBallisticsBuffer(bal, targets);
-  const half = target * 0.5;
-  for (let i = 0; i < steps; i++) {
-    if ((target < 0 && env[i] <= half) || (target > 0 && env[i] >= half)) {
-      return i / sr * 1000; // ms
-    }
-  }
-  return Infinity;
-}
-
-const attackTime = timeTo50(bal, -12, true);
-const releaseTime = timeTo50(bal, 0, false); // after setting to -12 first? better separate
-console.log('Attack to 50% of -12dB:', attackTime.toFixed(1), 'ms (expect ~3.5ms for 5ms tau)');
-
-// For release, set to deep reduction then release to 0
 bal.reset();
-// force to -12 quickly by feeding many -12
+const attackTargets = new Float64Array(sr).fill(-12);
+const attackEnv = processBallisticsBuffer(bal, attackTargets);
+let attackMs = Infinity;
+for (let i = 0; i < attackEnv.length; i++) {
+  if (attackEnv[i] <= -6) { attackMs = i / sr * 1000; break; }
+}
+assert(attackMs < 20, `attack timing (${attackMs} ms)`);
+
+bal.reset();
 for (let i = 0; i < 1000; i++) bal.process(-12);
 const start = bal.getGainDb();
-const releaseTargets = new Float64Array(sr).fill(0);
-const relEnv = processBallisticsBuffer(bal, releaseTargets);
+const releaseEnv = processBallisticsBuffer(bal, new Float64Array(sr));
 let releaseMs = Infinity;
-for (let i = 0; i < relEnv.length; i++) {
-  if (relEnv[i] >= start * 0.5) { // recovered halfway toward 0
-    releaseMs = i / sr * 1000;
-    break;
-  }
+for (let i = 0; i < releaseEnv.length; i++) {
+  if (releaseEnv[i] >= start * 0.5) { releaseMs = i / sr * 1000; break; }
 }
-console.log('Release to 50% recovery:', releaseMs.toFixed(1), 'ms (expect ~100ms for 150ms tau)');
+assert(releaseMs > 50 && attackMs < releaseMs, `attack ${attackMs} ms must be faster than release ${releaseMs} ms`);
+console.log(`Attack/release response green: PASS (attack ${attackMs.toFixed(2)} ms; release ${releaseMs.toFixed(2)} ms)`);
 
-if (attackTime > 20 || releaseMs < 50 || attackTime >= releaseMs) {
-  console.error('FAIL: attack not faster than release or times unexpected', attackTime, releaseMs);
-  process.exit(1);
+let rejected = 0;
+const invalid = [NaN, Infinity, -Infinity, 0, -1];
+for (const value of invalid) {
+  throws(() => createBallistics(value, releaseTau, sr), `reject attackTau ${value}`); rejected++;
+  throws(() => createBallistics(attackTau, value, sr), `reject releaseTau ${value}`); rejected++;
+  throws(() => createBallistics(attackTau, releaseTau, value), `reject sampleRate ${value}`); rejected++;
 }
-console.log('Attack faster than release green: PASS');
+console.log(`finite parameter red tests green: PASS (${rejected} invalid parameter cases rejected)`);
 
-// Red: bad tau
-try {
-  createBallistics(-0.01, 0.1, sr);
-  console.error('FAIL: should reject negative tau');
-  process.exit(1);
-} catch (e) {
-  console.log('Red test (reject tau<=0): PASS');
+const stateGuard = createBallistics();
+stateGuard.process(-6);
+const before = stateGuard.getGainDb();
+for (const value of [NaN, Infinity, -Infinity]) {
+  throws(() => stateGuard.process(value), `reject targetGainDb ${value}`);
+  assert(Object.is(stateGuard.getGainDb(), before), `state unchanged after targetGainDb ${value}`);
+  rejected++;
 }
+console.log('non-finite target/state-preservation red tests green: PASS');
 
+stateGuard.reset();
+assert(stateGuard.getGainDb() === 0, 'reset returns envelope to unity');
+assert(Number.isFinite(stateGuard.process(-3)), 'finite target still processes');
+console.log('reset and finite recovery green: PASS');
 console.log('Ballistics oracles: ALL PASS');
