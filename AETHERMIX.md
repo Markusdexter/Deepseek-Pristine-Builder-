@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.5** release.
+The current tree is the **v2.6** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **410 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **423 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,18 +41,24 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **152/152** checks. It defaults to
+`tools/browser-check.mjs` currently reports **156/156** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.5 features
+## v2.6 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- Binaural 5.1/7.1.4 HRTF virtual room monitor
+- ADM BWF (`axml`/`chna`) writer and verifier
+- Real-time de-masking auto-EQ
+- Multi-take comping lanes with swipe-comp
+- Headless CLI batch mastering runner (`tools/aethermix-cli.mjs`)
+- Perf pass 2: waveform 25.9x, Bark RFFT 1.64x, bit-exact
 - 4-band lookahead true-peak multiband limiter (`mblimiter`, the 31st kernel)
 - Streaming RF64/W64 output over 4 GB with automatic fallback, plus 5.1 export
 - Translation simulator
