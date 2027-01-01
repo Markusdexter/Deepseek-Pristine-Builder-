@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.8** release.
+The current tree is the **v2.9** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **450 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **460 pass, 0 fail, 0 skip**.
 
 Golden DSP checks:
 
@@ -56,18 +56,26 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **166/166** checks. It defaults to
+`tools/browser-check.mjs` currently reports **172/172** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.8 features
+## v2.9 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- Closed-Loop Master convergence fix: inactive-band detection, EQ/dynamics
+  before the final loudness and TP stage, and a monotonic acceptance gate;
+  it now converges to -14.0 LUFS in 3 passes instead of a bounded stop
+- Partitioned FFT convolution reverb with an IR loader
+- 3-band transient shaper
+- Stem loudness and DR optimizer
+- Mackie/HUI MIDI bridge
+- Mastering certificate with an HTML/SVG spec sheet
 - Reproducible metrics (`tools/metrics.mjs`, `docs/METRICS.md`)
 - Scale-locked pitch and formant auto-tuner (YIN + TD-PSOLA)
 - HPSS plus mid-side stem separation
