@@ -55,6 +55,8 @@ const SHELL = [
   "./src/multi-platform-batch-ui.js",
   "./src/analysis/abc-comparator.js",
   "./src/analysis/abc-comparator-ui.js",
+  "./src/workspace-presets.js",
+  "./src/workspace-presets-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
