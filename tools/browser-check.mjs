@@ -2140,6 +2140,58 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v25M5.panelOk && v25M5.colored && v25M5.grouped && v25M5.csvOk,
     JSON.stringify(v25M5));
 
+
+  // ===== v2.6 Browser Checks (V26-1..V26-4) =====
+  const v26M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixBinauralHrtf.renderPreview();
+    return JSON.stringify({
+      panelOk: document.getElementById('v26BinauralHrtfPanel')?.getAttribute('role') === 'region',
+      layout: r.layout,
+      ch: r.buffer.numberOfChannels,
+      itdFinite: Number.isFinite(r.maxItdMs)
+    });
+  })()`));
+  check("v2.6 M1 (V26-1): Binaural 5.1/7.1.4 Virtual Room HRTF Monitor renders stereo binaural preview",
+    v26M1.panelOk && v26M1.ch === 2 && v26M1.itdFinite,
+    JSON.stringify(v26M1));
+
+  const v26M2 = JSON.parse(await evaluate(`(() => {
+    const rep = window.AetherMixAdmBwf.runVerify();
+    return JSON.stringify({
+      panelOk: document.getElementById('v26AdmBwfPanel')?.getAttribute('role') === 'region',
+      valid: rep.valid,
+      hasChna: rep.hasChna,
+      hasAxml: rep.hasAxml
+    });
+  })()`));
+  check("v2.6 M2 (V26-2): Broadcast ADM BWF (axml/chna) Spatial Metadata Writer & Verifier passes in browser",
+    v26M2.panelOk && v26M2.valid && v26M2.hasChna && v26M2.hasAxml,
+    JSON.stringify(v26M2));
+
+  const v26M3 = JSON.parse(await evaluate(`(() => {
+    const res = window.AetherMixDemasking.runDemask();
+    return JSON.stringify({
+      panelOk: document.getElementById('v26DemaskingPanel')?.getAttribute('role') === 'region',
+      finite: Number.isFinite(res.beforeMaskingDb) && Number.isFinite(res.afterMaskingDb),
+      len: res.output.length
+    });
+  })()`));
+  check("v2.6 M3 (V26-3): Real-Time Dynamic De-Masking Auto-EQ runs 2-track Bark collision ducking in browser",
+    v26M3.panelOk && v26M3.finite && v26M3.len > 0,
+    JSON.stringify(v26M3));
+
+  const v26M4 = JSON.parse(await evaluate(`(() => {
+    const out = window.AetherMixComping.runDemoComp();
+    return JSON.stringify({
+      panelOk: document.getElementById('v26CompingPanel')?.getAttribute('role') === 'region',
+      splices: out.spliceCount,
+      len: out.buffer.length
+    });
+  })()`));
+  check("v2.6 M4 (V26-4): Multi-Take Comping Lanes & Equal-Power Swipe-Comp renders cleanly in browser",
+    v26M4.panelOk && v26M4.splices >= 1 && v26M4.len > 0,
+    JSON.stringify(v26M4));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);
