@@ -1035,65 +1035,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
 });
 
-import "./dsp/dsp-ui.js"; // v1.3 DSP: mastering DSP panel + insert editors
-import "./dsp/spectral-ducking-ui.js"; // v1.6 M2: STFT spectral ducking (#91) live controls
-import "./pdc-ui.js"; // v1.6 M3: Automatic PDC (#89) & BP-2 phase alignment UI
-import "./dsp/track-tools-ui.js"; // v1.6 M4/M5: Track Repair (BP-1) & Time/Pitch (#63) UI
-import "./v16-studio-ux.js"; // v1.6 M6: Master A/B, Markers & Zoom, Shortcuts Overlay, Delivery & BP-4 Audit
-import "./stem-ref-ui.js"; // v1.7 M4: Multi-track stem batch ZIP export & loudness-matched A/B reference
-import "./midi-ui.js"; // v1.7 M5: WebMIDI hardware controller CC mapping & MIDI learn
-import "./preset-morph-ui.js"; // v1.7 M6: Master snapshot morphing & genre calibration assistant
-import "./sidechain-ui.js"; // v1.8 M1: Live external sidechain router for specproc & mbsidechain
-import "./album-sequencer-ui.js"; // v1.8 M2: Album mastering sequencer & CUE sheet
-import "./clip-editing-ui.js"; // v1.8 M4: Non-destructive clip fades & BPM beat-grid snapping
-import "./project-archive-ui.js"; // v1.8 M5: Single-file .aethermix project archive
-import "./qc-report-ui.js"; // v1.8 M8: Mastering QC & Mix Diagnostics report
-import "./analysis/bark-cmaes-ui.js"; // v2.1 M1: 24-Band Bark Masking, CMA-ES Mastering & .fmx Snapshot UI
-import "./dsp/resonance-notch-ui.js"; // v2.1 M2: Auto-Notch Spur Scanner & Live Resonance Suppressor UI
-import "./analysis/bark-ref-match-ui.js"; // v2.1 M4: Reference Bark Spectral Matching & Blind A/B Test UI
-import "./dsp/headroom-budget-ui.js"; // v2.2 M1: Stem-to-Master Headroom Budget & True-Peak Bus Limiter UI
-import "./analysis/phase-sub-ui.js"; // v2.2 M2: Dynamic Phase-Alignment & Sub-Bass Mono Crossover Visualizer
-import "./session-templates-ui.js"; // v2.2 M3: Session Template Library & Genre Mastering Chains
-import "./delivery-verifier-ui.js"; // v2.2 M4: Streaming FLAC Download & Delivery Metadata Verifier
-import "./analysis/mix-readiness-ui.js"; // v2.2 M5: Pre-Master Mix-Readiness Checklist & 1-Click Fixes
-import "./dsp/ms-imager-ui.js"; // v2.3 M1: M/S Dynamic EQ & Band-Split Imager + Goniometer
-import "./low-latency-ui.js"; // v2.3 M2: Zero-Latency / Low-Latency Live Monitoring Mode
-import "./multi-platform-batch-ui.js"; // v2.3 M3: Multi-Platform Batch Master Renderer
-import "./analysis/abc-comparator-ui.js"; // v2.3 M4: 3-Way A/B/C Master Comparator & Bark Diff
-import "./workspace-presets-ui.js"; // v2.3 M5: Keyboard Studio Navigation & Collapsible Workspace Presets
-import "./analysis/spectral-match-blender-ui.js"; // v2.4 M1: Multi-Reference Spectral Match EQ Blender
-import "./dsp/stem-ducking-matrix-ui.js"; // v2.4 M2: Stem-Aware Bus Glue & Sidechain Ducking Matrix
-import "./analysis/downmix-qc-ui.js"; // v2.4 M3: Broadcast & Dolby/Spatial Downmix QC Suite
-import "./macro-morph-pad-ui.js"; // v2.4 M4: Mastering Macro Designer & X/Y Morph Pad
-import "./session-diff-ui.js"; // v2.4 M5: Session Diff & Project Snapshot History Browser
-import "./dsp/multiband-limiter-ui.js"; // v2.5 M1: True-Peak Lookahead 4-Band Multiband Limiter
-import "./rf64-export-ui.js"; // v2.5 M2: RF64/W64 (>4GB) & 5.1 Surround Export
-import "./analysis/translation-sim-ui.js"; // v2.5 M3: Automated Mix-Bus Translation Simulator
-import "./dsp/modulation-matrix-ui.js"; // v2.5 M4: Tempo-Synced LFO & Envelope Modulation Matrix
-import "./stem-organizer-ui.js"; // v2.5 M5: Stem Auto-Coloring, Grouping Presets & Cue-Marker Export
-import "./dsp/binaural-hrtf-ui.js"; // v2.6 M1: Binaural 5.1/7.1.4 Virtual Room & Head-Tracked HRTF Monitor
-import "./adm-bwf-ui.js"; // v2.6 M2: Broadcast ADM BWF (axml/chna) Spatial Metadata Writer & Verifier
-import "./dsp/demasking-autoeq-ui.js"; // v2.6 M3: Real-Time Dynamic De-Masking Auto-EQ
-import "./comping-lanes-ui.js"; // v2.6 M4: Multi-Take Comping Lanes & Swipe-Comp Editor
-import "./analysis/chord-key-detector-ui.js"; // v2.7 M1: Polyphonic Chord & Key Detector + Harmonic Clashes
-import "./dsp/spectral-dereverb-ui.js"; // v2.7 M2: Spectral De-Reverb & Room-Tail Suppressor
-import "./dsp/spatial-object-panner-ui.js"; // v2.7 M3: Loudness-Normalized 3D Spatial Object Panner -> ADM
-import "./broadcast-compliance-ui.js"; // v2.7 M4: Broadcast Loudness Compliance Auto-Fixer
-import "./mix-notes-ui.js"; // v2.7 M5: Interactive Mix Notes & JSON Review Pack
-import "./dsp/pitch-autotuner-ui.js"; // v2.8 M1: Scale-Locked Vocal Pitch & Formant Auto-Tuner
-import "./dsp/stem-separator-ui.js"; // v2.8 M2: HPSS + Mid-Side Vocal-Center Stem Separator
-import "./dsp/analog-media-master-ui.js"; // v2.8 M3: Vinyl & Cassette RIAA/Lathe Simulation
-import "./collab-session-merge-ui.js"; // v2.8 M4: Collaborative Session Merge & CRDT Mix-Note Diffing
-import "./dsp/convolution-reverb-ui.js"; // v2.9 M1: Partitioned Convolution Reverb & IR Loader
-import "./dsp/multiband-transient-shaper-ui.js"; // v2.9 M2: Multi-Band Transient Shaper
-import "./stem-loudness-optimizer-ui.js"; // v2.9 M3: Stem-Level Loudness & DR Optimizer
-import "./mackie-hui-bridge-ui.js"; // v2.9 M4: Mackie/HUI Bi-Directional MIDI Bridge
-import "./mastering-certificate-ui.js"; // v2.9 M5: Audio Mastering Certificate & HTML/SVG Spec Sheet
-import "./dsp/conv-worklet-ui.js"; // v3.0 M1: Zero-Latency Non-Uniform Convolution Worklet Kernel
-import "./dsp/spectral-deesser-ui.js"; // v3.0 M2: Dynamic Spectral De-Esser
-import "./interchange-export-ui.js"; // v3.0 M3: OpenTimelineIO & DAWproject XML Export
-import "./reference-playlist-ui.js"; // v3.0 M4: Reference Playlist Manager & Genre Target Auto-Classifier
-import "./release-bundle-ui.js"; // v3.0 M5: One-Click Release Bundle Generator
+import { initLazyPanels } from "./lazy-panels.js"; // v3.1 M5: Dynamic lazy-loading for 58 secondary studio panels
 import "./ui-coherence.js"; // v2.7 M6: Dark Pro Tabbed Studio Drawer & UI/UX Coherence Pass
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
@@ -1105,3 +1047,5 @@ window.addEventListener("DOMContentLoaded", async () => {
     console.error("AetherMix: mixer workflow failed to initialise", err);
   }
 });
+
+initLazyPanels();

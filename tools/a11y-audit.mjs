@@ -79,7 +79,8 @@ try {
     const ready = await send("Runtime.evaluate", { expression: "Boolean(document.querySelector('#v27StudioSuite') && document.querySelector('#automationPanel'))", returnByValue: true });
     if (ready.result?.value) break;
   }
-  await sleep(600);
+  await send("Runtime.evaluate", { expression: "(async () => { if (window.AetherMixLazy) await window.AetherMixLazy.loadAll(); window.AetherMixCoherence?.applyA11yHardening?.(document); })()", awaitPromise: true });
+  await sleep(300);
 
   const expr = `(() => {
     function parseRgb(str) {

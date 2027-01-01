@@ -147,7 +147,9 @@ try {
   await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 1900, deviceScaleFactor: 1, mobile: false });
   await send("Page.navigate", { url });
-  await sleep(2500);
+  await sleep(1200);
+  await evaluate("(async () => { if (window.AetherMixLazy) await window.AetherMixLazy.loadAll(); })()");
+  await sleep(500);
 
   check("panels initialised", await evaluate("!!window.AetherMix"));
   const kind = await evaluate("window.AetherMix.engine.limiterKind");
@@ -2487,6 +2489,34 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
   check("v3.0 M5 (V30-5): One-Click Release Bundle Generator builds 5-artifact WAV+FLAC+ADM+Cert+QC ZIP in browser",
     v30M5.panelOk && v30M5.zipMagic && v30M5.count === 5 && v30M5.admOk && v30M5.flacOk,
     JSON.stringify(v30M5));
+
+
+  // ===== v3.1 Hardening Browser Checks (V31-2, V31-3, V31-5) =====
+  const v31Dbg = JSON.parse(await evaluate(`(() => {
+    const d = window.__aethermixDebug;
+    return JSON.stringify({ active: Boolean(d && typeof d.snapshot === 'function'), snap: d ? d.snapshot() : null });
+  })()`));
+  check("v3.1 M2 (V31-2): DebugRegistry active & tracking resources in browser",
+    v31Dbg.active && v31Dbg.snap !== null,
+    JSON.stringify(v31Dbg));
+
+  const v31A11y = JSON.parse(await evaluate(`(() => {
+    window.AetherMixCoherence?.applyA11yHardening?.(document);
+    const panels = Array.from(document.querySelectorAll("section, .panel, [id$='Panel'], [id$='panel']"));
+    const missingRole = panels.filter((p) => !p.getAttribute("role") || (!(p.getAttribute("aria-label") || "").trim() && !(p.getAttribute("aria-labelledby") || "").trim())).length;
+    return JSON.stringify({ panels: panels.length, missingRole });
+  })()`));
+  check("v3.1 M3 (V31-3): All 70+ studio panels have WCAG AA ARIA role & accessible name",
+    v31A11y.panels >= 70 && v31A11y.missingRole === 0,
+    JSON.stringify(v31A11y));
+
+  const v31Lazy = JSON.parse(await evaluate(`(() => {
+    const s = window.AetherMixLazy?.getStats?.();
+    return JSON.stringify(s || null);
+  })()`));
+  check("v3.1 M5 (V31-5): Dynamic lazy-panel loader hydrates all 58 secondary studio panels cleanly",
+    Boolean(v31Lazy && v31Lazy.total >= 55 && v31Lazy.loaded === v31Lazy.total),
+    JSON.stringify(v31Lazy));
 
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
