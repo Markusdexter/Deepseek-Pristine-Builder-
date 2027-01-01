@@ -109,6 +109,8 @@ const SHELL = [
   "./src/dsp/multiband-transient-shaper-ui.js",
   "./src/stem-loudness-optimizer.js",
   "./src/stem-loudness-optimizer-ui.js",
+  "./src/mackie-hui-bridge.js",
+  "./src/mackie-hui-bridge-ui.js",
   "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",

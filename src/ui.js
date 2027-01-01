@@ -1087,6 +1087,7 @@ import "./collab-session-merge-ui.js"; // v2.8 M4: Collaborative Session Merge &
 import "./dsp/convolution-reverb-ui.js"; // v2.9 M1: Partitioned Convolution Reverb & IR Loader
 import "./dsp/multiband-transient-shaper-ui.js"; // v2.9 M2: Multi-Band Transient Shaper
 import "./stem-loudness-optimizer-ui.js"; // v2.9 M3: Stem-Level Loudness & DR Optimizer
+import "./mackie-hui-bridge-ui.js"; // v2.9 M4: Mackie/HUI Bi-Directional MIDI Bridge
 import "./ui-coherence.js"; // v2.7 M6: Dark Pro Tabbed Studio Drawer & UI/UX Coherence Pass
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
