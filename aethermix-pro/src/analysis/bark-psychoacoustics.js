@@ -43,9 +43,26 @@ const _BARK_SCRATCH = new Map();
 function getBarkScratch(N) {
   let s = _BARK_SCRATCH.get(N);
   if (s) return s;
+  const half = N >> 1;
   const win = new Float64Array(N);
   for (let i = 0; i < N; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
-  s = { win, re: new Float64Array(N), im: new Float64Array(N), power: new Float64Array((N >> 1) + 1) };
+  // Precomputed twiddles for N/2 -> N Real-FFT unpack: exp(-i * 2*pi*k / N)
+  const rCos = new Float64Array(half);
+  const rSin = new Float64Array(half);
+  const angStep = (-2 * Math.PI) / N;
+  for (let k = 0; k < half; k++) {
+    rCos[k] = Math.cos(angStep * k);
+    rSin[k] = Math.sin(angStep * k);
+  }
+  s = {
+    half,
+    win,
+    re: new Float64Array(half),
+    im: new Float64Array(half),
+    rCos,
+    rSin,
+    power: new Float64Array(half + 1)
+  };
   _BARK_SCRATCH.set(N, s);
   return s;
 }
@@ -91,21 +108,59 @@ export function computeBarkSpectrum(samples, sampleRate = 48000, fftSize = 4096)
   const src = samples && typeof samples.getChannelData === "function" ? samples.getChannelData(0) : samples;
   const N = Math.max(256, 1 << Math.round(Math.log2(fftSize)));
   const hop = N >> 1;
-  const { win, re, im, power } = getBarkScratch(N);
+  const { half, win, re, im, rCos, rSin, power } = getBarkScratch(N);
   power.fill(0);
+  const scale = 1 / (N * N * 0.25);
 
   let frames = 0;
   for (let start = 0; start < src.length; start += hop) {
     re.fill(0); im.fill(0);
     const copyLen = Math.min(N, src.length - start);
-    for (let i = 0; i < copyLen; i++) {
-      const s = src[start + i];
-      re[i] = (Number.isFinite(s) ? s : 0) * win[i];
+    // Pack even samples into re[j], odd samples into im[j] for N/2-point Real-FFT
+    const pairs = copyLen >> 1;
+    for (let j = 0; j < pairs; j++) {
+      const idx = j << 1;
+      const s0 = src[start + idx];
+      const s1 = src[start + idx + 1];
+      re[j] = (Number.isFinite(s0) ? s0 : 0) * win[idx];
+      im[j] = (Number.isFinite(s1) ? s1 : 0) * win[idx + 1];
     }
+    if (copyLen & 1) {
+      const sLast = src[start + copyLen - 1];
+      re[pairs] = (Number.isFinite(sLast) ? sLast : 0) * win[copyLen - 1];
+    }
+
     fftRadix2(re, im);
-    const scale = 1 / (N * N * 0.25);
-    for (let k = 0; k <= (N >> 1); k++) {
-      power[k] += (re[k] * re[k] + im[k] * im[k]) * scale;
+
+    // Unpack DC (k=0) and Nyquist (k=N/2)
+    const dc = re[0] + im[0];
+    const nyq = re[0] - im[0];
+    power[0] += dc * dc * scale;
+    power[half] += nyq * nyq * scale;
+
+    // Unpack bins k = 1 .. N/4 and mirror bins half - k simultaneously
+    const quarter = half >> 1;
+    for (let k = 1; k <= quarter; k++) {
+      const mk = half - k;
+      const rk = re[k], ik = im[k];
+      const rmk = re[mk], imk = im[mk];
+
+      const er = 0.5 * (rk + rmk);
+      const ei = 0.5 * (ik - imk);
+      const or = 0.5 * (ik + imk);
+      const oi = 0.5 * (rmk - rk);
+
+      const wr = rCos[k], wi = rSin[k];
+      const tr = wr * or - wi * oi;
+      const ti = wr * oi + wi * or;
+
+      const xkr = er + tr, xki = ei + ti;
+      power[k] += (xkr * xkr + xki * xki) * scale;
+
+      if (k !== mk) {
+        const xmkr = er - tr, xmki = ti - ei;
+        power[mk] += (xmkr * xmkr + xmki * xmki) * scale;
+      }
     }
     frames++;
     if (start + N >= src.length) break;

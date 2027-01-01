@@ -1,3 +1,19 @@
+## [2.6.0] — 2027-01-01
+
+### Added
+- **Binaural 5.1 / 7.1.4 Virtual Room & Head-Tracked HRTF Monitor (V26-1)**: Woodworth spherical-head fractional-delay ITD, contralateral head-shadow ILD filtering, height-channel elevation cues, head-tracking yaw/pitch rotation, and early room reflections (`src/dsp/binaural-hrtf-v26.js`, `src/dsp/binaural-hrtf-ui.js`).
+- **Pure-JS Broadcast ADM BWF (`axml` / `chna`) Spatial Metadata Writer & Verifier (V26-2)**: ITU-R BS.2076-2 `axml` XML and EBU Tech 3364 `chna` binary channel-assignment chunk embedding & cross-reference verification for RIFF/RF64 WAVs (`src/adm-bwf.js`, `src/adm-bwf-ui.js`).
+- **Real-Time Dynamic De-Masking Auto-EQ (V26-3)**: Live 2-track 24-band Bark collision detector & envelope-followed dynamic peaking EQ ducker between priority (Vocal) and target (Instrument) buses (`src/dsp/demasking-autoeq.js`, `src/dsp/demasking-autoeq-ui.js`).
+- **Multi-Take Comping Lanes & Equal-Power Swipe-Comp Editor (V26-4)**: Non-overlapping swipe-comp region manager with automatic equal-power cosine/sine crossfades at every splice boundary (`src/comping-lanes.js`, `src/comping-lanes-ui.js`).
+- **Headless CLI Batch Mastering Runner (V26-5)**: Pure Node ES module CLI (`tools/aethermix-cli.mjs`) with `--help`, `.fmx` chain validation, multi-platform WAV/RF64/FLAC renders, Downmix QC, and structured `--qc-json` output.
+- **Hot-Path Performance Pass 2 (V26-6 / M6)**: Packed N/2 Real-FFT for Bark spectrum (161.45 → 98.39 ms, 1.64× faster, bit-exact), branchless mirrored circular ring in `meter-processor.js` (47.97 → 40.95 ms, 1.17× faster, bit-exact), and WeakMap peak mipmap cache in `drawWaveform` (95.18 → 3.68 ms, 25.86× faster, bit-exact).
+
+### Verified
+- **Unit Suite**: 423 PASS / 0 FAIL / 0 SKIP (up from 410 in v2.5.0)
+- **Headless Browser Suite**: 156/156 PASS, 0 console errors (up from 152 in v2.5.0)
+
+---
+
 ## [2.5.0] — 2027-01-01
 
 ### Added

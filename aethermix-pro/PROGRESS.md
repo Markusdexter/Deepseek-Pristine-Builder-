@@ -1,5 +1,14 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.6.0 — 2027-01-01 (v26 -> master)
+- **M1 (V26-1)**: Binaural 5.1 / 7.1.4 Virtual Room & Head-Tracked HRTF Monitor Renderer + UI.
+- **M2 (V26-2)**: Pure-JS Broadcast ADM BWF (`axml` / `chna`) Spatial Metadata Writer & Verifier + UI.
+- **M3 (V26-3)**: Real-Time Dynamic De-Masking Auto-EQ (2-track 24-band Bark collision ducking) + UI.
+- **M4 (V26-4)**: Multi-Take Comping Lanes & Equal-Power Crossfaded Swipe-Comp Editor + UI.
+- **M5 (V26-5)**: Headless CLI Batch Mastering Runner (`tools/aethermix-cli.mjs`, `.fmx`, multi-platform, QC JSON).
+- **M6 (Perf Pass 2)**: Real-FFT Bark (1.64×), mirrored-ring worklet TP (1.17×), WeakMap waveform cache (25.86×) — all bit-exact.
+- **Checks**: **423/423 unit tests PASS**, **156/156 browser checks PASS**, **0 console errors**.
+
 ## v2.5.0 — 2027-01-01 (v25 -> master)
 - **M1 (V25-1)**: True-Peak Lookahead 4-Band Multiband Limiter (`mblimiter`, 31st kernel) + UI.
 - **M2 (V25-2)**: Streaming RF64 / W64 (> 4 GB) WAV writers, automatic RF64 fallback in `src/exporter.js`, & 5.1 Surround export.
