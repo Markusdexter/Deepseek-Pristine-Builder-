@@ -74,5 +74,5 @@ function mountDuckingMatrixUI() {
 
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountDuckingMatrixUI);
-  else mountDuckingMatrixUI();
+  else queueMicrotask(mountDuckingMatrixUI);
 }

@@ -102,5 +102,5 @@ function mountMacroMorphUI() {
 
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountMacroMorphUI);
-  else mountMacroMorphUI();
+  else queueMicrotask(mountMacroMorphUI);
 }

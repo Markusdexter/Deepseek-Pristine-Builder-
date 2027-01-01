@@ -69,5 +69,5 @@ function mountSessionDiffUI() {
 
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSessionDiffUI);
-  else mountSessionDiffUI();
+  else queueMicrotask(mountSessionDiffUI);
 }

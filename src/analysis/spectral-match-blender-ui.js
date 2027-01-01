@@ -104,5 +104,5 @@ function mountSpectralBlenderUI() {
 
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountSpectralBlenderUI);
-  else mountSpectralBlenderUI();
+  else queueMicrotask(mountSpectralBlenderUI);
 }

@@ -48,5 +48,5 @@ function mountDownmixQcUI() {
 
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountDownmixQcUI);
-  else mountDownmixQcUI();
+  else queueMicrotask(mountDownmixQcUI);
 }
