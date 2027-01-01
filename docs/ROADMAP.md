@@ -395,8 +395,8 @@ Status Legend:
 ## v3.0 Next Queue (PENDING)
 | ID | Item | Status |
 |---|---|---|
-| V30-1 | Real-Time AudioWorklet Partitioned Convolution Reverb Insert Kernel (Zero-Latency First Block) | PENDING |
-| V30-2 | Dynamic Spectral De-Esser & Sibilance Split-Band Compressor (4–11 kHz Adaptive Ratio) | PENDING |
-| V30-3 | Full Session Project Export to OpenTimelineIO / DAWproject XML Interchange Format | PENDING |
-| V30-4 | Adaptive Loudness-Normalized Reference Playlist Manager & Genre Target Auto-Classifier | PENDING |
-| V30-5 | End-to-End Mastering Pipeline Presets & One-Click Release Bundle Generator (WAV+FLAC+ADM+Cert) | PENDING |
+| V30-1 | Real-Time AudioWorklet Partitioned Convolution Reverb Insert Kernel (Zero-Latency First Block) | DONE |
+| V30-2 | Dynamic Spectral De-Esser & Sibilance Split-Band Compressor (4–11 kHz Adaptive Ratio) | DONE |
+| V30-3 | Full Session Project Export to OpenTimelineIO / DAWproject XML Interchange Format | DONE |
+| V30-4 | Adaptive Loudness-Normalized Reference Playlist Manager & Genre Target Auto-Classifier | DONE |
+| V30-5 | End-to-End Mastering Pipeline Presets & One-Click Release Bundle Generator (WAV+FLAC+ADM+Cert) | DONE |

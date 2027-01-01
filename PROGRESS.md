@@ -1,5 +1,9 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v3.0.0 (2027-01-01) — Major Release: Zero-Latency Convolution, Spectral De-Esser, OTIO/DAWproject, Reference Playlist & One-Click Release Bundle
+- Refined Closed-Loop Master band-activity detection (absolute noise-floor + dynamic range) and completed **V30-1..V30-5** + **`docs/RELEASE-3.0.md`**.
+- **470/470 unit tests PASS** (up from 460 in v2.9.0); **6/6 Golden DSP benchmarks PASS**; **177/177 browser checks PASS, 0 console errors** (up from 172 in v2.9.0).
+
 ## v2.9.0 (2027-01-01) — Closed-Loop Convergence Fix, Partitioned Convolution, Transient Shaper, Stem Optimizer, Mackie/HUI MIDI & Mastering Certificate
 - Fixed **PRIORITY M0** Closed-Loop Master convergence (`CONVERGED` in 3 passes, `-14.0 LUFS`, monotonic error `5.41 → 3.80`, verified in `docs/screenshot-v29-closed-loop.png`) and completed **V29-1..V29-5**.
 - **460/460 unit tests PASS** (up from 450 in v2.8.0); **6/6 Golden DSP benchmarks PASS**; **172/172 browser checks PASS, 0 console errors** (up from 166 in v2.8.0).
