@@ -1,3 +1,4 @@
+import { getClosedLoopLive } from "./closed-loop-live.js";
 /**
  * AetherMix Pro — Preset Manager & Session Serialization
  *
@@ -34,6 +35,7 @@ export function captureSessionState(engine) {
         imager: engine.masterImager.getState(),
         limiter: engine.masterLimiter.getState(),
         outputDb: engine.masterVolumeDb,
+        ...(engine.closedLoopMaster?.stages.length ? { closedLoop: engine.closedLoopMaster.getState() } : {}),
         dsp: engine.masterDsp ? engine.masterDsp.getState() : undefined // v1.3 DSP
       }
     : null;
@@ -145,6 +147,13 @@ export function applySessionState(engine, state, opts = {}) {
   }
 
   if (state.master) applyMasterState(engine, state.master);
+  if (state.master) {
+    if (Array.isArray(state.master.closedLoop) && state.master.closedLoop.length) {
+      getClosedLoopLive(engine).setState(state.master.closedLoop);
+    } else if (engine.closedLoopMaster) {
+      engine.closedLoopMaster.setState([]);
+    }
+  }
   if (state.auxBuses) {
     if (state.auxBuses.reverb && engine.reverbBus) engine.reverbBus.setState(state.auxBuses.reverb);
     if (state.auxBuses.delay && engine.delayBus) engine.delayBus.setState(state.auxBuses.delay);

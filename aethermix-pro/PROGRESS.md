@@ -1,5 +1,15 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.0.0 — 2027-01-01 (v20 -> master)
+- **M0 (v1.8-fixed port)**: Verified all 6 claims; ported 5 fixes + 4 regression suites (+22 tests), kept master's superior v1.9 `.aethermix` transactional archive restore.
+- **M1 (V20-1)**: 24-band Bark psychoacoustics (Schroeder spreading) + `sub80bus` AudioWorklet kernel.
+- **M2 (V20-2)**: Evolutionary sep-CMA-ES closed-loop mastering optimizer (`src/analysis/cmaes-master.js`).
+- **M3 (V20-3)**: Portable 4-layer `.fmx` optimization snapshot (< 15 KB JSON + CRC-32, `src/fmx-snapshot.js`).
+- **M4 (V20-4)**: Comb & Harmonic Notch Filterbank (`harmnotch`) + Median-MAD spur detector (`src/dsp/harmonic-notch-v20.js`).
+- **M5 (V20-5)**: Headless Audio QA assertion helper (`src/audio-assert.js`).
+- **M6 (V20-6)**: Levinson-Durbin LPC encoding (order 8, 12-bit QLP) in pure-JS FLAC encoder (`src/flac-codec.js`).
+- **Checks**: **340/340 unit tests PASS**, **127/127 browser checks PASS**, **0 console errors**.
+
 - **Baseline**: `292fe78` (v1.8.0: 289 unit tests, 118/118 browser checks, 0 console errors)
 - **Final v1.9 Status**: **305/305 unit tests PASS**, **123/123 browser checks PASS**, **0 console errors**
 - **Net Change (v1.9)**: **+2,483 insertions / −49 deletions** across 20 files (code & tests)

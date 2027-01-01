@@ -729,8 +729,10 @@ try {
     "for (let i = 0; i < 60 && applyBtn.disabled; i++) await new Promise(r => setTimeout(r, 100));" +
     "const cards = document.querySelectorAll('#clMetricsGrid .cl-metric-card').length;" +
     "const status = (document.getElementById('clStatusText') || {}).textContent || '';" +
-    "if (!applyBtn.disabled) applyBtn.click();" +
-    "return JSON.stringify({ ok: !applyBtn.disabled && cards >= 5, cards, status });" +
+    "const ready = !applyBtn.disabled;" +
+    "if (ready) applyBtn.click();" +
+    "const applied = ((document.getElementById('clStatusText') || {}).textContent || '').startsWith('Applied');" +
+    "return JSON.stringify({ ok: ready && applied && applyBtn.disabled && cards >= 5, cards, status, applied });" +
     "})()");
   const clRes = JSON.parse(clCheck);
   check("v1.4 Closed-Loop Master tab renders, runs offline passes & applies chain", clRes.ok, clCheck);
@@ -1031,7 +1033,7 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v16M5.applied && v16M5.newLen > v16M5.origLen * 1.2 && v16M5.revertedLen === v16M5.origLen,
     JSON.stringify(v16M5));
 
-  const v16M6 = JSON.parse(await evaluate("(() => {" +
+  const v16M6 = JSON.parse(await evaluate("(async () => {" +
     "const ux = window.AetherMix.studioUx;" +
     "document.getElementById('btnV16SaveA').click();" +
     "document.getElementById('btnV16SaveB').click();" +
@@ -1048,6 +1050,7 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     "document.getElementById('btnV16CloseSc').click();" +
     "const modalClosed = !document.getElementById('v16ShortcutsModal').classList.contains('open');" +
     "document.getElementById('btnDaRunAudit').click();" +
+    "for (let i = 0; i < 60 && document.querySelectorAll('#daResultsWrap tbody tr').length === 0; i++) await new Promise(r => setTimeout(r, 100));" +
     "const auditRows = document.querySelectorAll('#daResultsWrap tbody tr').length;" +
     "const hierText = document.getElementById('daHierarchyWrap').textContent;" +
     "return JSON.stringify({ activeSlot, zoomAfterIn, zoomAfterFit, markerCount, modalOpen, modalClosed, auditRows, hierOk: hierText.includes('BP-4') });" +
@@ -1634,6 +1637,92 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
   check("v1.9 M5 (V19-5): chebyshaper & hilbertwide run in AudioWorklet & render offline cleanly",
     v19Dsp.length === 2 && v19Dsp.every(r => r.kind === 'worklet' && !r.bad && r.pk > 0.01),
     JSON.stringify(v19Dsp));
+
+
+  // ── v2.0 Browser Checks ────────────────────────────────────────────────────
+  const v20Xss = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const t = api.engine.tracks[0];
+    const origName = t.name;
+    t.name = '<img id="v20XssProbe" src=x onerror="window.__v20XssFired=true">Bass';
+    api.ui?.renderTracks?.();
+    await new Promise(r => setTimeout(r, 40));
+    const injected = !!document.getElementById('v20XssProbe') || !!window.__v20XssFired;
+    const hasEscaped = document.body.innerText.includes('<img id="v20XssProbe"');
+    t.name = origName;
+    api.ui?.renderTracks?.();
+    return JSON.stringify({ injected, hasEscaped });
+  })()`));
+  check("v2.0 M0 (XSS fix): track names with HTML/script payloads render as escaped plain text",
+    !v20Xss.injected && v20Xss.hasEscaped,
+    JSON.stringify(v20Xss));
+
+  const v20Dsp = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    const t = e.tracks[0];
+    const out = [];
+    for (const type of ['sub80bus', 'harmnotch']) {
+      const slot = t.addInsert(type);
+      await new Promise(r => setTimeout(r, 60));
+      const kind = slot.processor.kind || 'worklet';
+      const buf = await e.renderOffline();
+      const ch0 = buf.getChannelData(0);
+      let pk = 0, bad = false;
+      for (let i = 0; i < ch0.length; i++) {
+        if (!Number.isFinite(ch0[i])) { bad = true; break; }
+        const a = Math.abs(ch0[i]);
+        if (a > pk) pk = a;
+      }
+      t.removeInsert(slot.id);
+      out.push({ type, kind, pk: Number(pk.toFixed(4)), bad });
+    }
+    return JSON.stringify(out);
+  })()`));
+  check("v2.0 M1+M4 (V20-1/V20-4): sub80bus & harmnotch run in AudioWorklet & render offline cleanly",
+    v20Dsp.length === 2 && v20Dsp.every(r => r.kind === 'worklet' && !r.bad && r.pk > 0.01),
+    JSON.stringify(v20Dsp));
+
+  const v20BarkCma = JSON.parse(await evaluate(`(async () => {
+    const bark = await import('./src/analysis/bark-psychoacoustics.js');
+    const cma = await import('./src/analysis/cmaes-master.js');
+    const sr = 48000, N = 8192;
+    const x = new Float32Array(N);
+    for (let i = 0; i < N; i++) x[i] = 0.25 * Math.sin(2 * Math.PI * 1000 * i / sr);
+    const spec = bark.computeBarkSpectrum(x, sr);
+    const fakeBuf = { sampleRate: sr, length: N, numberOfChannels: 2, getChannelData: () => x };
+    const opt = cma.optimizeMasterChainCmaEs(fakeBuf, { targetLufs: -14, maxGenerations: 6, seed: 7 });
+    return JSON.stringify({
+      bands: spec.bandEnergiesDb.length,
+      maskLen: spec.maskingThresholdsDb.length,
+      bestLoss: Number(opt.bestLoss.toFixed(3)),
+      lufs: Number((opt.bestMetrics.lufs ?? opt.bestMetrics.integratedLufs ?? 0).toFixed(2)),
+    });
+  })()`));
+  check("v2.0 M1+M2 (V20-1/V20-2): 24-band Bark masking & CMA-ES closed-loop optimizer run in browser",
+    v20BarkCma.bands === 24 && v20BarkCma.maskLen === 24 && Number.isFinite(v20BarkCma.bestLoss) && Number.isFinite(v20BarkCma.lufs),
+    JSON.stringify(v20BarkCma));
+
+  const v20FmxQa = JSON.parse(await evaluate(`(async () => {
+    const fmx = await import('./src/fmx-snapshot.js');
+    const qa = await import('./src/audio-assert.js');
+    const flac = await import('./src/flac-codec.js');
+    const snap = fmx.buildFmxSnapshot({ name: 'BrowserV20', sampleRate: 48000, bitDepth: 24, stemDeltas: [{ id: 's1', name: 'Vox', gainDb: 1.2 }] });
+    const ser = fmx.serializeFmxSnapshot(snap);
+    const parsed = fmx.parseFmxSnapshot(ser);
+    const sr = 48000, N = 4096;
+    const sig = new Float32Array(N);
+    for (let i = 0; i < N; i++) sig[i] = 0.2 * Math.sin(2 * Math.PI * 440 * i / sr);
+    const suite = qa.runAudioQaSuite({ left: sig, right: sig, sampleRate: sr, maxPeakDb: -6, expectedFrequencyHz: 440, minPhaseCorrelation: 0.9 });
+    const pcm16 = new Int32Array(2048);
+    for (let i = 0; i < pcm16.length; i++) pcm16[i] = Math.round(0.3 * Math.sin(2 * Math.PI * 330 * i / sr) * 32000);
+    const enc = flac.encodeFlacInt([pcm16], sr, 16, { useLpc: true });
+    const dec = flac.decodeFlac(enc);
+    const flacExact = dec.intChannels[0][100] === pcm16[100] && dec.intChannels[0][1000] === pcm16[1000];
+    return JSON.stringify({ fmxBytes: ser.length, fmxTitle: parsed.name, qaPass: suite.passed, flacExact });
+  })()`));
+  check("v2.0 M3+M5+M6 (V20-3/V20-5/V20-6): .fmx snapshot (<15KB), Audio QA suite & FLAC LPC run in browser",
+    v20FmxQa.fmxBytes < 15360 && v20FmxQa.fmxTitle === 'BrowserV20' && v20FmxQa.qaPass && v20FmxQa.flacExact,
+    JSON.stringify(v20FmxQa));
 
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
