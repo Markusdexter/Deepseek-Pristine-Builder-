@@ -278,6 +278,17 @@ Status Legend:
 | **V18-8** | Mastering QC | Mastering QC & mix diagnostics report (DC offset, clips, 6-platform matrix) | **DONE** | `src/qc-report.js`, `src/qc-report-ui.js`, `tests/v18-qc-report.test.mjs`; browser check V18-8 |
 | **V18-9** | Spatial / Mid-Side | Stereo field & mid/side mastering processor AudioWorklet insert (`stereofield`) | **DONE** | `src/dsp/stereo-field-v18.js`, `tests/v18-stereo-field.test.mjs`; browser check M3/M6/M7/M9 |
 | **V18-QA** | Quality Pass | Dispose removed/replaced AudioWorklet inserts (incl. dynamic-EQ worklet) to stop audio-thread leaks; zero horizontal overflow | **DONE** | `src/audio-engine.js`, `src/dynamic-eq.js`, `src/worklets/dynamic-eq-processor.js`, `tests/v18-qa-leaks.test.mjs`; browser QA checks |
+| **V19-1** | Mastering Delivery | Red Book DDP 2.00 image export (DDPID, DDPMS, DDPPQ, 44.1kHz sector-aligned IMAGE.DAT + CHECKSUM.TXT ZIP) alongside CUE sheet | **DONE** | `src/album-sequencer.js`, `src/album-sequencer-ui.js`, `tests/v19-ddp-export.test.mjs`; browser check V19-1 |
+| **V19-2** | Collaboration / Codec | Pure-JS RFC 9639 FLAC encoder/decoder (16/24-bit, CRC-8/16, MD5, mid-side, Rice2) & optional FLAC stems in `.aethermix` archives | **DONE** | `src/flac-codec.js`, `src/project-archive.js`, `src/project-archive-session.js`, `src/project-archive-ui.js`, `tests/v19-flac-codec.test.mjs`; browser check V19-2 |
+| **V19-3** | Audio Editing | Draggable fade-in/out handles on timeline canvas overlay with curve preview & keyboard arrow control | **DONE** | `src/clip-editing.js`, `src/clip-editing-ui.js`, `tests/v19-timeline-fades.test.mjs`; browser check V19-3 |
+| **V19-4** | Quality Pass | v1.8 QA: ARIA regions/live status across all 5 panels & full undo/redo for archive import and sidechain routes | **DONE** | `src/sidechain-router.js`, `src/sidechain-ui.js`, `src/project-archive-session.js`, `tests/v19-v18-qa-undo.test.mjs`; browser check V19-4 |
+| **V19-5a** | `godmode-master-compendium.md §2.2` | Chebyshev Polynomial Harmonic Synthesis (`chebyshaper`, T1..T5 with exact ADAA1 antiderivatives & DC blocker) AudioWorklet insert | **DONE** | `src/dsp/cheby-hilbert-v19.js`, `src/dsp/processors.js`, `tests/v19-cheby-hilbert.test.mjs`; browser check V19-5 |
+| **V19-5b** | `godmode-master-compendium.md §2.2` | Hilbert Transform Mono-Safe Stereo Widener (`hilbertwide`, 2x4th-order APF quadrature, zero mono cancellation) AudioWorklet insert | **DONE** | `src/dsp/cheby-hilbert-v19.js`, `src/dsp/processors.js`, `tests/v19-cheby-hilbert.test.mjs`; browser check V19-5 |
+| **V20-1** | `godmode-master-compendium.md §2.3` | 24-Band Bark Psychoacoustic Analysis with Schroeder Spreading Function & Bricasti-style Sub-80 Hz parallel engine | **PENDING** | Queued for v2.0 |
+| **V20-2** | `godmode-master-compendium.md §2.4` | Evolutionary CMA-ES Parameter Optimizer for 28-D closed-loop mastering | **PENDING** | Queued for v2.0 |
+| **V20-3** | `godmode-master-compendium.md §2.4` | Portable 4-Layer `.fmx` Optimization Snapshot export/import (< 15 KB JSON) | **PENDING** | Queued for v2.0 |
+| **V20-4** | `spectrath-axioms-verification.md` | Comb & Harmonic Notch Filterbank for neural codec artifact mitigation | **PENDING** | Queued for v2.0 |
+| **V20-5** | `godmode-master-compendium.md §5.1` | Headless Audio QA Assertion Helper (`assertPeak`, `assertFrequency`, `assertNoClipping`) | **PENDING** | Queued for v2.0 |
 
 ---
 
@@ -288,8 +299,8 @@ Status Legend:
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
-| Part 4 — v1.6–v1.8 Integration, AudioWorklet DSP & Studio UX | 24 | 0 | 0 | 0 | 24 |
-| **Total Roadmap Items** | **162** | **0** | **0** | **5** | **167** |
+| Part 4 — v1.6–v1.9 Integration, AudioWorklet DSP & Studio UX | 30 | 0 | 5 | 0 | 35 |
+| **Total Roadmap Items** | **168** | **0** | **5** | **5** | **178** |
 
 ## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
@@ -301,10 +312,10 @@ Status Legend:
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
 
-## Next 5 Targets (v1.9 Queue)
+## Next 5 Targets (v2.0 Queue)
 
-1. **V19-1** — DDP image export (DDPID/DDPMS + audio image) alongside the album CUE sheet (V18-2 delivered CUE only).
-2. **V19-2** — Optional FLAC stem encoding inside the `.aethermix` archive to shrink project files (V18-5 stores 32-bit float WAV).
-3. **V19-3** — Draggable fade handles drawn on the timeline canvas for clip fades (V18-4 fades are applied from the clip-edit panel).
-4. **V19-4** — Fresh quality pass over the v1.8 panels and inserts (layout, keyboard access, undo coverage for archive import and sidechain routes).
-5. **V19-5** — Re-read the guiding documents for any requirements not yet captured on this roadmap, and queue them.
+1. **V20-1** — 24-Band Bark Psychoacoustic Analysis with Schroeder Spreading Function & Bricasti-style Sub-80 Hz parallel engine (`godmode-master-compendium.md §2.3`).
+2. **V20-2** — Evolutionary CMA-ES Parameter Optimizer for 28-D closed-loop mastering (`godmode-master-compendium.md §2.4`).
+3. **V20-3** — Portable 4-Layer `.fmx` Optimization Snapshot export/import (< 15 KB JSON, `godmode-master-compendium.md §2.4`).
+4. **V20-4** — Comb & Harmonic Notch Filterbank for neural codec artifact mitigation (`spectrath-axioms-verification.md`).
+5. **V20-5** — Headless Audio QA Assertion Helper (`assertPeak`, `assertFrequency`, `assertNoClipping`, `godmode-master-compendium.md §5.1`).
