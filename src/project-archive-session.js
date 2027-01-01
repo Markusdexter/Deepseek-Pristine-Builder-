@@ -1,4 +1,4 @@
-import { packProjectArchive, unpackProjectArchive, decodeProjectWav } from "./project-archive.js";
+import { packProjectArchive, unpackProjectArchive, decodeProjectAudio } from "./project-archive.js";
 import { captureSessionState, applySessionState, SESSION_FORMAT } from "./presets.js";
 import { DSP_INSERT_TYPES } from "./dsp/processors.js";
 import { installMasterDsp } from "./dsp/dsp-host.js";
@@ -36,7 +36,9 @@ export async function saveEngineProjectArchive(engine, name, extras = {}) {
       bpm: fades.bpm, snapEnabled: fades.snapEnabled, subdivision: fades.subdivision,
     };
   }
-  return packProjectArchive({ name }, session, tracks, { bitDepth: 32, originalBuffers });
+  const audioFormat = extras.audioFormat === "flac" ? "flac" : "wav";
+  const bitDepth = audioFormat === "flac" ? 24 : 32;
+  return packProjectArchive({ name }, session, tracks, { audioFormat, bitDepth, originalBuffers });
 }
 
 function validateTrack(t) {
@@ -67,7 +69,7 @@ function prepare(bytes) {
   const ids = new Set();
   const audio = [];
   const originals = new Map();
-  const legacy = meta.audioEncoding !== "wav-v2";
+  const legacy = meta.audioEncoding !== "wav-v2" && meta.audioEncoding !== "flac-v1";
   if (!legacy && !isObject(session.fullState)) {
     throw new Error("This archive does not contain a complete session.");
   }
@@ -78,10 +80,10 @@ function prepare(bytes) {
     if (!t.audioPath) throw new Error("Project archive is missing audio for track: " + (t.name || t.id));
     audio.push({
       id: t.id, name: t.name || "Track", color: t.color,
-      audio: decodeProjectWav(unpacked.audioFiles.get(t.audioPath), { allowLegacy: legacy }),
+      audio: decodeProjectAudio(unpacked.audioFiles.get(t.audioPath), { allowLegacy: legacy }),
     });
     if (t.originalAudioPath) {
-      originals.set(t.id, decodeProjectWav(
+      originals.set(t.id, decodeProjectAudio(
         unpacked.originalAudioFiles.get(t.originalAudioPath), { allowLegacy: legacy }
       ));
     }

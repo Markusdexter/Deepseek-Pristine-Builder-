@@ -31,6 +31,7 @@ const SHELL = [
   "./src/metering.js",
   "./src/exporter.js",
   "./src/storage.js",
+  "./src/flac-codec.js",
   "./src/project-archive.js",
   "./src/project-archive-ui.js",
   "./src/project-archive-session.js",
@@ -118,10 +119,3 @@ self.addEventListener("fetch", (event) => {
       return res;
     }).catch(() => null);
     if (cached) {
-      event.waitUntil(network);
-      return cached;
-    }
-    const res = await network;
-    return res || Response.error();
-  })());
-});
