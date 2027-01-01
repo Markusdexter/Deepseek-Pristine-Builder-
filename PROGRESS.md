@@ -1,5 +1,14 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.5.0 — 2027-01-01 (v25 -> master)
+- **M1 (V25-1)**: True-Peak Lookahead 4-Band Multiband Limiter (`mblimiter`, 31st kernel) + UI.
+- **M2 (V25-2)**: Streaming RF64 / W64 (> 4 GB) WAV writers, automatic RF64 fallback in `src/exporter.js`, & 5.1 Surround export.
+- **M3 (V25-3)**: Automated Mix-Bus Translation Simulator (Car, Phone, Club PA, Nearfield, Earbuds).
+- **M4 (V25-4)**: Tempo-Synced LFO & Envelope Follower Modulation Matrix.
+- **M5 (V25-5)**: Stem Auto-Coloring, Track Grouping Presets & Cue-Marker Export (CSV / Reaper / Pro Tools).
+- **M6 (Perf Pass)**: Cached FFT/Hann/Schroeder/Spectrum LUTs, fused K-weight live meter, branchless TP4x interior (Spectrum draw 7.77× faster, Live meter 2.01× faster).
+- **Checks**: **410/410 unit tests PASS**, **152/152 browser checks PASS**, **0 console errors**.
+
 ## v2.4.0 — 2027-01-01 (v24 -> master)
 - **M0 (Audit Sweep)**: Fixed 5 real boundary/metering bugs (`computeTruePeak4x` edges & symmetry, `LUFSMeter` short-item / inclusive relative gate / 5.1 channel weighting, `resampleChannel` 0-len, `encodeWavArrayBuffer` 4 GB RIFF guard + Float32 cancel) + `docs/AUDIT-v2.4.md`.
 - **M1 (V24-1)**: Dynamic Spectral Match EQ & Multi-Reference Target Curve Blender (3-ref Bark blending + 6-band EQ).
