@@ -334,10 +334,79 @@ function chooseRiceParam(residuals) {
 }
 
 
-function computeLpcCandidate(samples, order = 8) {
+
+function chooseRiceParamSlice(residuals, start, end) {
+  let sumAbs = 0;
+  const count = end - start;
+  for (let i = start; i < end; i++) sumAbs += Math.abs(residuals[i]);
+  const mean = count > 0 ? sumAbs / count : 0;
+  let estP = mean > 0.5 ? Math.max(0, Math.min(30, Math.floor(Math.log2(mean)))) : 0;
+  let bestP = estP;
+  let bestBits = Infinity;
+  const lo = Math.max(0, estP - 1);
+  const hi = Math.min(30, estP + 2);
+  for (let p = lo; p <= hi; p++) {
+    const div = Math.pow(2, p);
+    let bits = 5; // 5-bit RICE2 parameter header
+    for (let i = start; i < end; i++) {
+      const r = residuals[i];
+      const u = r >= 0 ? r * 2 : (-r * 2 - 1);
+      bits += Math.floor(u / div) + 1 + p;
+    }
+    if (bits < bestBits) { bestBits = bits; bestP = p; }
+  }
+  return { p: bestP, bits: bestBits };
+}
+
+function choosePartitionedRice(residuals, blockSize, predictorOrder, maxPartitionOrder = 4) {
+  const maxPO = Math.max(0, Math.min(4, maxPartitionOrder));
+  let best = null;
+  for (let pOrder = 0; pOrder <= maxPO; pOrder++) {
+    const numParts = 1 << pOrder;
+    if (blockSize % numParts !== 0) continue;
+    const partSamples = blockSize / numParts;
+    if (partSamples <= predictorOrder) continue;
+    const params = new Array(numParts);
+    let totalBits = 6; // 2-bit method (RICE2) + 4-bit partition order
+    let offset = 0;
+    for (let p = 0; p < numParts; p++) {
+      const count = p === 0 ? (partSamples - predictorOrder) : partSamples;
+      const res = chooseRiceParamSlice(residuals, offset, offset + count);
+      params[p] = res.p;
+      totalBits += res.bits;
+      offset += count;
+    }
+    if (!best || totalBits < best.bits) {
+      best = { pOrder, numParts, partSamples, params, bits: totalBits };
+    }
+  }
+  return best;
+}
+
+function writePartitionedRice(bw, residuals, predictorOrder, plan) {
+  bw.writeBits(1, 2); // RICE2 (5-bit param)
+  bw.writeBits(plan.pOrder, 4);
+  let offset = 0;
+  for (let part = 0; part < plan.numParts; part++) {
+    const count = part === 0 ? (plan.partSamples - predictorOrder) : plan.partSamples;
+    const p = plan.params[part];
+    bw.writeBits(p, 5);
+    const div = Math.pow(2, p);
+    for (let i = 0; i < count; i++) {
+      const r = residuals[offset + i];
+      const u = r >= 0 ? r * 2 : (-r * 2 - 1);
+      const q = Math.floor(u / div);
+      const rem = u - q * div;
+      bw.writeUnary(q);
+      if (p > 0) bw.writeBits(rem, p);
+    }
+    offset += count;
+  }
+}
+
+function computeLpcCandidate(samples, order = 8, maxPartitionOrder = 4) {
   const n = samples.length;
   if (n <= order + 4) return null;
-  // Hann-windowed autocorrelation
   const r = new Float64Array(order + 1);
   const w = new Float64Array(n);
   for (let i = 0; i < n; i++) w[i] = samples[i] * 0.5 * (1 - Math.cos((2 * Math.PI * i) / (n - 1)));
@@ -348,7 +417,6 @@ function computeLpcCandidate(samples, order = 8) {
   }
   if (r[0] <= 1e-9) return null;
 
-  // Levinson-Durbin recursion
   const a = new Float64Array(order + 1);
   const aPrev = new Float64Array(order + 1);
   let err = r[0];
@@ -363,7 +431,6 @@ function computeLpcCandidate(samples, order = 8) {
     for (let j = 1; j <= k; j++) aPrev[j] = a[j];
   }
 
-  // Quantize to 12-bit signed coefficients
   const prec = 12;
   const maxQ = (1 << (prec - 1)) - 1;
   let maxAbs = 0;
@@ -382,11 +449,12 @@ function computeLpcCandidate(samples, order = 8) {
     for (let j = 0; j < order; j++) sum += coeffs[j] * samples[i - 1 - j];
     res[i - order] = samples[i] - Math.floor(sum / div);
   }
-  const { p, bits } = chooseRiceParam(res);
-  return { order, prec, shift, coeffs, res, p, bits };
+  const ricePlan = choosePartitionedRice(res, n, order, maxPartitionOrder);
+  if (!ricePlan) return null;
+  return { order, prec, shift, coeffs, res, ricePlan };
 }
 
-function encodeSubframe(bw, samples, bps, useLpc = true) {
+function encodeSubframe(bw, samples, bps, useLpc = true, lpcOrders = [4, 8, 12], maxPartitionOrder = 4) {
   const n = samples.length;
   // 1. Check CONSTANT
   let isConst = true;
@@ -395,39 +463,42 @@ function encodeSubframe(bw, samples, bps, useLpc = true) {
     if (samples[i] !== first) { isConst = false; break; }
   }
   if (isConst) {
-    bw.writeBits(0, 1); // zero pad
-    bw.writeBits(0, 6); // CONSTANT
-    bw.writeBits(0, 1); // no wasted bits
+    bw.writeBits(0, 1);
+    bw.writeBits(0, 6);
+    bw.writeBits(0, 1);
     bw.writeSignedBits(first, bps);
     return;
   }
 
-  // 2. Evaluate FIXED orders 0..4 vs VERBATIM
+  // 2. Evaluate FIXED orders 0..4 vs VERBATIM with partitioned Rice2
   const verbatimBits = n * bps;
   let bestOrder = -1;
   let bestCost = verbatimBits;
   let bestRes = null;
-  let bestP = 0;
+  let bestPlan = null;
 
   const maxOrder = Math.min(4, n - 1);
   for (let order = 0; order <= maxOrder; order++) {
     const res = computeFixedResiduals(samples, order);
-    const { p, bits } = chooseRiceParam(res);
-    const totalBits = order * bps + 6 + bits; // warmup + residual header + Rice2
+    const ricePlan = choosePartitionedRice(res, n, order, maxPartitionOrder);
+    if (!ricePlan) continue;
+    const totalBits = order * bps + ricePlan.bits;
     if (totalBits < bestCost) {
       bestCost = totalBits;
       bestOrder = order;
       bestRes = res;
-      bestP = p;
+      bestPlan = ricePlan;
     }
   }
 
-  // 3. Evaluate LPC (order 8) if enabled and beats FIXED & VERBATIM
+  // 3. Evaluate adaptive multi-order LPC (default 4 / 8 / 12)
   let bestLpc = null;
   if (useLpc && n > 32) {
-    const cand = computeLpcCandidate(samples, 8);
-    if (cand) {
-      const lpcCost = cand.order * bps + 9 + cand.order * cand.prec + 6 + cand.bits;
+    for (const order of lpcOrders) {
+      if (order < 1 || order > 32 || n <= order + 4) continue;
+      const cand = computeLpcCandidate(samples, order, maxPartitionOrder);
+      if (!cand) continue;
+      const lpcCost = cand.order * bps + 9 + cand.order * cand.prec + cand.ricePlan.bits;
       if (lpcCost < bestCost) {
         bestCost = lpcCost;
         bestLpc = cand;
@@ -437,53 +508,29 @@ function encodeSubframe(bw, samples, bps, useLpc = true) {
 
   if (bestLpc) {
     bw.writeBits(0, 1);
-    bw.writeBits(31 + bestLpc.order, 6); // LPC subframe type = 32 + order - 1
+    bw.writeBits(31 + bestLpc.order, 6);
     bw.writeBits(0, 1);
     for (let i = 0; i < bestLpc.order; i++) bw.writeSignedBits(samples[i], bps);
     bw.writeBits(bestLpc.prec - 1, 4);
     bw.writeSignedBits(bestLpc.shift, 5);
     for (let i = 0; i < bestLpc.order; i++) bw.writeSignedBits(bestLpc.coeffs[i], bestLpc.prec);
-    bw.writeBits(1, 2); // RICE2
-    bw.writeBits(0, 4); // partition order 0
-    bw.writeBits(bestLpc.p, 5);
-    const div = Math.pow(2, bestLpc.p);
-    for (let i = 0; i < bestLpc.res.length; i++) {
-      const r = bestLpc.res[i];
-      const u = r >= 0 ? r * 2 : (-r * 2 - 1);
-      const q = Math.floor(u / div);
-      const rem = u - q * div;
-      bw.writeUnary(q);
-      if (bestLpc.p > 0) bw.writeBits(rem, bestLpc.p);
-    }
+    writePartitionedRice(bw, bestLpc.res, bestLpc.order, bestLpc.ricePlan);
     return;
   }
 
   if (bestOrder < 0) {
-    // VERBATIM
     bw.writeBits(0, 1);
-    bw.writeBits(1, 6); // VERBATIM
+    bw.writeBits(1, 6);
     bw.writeBits(0, 1);
     for (let i = 0; i < n; i++) bw.writeSignedBits(samples[i], bps);
     return;
   }
 
-  // FIXED order bestOrder with Rice2 (coding method 1, partition order 0)
   bw.writeBits(0, 1);
   bw.writeBits(8 + bestOrder, 6);
   bw.writeBits(0, 1);
   for (let i = 0; i < bestOrder; i++) bw.writeSignedBits(samples[i], bps);
-  bw.writeBits(1, 2);       // coding method 1 = RICE2 (5-bit param)
-  bw.writeBits(0, 4);       // partition order 0 (1 partition)
-  bw.writeBits(bestP, 5);   // Rice parameter
-  const div = Math.pow(2, bestP);
-  for (let i = 0; i < bestRes.length; i++) {
-    const r = bestRes[i];
-    const u = r >= 0 ? r * 2 : (-r * 2 - 1);
-    const q = Math.floor(u / div);
-    const rem = u - q * div;
-    bw.writeUnary(q);
-    if (bestP > 0) bw.writeBits(rem, bestP);
-  }
+  writePartitionedRice(bw, bestRes, bestOrder, bestPlan);
 }
 
 const STD_SAMPLE_RATES = new Map([
@@ -612,8 +659,10 @@ export function encodeFlacInt(intChannels, sampleRate = 48000, bitsPerSample = 2
 
     // Subframes
     const useLpc = opts.useLpc !== false;
+    const lpcOrders = Array.isArray(opts.lpcOrders) ? opts.lpcOrders : [4, 8, 12];
+    const maxPartitionOrder = Number.isFinite(opts.maxPartitionOrder) ? opts.maxPartitionOrder : 4;
     for (let c = 0; c < numCh; c++) {
-      encodeSubframe(bw, subInputs[c], subBps[c], useLpc);
+      encodeSubframe(bw, subInputs[c], subBps[c], useLpc, lpcOrders, maxPartitionOrder);
     }
 
     // Zero-pad & CRC-16 footer
@@ -920,4 +969,108 @@ export function decodeFlac(bytes, opts = {}) {
     intChannels,
     md5Hex,
   };
+}
+
+/**
+ * Streaming RFC 9639 FLAC encoder generator (V21-3).
+ * Yields header chunk first, then one Uint8Array chunk per encoded FLAC frame,
+ * keeping peak memory bounded while emitting a valid, bit-exact fLaC bitstream.
+ */
+export function* encodeFlacStream(intChannels, sampleRate = 48000, bitsPerSample = 24, opts = {}) {
+  if (!Array.isArray(intChannels) || intChannels.length === 0 || intChannels.length > 8) {
+    throw new Error("FLAC supports 1 to 8 channels.");
+  }
+  if (bitsPerSample !== 16 && bitsPerSample !== 24) {
+    throw new Error("FLAC encoder supports 16-bit or 24-bit PCM.");
+  }
+  const numCh = intChannels.length;
+  const totalSamples = intChannels[0].length;
+  const blockSize = Math.max(16, Math.min(65535, Number(opts.blockSize ?? 4096)));
+  const useLpc = opts.useLpc !== false;
+  const lpcOrders = Array.isArray(opts.lpcOrders) ? opts.lpcOrders : [4, 8, 12];
+  const maxPartitionOrder = Number.isFinite(opts.maxPartitionOrder) ? opts.maxPartitionOrder : 4;
+  const md5 = opts.skipMd5 ? new Uint8Array(16) : computePcmMd5(intChannels, bitsPerSample);
+
+  // Chunk 0: fLaC magic + STREAMINFO (42 bytes)
+  const hdr = new BitWriter(64);
+  hdr.writeBytes(new Uint8Array([0x66, 0x4c, 0x61, 0x43]));
+  hdr.writeBits(1, 1);
+  hdr.writeBits(0, 7);
+  hdr.writeBits(34, 24);
+  hdr.writeBits(blockSize, 16);
+  hdr.writeBits(blockSize, 16);
+  hdr.writeBits(0, 24);
+  hdr.writeBits(0, 24);
+  hdr.writeBits(sampleRate, 20);
+  hdr.writeBits(numCh - 1, 3);
+  hdr.writeBits(bitsPerSample - 1, 5);
+  hdr.writeBits(Math.floor(totalSamples / 0x100000000), 4);
+  hdr.writeBits(totalSamples >>> 0, 32);
+  hdr.writeBytes(md5);
+  yield hdr.toUint8Array();
+
+  const stdSrCode = STD_SAMPLE_RATES.get(sampleRate) ?? 0;
+  const bpsCode = bitsPerSample === 16 ? 4 : 6;
+  const numFrames = Math.ceil(totalSamples / blockSize);
+
+  for (let frameIdx = 0; frameIdx < numFrames; frameIdx++) {
+    const start = frameIdx * blockSize;
+    const len = Math.min(blockSize, totalSamples - start);
+    const fbw = new BitWriter(Math.max(512, len * numCh * 4));
+    const bsCode = STD_BLOCK_SIZES.get(len) ?? (len <= 256 ? 6 : 7);
+
+    fbw.writeBits(0x3ffe, 14);
+    fbw.writeBits(0, 1);
+    fbw.writeBits(0, 1);
+    fbw.writeBits(bsCode, 4);
+    let srCode = stdSrCode;
+    if (srCode === 0) srCode = (sampleRate % 1000 === 0 && sampleRate / 1000 < 256) ? 12 : (sampleRate < 65536 ? 13 : 14);
+    fbw.writeBits(srCode, 4);
+
+    let chAssign = numCh - 1;
+    let subInputs, subBps;
+    if (numCh === 2) {
+      const L = intChannels[0].subarray(start, start + len);
+      const R = intChannels[1].subarray(start, start + len);
+      const M = new Int32Array(len);
+      const S = new Int32Array(len);
+      let lrAbs = 0, msAbs = 0;
+      for (let i = 0; i < len; i++) {
+        const l = L[i], r = R[i];
+        const m = Math.floor((l + r) / 2);
+        const s = l - r;
+        M[i] = m; S[i] = s;
+        lrAbs += Math.abs(l) + Math.abs(r);
+        msAbs += Math.abs(m) + Math.abs(s);
+      }
+      if (msAbs < lrAbs) { chAssign = 10; subInputs = [M, S]; subBps = [bitsPerSample, bitsPerSample + 1]; }
+      else { chAssign = 1; subInputs = [L, R]; subBps = [bitsPerSample, bitsPerSample]; }
+    } else {
+      subInputs = []; subBps = [];
+      for (let c = 0; c < numCh; c++) { subInputs.push(intChannels[c].subarray(start, start + len)); subBps.push(bitsPerSample); }
+    }
+
+    fbw.writeBits(chAssign, 4);
+    fbw.writeBits(bpsCode, 3);
+    fbw.writeBits(0, 1);
+    writeUtf8FrameNumber(fbw, frameIdx);
+    if (bsCode === 6) fbw.writeBits(len - 1, 8);
+    else if (bsCode === 7) fbw.writeBits(len - 1, 16);
+    if (srCode === 12) fbw.writeBits(sampleRate / 1000, 8);
+    else if (srCode === 13) fbw.writeBits(sampleRate, 16);
+    else if (srCode === 14) fbw.writeBits(Math.round(sampleRate / 10), 16);
+
+    const hCrc = flacCrc8(fbw.buf, 0, fbw.byteLen);
+    fbw.writeBits(hCrc, 8);
+
+    for (let c = 0; c < numCh; c++) {
+      encodeSubframe(fbw, subInputs[c], subBps[c], useLpc, lpcOrders, maxPartitionOrder);
+    }
+    fbw.alignToByte();
+    const fCrc = flacCrc16(fbw.buf, 0, fbw.byteLen);
+    fbw.writeBits(fCrc, 16);
+    const frameChunk = fbw.toUint8Array();
+    if (typeof opts.onChunk === "function") opts.onChunk(frameChunk, frameIdx);
+    yield frameChunk;
+  }
 }
