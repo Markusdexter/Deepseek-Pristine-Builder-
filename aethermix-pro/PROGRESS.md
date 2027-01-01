@@ -1,5 +1,9 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v3.1.0 (2027-01-01) — Hardening Release (E2E Chromium Journey, Leak Audit, WCAG AA A11y, 6-Parser Fuzzing & Lazy-Load Perf)
+- Completed **V31-1..V31-5** and published **`docs/HARDENING-3.1.md`** (proposed v3.2 next queue: V32-1..V32-5).
+- **483/483 unit tests PASS** (up from 470 in v3.0.0); **6/6 Golden DSP benchmarks PASS**; **180/180 browser checks PASS, 0 console errors** (up from 177 in v3.0.0).
+
 ## v3.0.0 (2027-01-01) — Major Release: Zero-Latency Convolution, Spectral De-Esser, OTIO/DAWproject, Reference Playlist & One-Click Release Bundle
 - Refined Closed-Loop Master band-activity detection (absolute noise-floor + dynamic range) and completed **V30-1..V30-5** + **`docs/RELEASE-3.0.md`**.
 - **470/470 unit tests PASS** (up from 460 in v2.9.0); **6/6 Golden DSP benchmarks PASS**; **177/177 browser checks PASS, 0 console errors** (up from 172 in v2.9.0).

@@ -1,3 +1,4 @@
+import { applyA11yHardening } from "./a11y-hardening.js";
 /**
  * AetherMix Pro v2.7 — UI/UX Coherence Pass & Dark Pro Tabbed Studio Drawer
  * Organizes all expansion studio panels into a clean, zero-overlap, collapsible
@@ -254,7 +255,8 @@ export function organizeStudioPanels() {
     };
   };
 
-  window.AetherMixCoherence = { organizeStudioPanels, applyTab, auditLayout };
+  applyA11yHardening(document);
+  window.AetherMixCoherence = { organizeStudioPanels, applyTab, auditLayout, applyA11yHardening };
   return auditLayout();
 }
 

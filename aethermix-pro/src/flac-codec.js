@@ -849,6 +849,13 @@ export function decodeFlac(bytes, opts = {}) {
   if (!streamInfo) throw new Error("FLAC stream missing STREAMINFO block.");
 
   const { sampleRate, numberOfChannels, bitsPerSample, totalSamples, expectedMd5 } = streamInfo;
+  if (!Number.isFinite(sampleRate) || sampleRate <= 0 || sampleRate > 655350) {
+    throw new Error("Invalid FLAC sampleRate in STREAMINFO.");
+  }
+  const maxPlausibleSamples = Math.min(100_000_000, Math.max(65536, data.length * 1024));
+  if (!Number.isFinite(totalSamples) || totalSamples < 0 || totalSamples > maxPlausibleSamples) {
+    throw new Error("FLAC STREAMINFO totalSamples exceeds safe bounds for input size.");
+  }
   const intChannels = Array.from({ length: numberOfChannels }, () => new Int32Array(totalSamples));
   let sampleOffset = 0;
 
