@@ -121,6 +121,8 @@ const SHELL = [
   "./src/interchange-export-ui.js",
   "./src/reference-playlist.js",
   "./src/reference-playlist-ui.js",
+  "./src/release-bundle.js",
+  "./src/release-bundle-ui.js",
   "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
