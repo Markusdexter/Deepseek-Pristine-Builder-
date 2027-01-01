@@ -31,6 +31,7 @@ const SHELL = [
   "./src/metering.js",
   "./src/exporter.js",
   "./src/storage.js",
+  "./src/audio-assert.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
