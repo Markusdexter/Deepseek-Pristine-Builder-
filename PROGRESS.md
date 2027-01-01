@@ -1,5 +1,9 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.9.0 (2027-01-01) — Closed-Loop Convergence Fix, Partitioned Convolution, Transient Shaper, Stem Optimizer, Mackie/HUI MIDI & Mastering Certificate
+- Fixed **PRIORITY M0** Closed-Loop Master convergence (`CONVERGED` in 3 passes, `-14.0 LUFS`, monotonic error `5.41 → 3.80`, verified in `docs/screenshot-v29-closed-loop.png`) and completed **V29-1..V29-5**.
+- **460/460 unit tests PASS** (up from 450 in v2.8.0); **6/6 Golden DSP benchmarks PASS**; **172/172 browser checks PASS, 0 console errors** (up from 166 in v2.8.0).
+
 ## v2.8.0 (2027-01-01) — Pitch Auto-Tuner, HPSS Stem Separation, RIAA/Tape, CRDT Collab Merge & Golden DSP CI
 - Completed **V28-1..V28-5** + **M0 Reproducible Metrics** (`tools/metrics.mjs`, `docs/METRICS.md`).
 - **450/450 unit tests PASS** (up from 438 in v2.7.0); **6/6 Golden DSP benchmarks PASS**; **166/166 browser checks PASS, 0 console errors** (up from 162 in v2.7.0).
