@@ -284,11 +284,18 @@ Status Legend:
 | **V19-4** | Quality Pass | v1.8 QA: ARIA regions/live status across all 5 panels & full undo/redo for archive import and sidechain routes | **DONE** | `src/sidechain-router.js`, `src/sidechain-ui.js`, `src/project-archive-session.js`, `tests/v19-v18-qa-undo.test.mjs`; browser check V19-4 |
 | **V19-5a** | `godmode-master-compendium.md §2.2` | Chebyshev Polynomial Harmonic Synthesis (`chebyshaper`, T1..T5 with exact ADAA1 antiderivatives & DC blocker) AudioWorklet insert | **DONE** | `src/dsp/cheby-hilbert-v19.js`, `src/dsp/processors.js`, `tests/v19-cheby-hilbert.test.mjs`; browser check V19-5 |
 | **V19-5b** | `godmode-master-compendium.md §2.2` | Hilbert Transform Mono-Safe Stereo Widener (`hilbertwide`, 2x4th-order APF quadrature, zero mono cancellation) AudioWorklet insert | **DONE** | `src/dsp/cheby-hilbert-v19.js`, `src/dsp/processors.js`, `tests/v19-cheby-hilbert.test.mjs`; browser check V19-5 |
-| **V20-1** | `godmode-master-compendium.md §2.3` | 24-Band Bark Psychoacoustic Analysis with Schroeder Spreading Function & Bricasti-style Sub-80 Hz parallel engine | **PENDING** | Queued for v2.0 |
-| **V20-2** | `godmode-master-compendium.md §2.4` | Evolutionary CMA-ES Parameter Optimizer for 28-D closed-loop mastering | **PENDING** | Queued for v2.0 |
-| **V20-3** | `godmode-master-compendium.md §2.4` | Portable 4-Layer `.fmx` Optimization Snapshot export/import (< 15 KB JSON) | **PENDING** | Queued for v2.0 |
-| **V20-4** | `spectrath-axioms-verification.md` | Comb & Harmonic Notch Filterbank for neural codec artifact mitigation | **PENDING** | Queued for v2.0 |
-| **V20-5** | `godmode-master-compendium.md §5.1` | Headless Audio QA Assertion Helper (`assertPeak`, `assertFrequency`, `assertNoClipping`) | **PENDING** | Queued for v2.0 |
+| **V20-0** | v1.8-fixed Patch Audit | Port verified v1.8-fixed patches: XSS track-name escaping, Closed-Loop live apply, 32-bit float BWF metadata & real export time, real rendered-master delivery audit, stem ZIP bit-depth/normalization WAV headers (kept master's superior v1.9 archive restore) | **DONE** | `src/ui.js`, `src/automation-ui.js`, `src/clip-editing-ui.js`, `src/sidechain-ui.js`, `src/closed-loop-live.js`, `src/dsp/closed-loop-stream.js`, `src/worklets/closed-loop-processor.js`, `src/exporter.js`, `src/analysis/delivery-audit.js`, `src/stem-batch-export.js`, `tests/closed-loop-apply.test.mjs`, `tests/bwf-export-formats.test.mjs`, `tests/v16-delivery-measurements.test.mjs`, `tests/v17-stem-export-regression.test.mjs` |
+| **V20-1** | `godmode-master-compendium.md §2.3` | 24-Band Bark Psychoacoustic Analysis with Schroeder Spreading Function & Bricasti-style Sub-80 Hz parallel engine (`sub80bus`) | **DONE** | `src/analysis/bark-psychoacoustics.js`, `src/dsp/processors.js`, `tests/v20-bark-sub80.test.mjs`; browser check V20-1 |
+| **V20-2** | `godmode-master-compendium.md §2.4` | Evolutionary CMA-ES Parameter Optimizer for closed-loop mastering | **DONE** | `src/analysis/cmaes-master.js`, `tests/v20-cmaes-master.test.mjs`; browser check V20-2 |
+| **V20-3** | `godmode-master-compendium.md §2.4` | Portable 4-Layer `.fmx` Optimization Snapshot export/import (< 15 KB JSON + CRC-32) | **DONE** | `src/fmx-snapshot.js`, `tests/v20-fmx-snapshot.test.mjs`; browser check V20-3 |
+| **V20-4** | `spectrath-axioms-verification.md` | Comb & Harmonic Notch Filterbank (`harmnotch`) + Median-MAD narrowband spur detector | **DONE** | `src/dsp/harmonic-notch-v20.js`, `src/dsp/processors.js`, `tests/v20-harmonic-notch.test.mjs`; browser check V20-4 |
+| **V20-5** | `godmode-master-compendium.md §5.1` | Headless Audio QA Assertion Helper (`assertNoClipping`, `assertPeak`, `assertFrequency`, `assertLufs`, `assertPhaseCorrelation`, `runAudioQaSuite`) | **DONE** | `src/audio-assert.js`, `tests/v20-audio-assert.test.mjs`; browser check V20-5 |
+| **V20-6** | Codec Upgrade | Levinson-Durbin LPC encoding (order 8, 12-bit QLP) in pure-JS RFC 9639 FLAC encoder | **DONE** | `src/flac-codec.js`, `tests/v20-flac-lpc.test.mjs`; browser check V20-6 |
+| **V21-1** | Studio UI / Psychoacoustics | Interactive 24-Band Bark Masking Analyzer & CMA-ES Mastering Panel with `.fmx` Snapshot Import/Export UI | **PENDING** | Queued for v2.1 |
+| **V21-2** | AudioWorklet DSP | Live AudioWorklet Dynamic Resonance Suppressor UI + Automatic Harmonic Spur Auto-Notch Scan Button for `harmnotch` | **PENDING** | Queued for v2.1 |
+| **V21-3** | Codec / Export | Multi-order Adaptive FLAC LPC (orders 4/8/12) + Partitioned Rice Coding & Streaming FLAC Export Worker | **PENDING** | Queued for v2.1 |
+| **V21-4** | Mastering Workflow | Reference-Track Bark Spectral Matching & Loudness-Normalized A/B Blind Test Mode | **PENDING** | Queued for v2.1 |
+| **V21-5** | QA / CI | Headless Regression Golden-Audio Suite powered by `src/audio-assert.js` covering all 22+ AudioWorklet kernels & export formats | **PENDING** | Queued for v2.1 |
 
 ---
 
@@ -299,8 +306,8 @@ Status Legend:
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
-| Part 4 — v1.6–v1.9 Integration, AudioWorklet DSP & Studio UX | 30 | 0 | 5 | 0 | 35 |
-| **Total Roadmap Items** | **168** | **0** | **5** | **5** | **178** |
+| Part 4 — v1.6–v2.0 Integration, AudioWorklet DSP & Studio UX | 37 | 0 | 5 | 0 | 42 |
+| **Total Roadmap Items** | **175** | **0** | **5** | **5** | **185** |
 
 ## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
@@ -312,10 +319,10 @@ Status Legend:
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
 
-## Next 5 Targets (v2.0 Queue)
+## Next 5 Targets (v2.1 Queue)
 
-1. **V20-1** — 24-Band Bark Psychoacoustic Analysis with Schroeder Spreading Function & Bricasti-style Sub-80 Hz parallel engine (`godmode-master-compendium.md §2.3`).
-2. **V20-2** — Evolutionary CMA-ES Parameter Optimizer for 28-D closed-loop mastering (`godmode-master-compendium.md §2.4`).
-3. **V20-3** — Portable 4-Layer `.fmx` Optimization Snapshot export/import (< 15 KB JSON, `godmode-master-compendium.md §2.4`).
-4. **V20-4** — Comb & Harmonic Notch Filterbank for neural codec artifact mitigation (`spectrath-axioms-verification.md`).
-5. **V20-5** — Headless Audio QA Assertion Helper (`assertPeak`, `assertFrequency`, `assertNoClipping`, `godmode-master-compendium.md §5.1`).
+1. **V21-1** — Interactive 24-Band Bark Masking Analyzer & CMA-ES Mastering Panel with `.fmx` Snapshot Import/Export UI.
+2. **V21-2** — Automatic Harmonic Spur Auto-Notch Scan Button for `harmnotch` + Live Resonance Suppressor UI wiring.
+3. **V21-3** — Multi-order Adaptive FLAC LPC (orders 4/8/12) + Partitioned Rice Coding & Streaming FLAC Export.
+4. **V21-4** — Reference-Track Bark Spectral Matching & Loudness-Normalized A/B Blind Test Mode.
+5. **V21-5** — Headless Golden-Audio Regression Suite powered by `src/audio-assert.js` covering all AudioWorklet kernels & export formats.

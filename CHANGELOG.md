@@ -77,6 +77,22 @@
 
 # Changelog
 
+## v2.0.0 — 2027-01-01
+- **Priority M0 (v1.8-fixed Patch Port)**: Audited all 6 fixes from `AetherMix-Pro-v1.8-fixed.zip` against `master` (`cd38083`):
+  - Ported XSS plain-text escaping for track names (`src/ui.js`, `src/automation-ui.js`, `src/clip-editing-ui.js`, `src/sidechain-ui.js`).
+  - Ported real Closed-Loop Master apply (live AudioWorklet + offline stream EQ/compression/stereo/loudness transfer) + `tests/closed-loop-apply.test.mjs`.
+  - Ported 32-bit float BWF (`bext`) metadata + real local export timestamp + `tests/bwf-export-formats.test.mjs`.
+  - Ported real rendered-master delivery audit measurements (`src/analysis/delivery-audit.js`, `src/v16-studio-ux.js`) + `tests/v16-delivery-measurements.test.mjs`.
+  - Ported stem batch ZIP bit-depth & normalization honors with verified WAV headers (`src/stem-batch-export.js`) + `tests/v17-stem-export-regression.test.mjs`.
+  - Verified `.aethermix` import session restore was already covered and superior on `master` (transactional rollback, FLAC stems, undo/redo) — kept `master`'s v1.9 implementation.
+- **V20-1**: Added 24-band Zwicker Bark psychoacoustic analyzer with Schroeder spreading function & Bricasti-style Sub-80 Hz parallel engine (`sub80bus` AudioWorklet insert, `src/analysis/bark-psychoacoustics.js`).
+- **V20-2**: Added deterministic seeded sep-CMA-ES evolutionary optimizer for closed-loop mastering (`src/analysis/cmaes-master.js`).
+- **V20-3**: Added portable 4-layer `.fmx` optimization snapshot export/import (< 15 KB JSON + CRC-32 integrity check, `src/fmx-snapshot.js`).
+- **V20-4**: Added Comb & Harmonic Notch Filterbank (`harmnotch` AudioWorklet insert, up to 16 harmonics) + Median-MAD narrowband spur detector (`src/dsp/harmonic-notch-v20.js`).
+- **V20-5**: Added headless Audio QA assertion helper (`src/audio-assert.js`: `assertNoClipping`, `assertPeak`, `assertFrequency`, `assertLufs`, `assertPhaseCorrelation`, `runAudioQaSuite`).
+- **V20-6**: Added Levinson-Durbin LPC encoding (order 8, 12-bit quantized coefficients) to the pure-JS RFC 9639 FLAC encoder (`src/flac-codec.js`).
+- **Verification**: **340/340 unit tests PASS** (0 fail, 0 skip); **127/127 headless browser checks PASS** (0 console errors).
+
 ## [1.5.0] - 2026-12-31 (Live Kernel Wiring + Pending Roadmap Algorithms)
 
 ### Added
