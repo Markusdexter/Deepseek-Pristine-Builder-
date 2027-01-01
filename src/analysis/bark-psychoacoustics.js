@@ -26,8 +26,32 @@ export function schroederSpreadingDb(dz) {
   return 15.81 + 7.5 * x - 17.5 * Math.sqrt(1 + x * x);
 }
 
-// In-place radix-2 Cooley-Tukey FFT
-function fftRadix2(re, im) {
+import { fftRadix2 } from "../analysis.js";
+
+// Precomputed 24x24 linear-power Schroeder spreading matrix (eliminates 576 Math.pow/sqrt calls per spectrum)
+const SCHROEDER_SPREAD_MATRIX = (() => {
+  const m = new Float64Array(24 * 24);
+  for (let i = 0; i < 24; i++) {
+    for (let j = 0; j < 24; j++) {
+      m[i * 24 + j] = Math.pow(10, schroederSpreadingDb(i - j) / 10);
+    }
+  }
+  return m;
+})();
+
+const _BARK_SCRATCH = new Map();
+function getBarkScratch(N) {
+  let s = _BARK_SCRATCH.get(N);
+  if (s) return s;
+  const win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
+  s = { win, re: new Float64Array(N), im: new Float64Array(N), power: new Float64Array((N >> 1) + 1) };
+  _BARK_SCRATCH.set(N, s);
+  return s;
+}
+
+// Legacy local helper removed in favor of cached fftRadix2 in ../analysis.js
+function _unusedOldFft(re, im) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
@@ -67,11 +91,8 @@ export function computeBarkSpectrum(samples, sampleRate = 48000, fftSize = 4096)
   const src = samples && typeof samples.getChannelData === "function" ? samples.getChannelData(0) : samples;
   const N = Math.max(256, 1 << Math.round(Math.log2(fftSize)));
   const hop = N >> 1;
-  const power = new Float64Array((N >> 1) + 1);
-  const re = new Float64Array(N);
-  const im = new Float64Array(N);
-  const win = new Float64Array(N);
-  for (let i = 0; i < N; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
+  const { win, re, im, power } = getBarkScratch(N);
+  power.fill(0);
 
   let frames = 0;
   for (let start = 0; start < src.length; start += hop) {
@@ -101,14 +122,12 @@ export function computeBarkSpectrum(samples, sampleRate = 48000, fftSize = 4096)
     bandPower[b] = Math.max(1e-12, sum);
   }
 
-  // Convolve band powers with Schroeder spreading function in linear power domain
+  // Convolve band powers with precomputed 24x24 Schroeder spreading matrix
   const spreadPower = new Float64Array(24);
   for (let i = 0; i < 24; i++) {
     let acc = 0;
-    for (let j = 0; j < 24; j++) {
-      const w = Math.pow(10, schroederSpreadingDb(i - j) / 10);
-      acc += bandPower[j] * w;
-    }
+    const row = i * 24;
+    for (let j = 0; j < 24; j++) acc += bandPower[j] * SCHROEDER_SPREAD_MATRIX[row + j];
     spreadPower[i] = Math.max(1e-12, acc);
   }
 

@@ -107,21 +107,64 @@ export function computeTruePeak4x(samples) {
   let truePeak = 0;
   const len = samples.length;
 
-  for (let i = 0; i < len; i++) {
+  const c1 = POLYPHASE_BANK[1], c2 = POLYPHASE_BANK[2], c3 = POLYPHASE_BANK[3];
+  const interiorStart = Math.min(len, POLYPHASE_HALF);
+  const interiorEnd = Math.max(interiorStart, len - POLYPHASE_HALF);
+
+  // Leading boundary (0 .. interiorStart - 1)
+  for (let i = 0; i < interiorStart; i++) {
     const absVal = Math.abs(samples[i]);
     if (absVal > samplePeak) samplePeak = absVal;
     if (absVal > truePeak) truePeak = absVal;
-
-    // Evaluate 3 interpolated sub-sample phases between i and i+1 (zero-padded at boundaries)
     if (len >= 2) {
+      const base = i - POLYPHASE_HALF + 1;
       for (let p = 1; p < 4; p++) {
         const coeffs = POLYPHASE_BANK[p];
         let acc = 0;
         for (let k = 0; k < POLYPHASE_TAPS; k++) {
-          const idx = i - POLYPHASE_HALF + 1 + k;
+          const idx = base + k;
           if (idx >= 0 && idx < len) acc += samples[idx] * coeffs[k];
         }
-        const a = Math.abs(acc);
+        const a = acc < 0 ? -acc : acc;
+        if (a > truePeak) truePeak = a;
+      }
+    }
+  }
+
+  // Branchless fast interior path
+  for (let i = interiorStart; i < interiorEnd; i++) {
+    const v = samples[i];
+    const absVal = v < 0 ? -v : v;
+    if (absVal > samplePeak) samplePeak = absVal;
+    if (absVal > truePeak) truePeak = absVal;
+    const base = i - POLYPHASE_HALF + 1;
+    let a1 = 0, a2 = 0, a3 = 0;
+    for (let k = 0; k < POLYPHASE_TAPS; k++) {
+      const s = samples[base + k];
+      a1 += s * c1[k];
+      a2 += s * c2[k];
+      a3 += s * c3[k];
+    }
+    if (a1 < 0) a1 = -a1; if (a1 > truePeak) truePeak = a1;
+    if (a2 < 0) a2 = -a2; if (a2 > truePeak) truePeak = a2;
+    if (a3 < 0) a3 = -a3; if (a3 > truePeak) truePeak = a3;
+  }
+
+  // Trailing boundary (interiorEnd .. len - 1)
+  for (let i = interiorEnd; i < len; i++) {
+    const absVal = Math.abs(samples[i]);
+    if (absVal > samplePeak) samplePeak = absVal;
+    if (absVal > truePeak) truePeak = absVal;
+    if (len >= 2) {
+      const base = i - POLYPHASE_HALF + 1;
+      for (let p = 1; p < 4; p++) {
+        const coeffs = POLYPHASE_BANK[p];
+        let acc = 0;
+        for (let k = 0; k < POLYPHASE_TAPS; k++) {
+          const idx = base + k;
+          if (idx >= 0 && idx < len) acc += samples[idx] * coeffs[k];
+        }
+        const a = acc < 0 ? -acc : acc;
         if (a > truePeak) truePeak = a;
       }
     }
@@ -218,17 +261,31 @@ export class LUFSMeter {
    * @param {Float32Array} left
    * @param {Float32Array} right
    */
-  processLiveBlock(left, right) {
-    const kL = applyBiquad(applyBiquad(left, this.coeffs.stage1, this.stateL1), this.coeffs.stage2, this.stateL2);
-    const kR = applyBiquad(applyBiquad(right, this.coeffs.stage1, this.stateR1), this.coeffs.stage2, this.stateR2);
-
-    let sumL = 0;
-    let sumR = 0;
-    for (let i = 0; i < kL.length; i++) {
-      sumL += kL[i] * kL[i];
-      sumR += kR[i] * kR[i];
+  _kWeightEnergy(samples, c1, st1, c2, st2) {
+    let z11 = st1.z1, z12 = st1.z2;
+    let z21 = st2.z1, z22 = st2.z2;
+    const b10 = c1.b0, b11 = c1.b1, b12 = c1.b2, a11 = c1.a1, a12 = c1.a2;
+    const b20 = c2.b0, b21 = c2.b1, b22 = c2.b2, a21 = c2.a1, a22 = c2.a2;
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const x = samples[i];
+      const y1 = b10 * x + z11;
+      z11 = b11 * x - a11 * y1 + z12;
+      z12 = b12 * x - a12 * y1;
+      const y2 = b20 * y1 + z21;
+      z21 = b21 * y1 - a21 * y2 + z22;
+      z22 = b22 * y1 - a22 * y2;
+      sum += y2 * y2;
     }
-    const meanSq = (sumL + sumR) / Math.max(1, kL.length);
+    st1.z1 = z11; st1.z2 = z12;
+    st2.z1 = z21; st2.z2 = z22;
+    return sum;
+  }
+
+  processLiveBlock(left, right) {
+    const sumL = this._kWeightEnergy(left, this.coeffs.stage1, this.stateL1, this.coeffs.stage2, this.stateL2);
+    const sumR = this._kWeightEnergy(right, this.coeffs.stage1, this.stateR1, this.coeffs.stage2, this.stateR2);
+    const meanSq = (sumL + sumR) / Math.max(1, left.length);
 
     this.momentaryBlocks.push(meanSq);
     if (this.momentaryBlocks.length > 12) this.momentaryBlocks.shift();
@@ -261,16 +318,23 @@ export class LUFSMeter {
   }
 
   _computeGatedIntegrated(blocks) {
-    if (blocks.length === 0) return -70;
-    const absThresh = Math.pow(10, (-70 + 0.691) / 10);
-    const aboveAbs = blocks.filter((e) => e > absThresh);
-    if (aboveAbs.length === 0) return -70;
-    const avgAbs = aboveAbs.reduce((a, b) => a + b, 0) / aboveAbs.length;
-    const relThresh = avgAbs * Math.pow(10, -10 / 10); // -10 LU relative gate
-    const aboveRel = aboveAbs.filter((e) => e >= relThresh);
-    if (aboveRel.length === 0) return -70;
-    const finalMean = aboveRel.reduce((a, b) => a + b, 0) / aboveRel.length;
-    return -0.691 + 10 * Math.log10(finalMean);
+    const n = blocks.length;
+    if (n === 0) return -70;
+    const absThresh = 1.1724653045904975e-7; // 10^((-70 + 0.691) / 10)
+    let sumAbs = 0, cntAbs = 0;
+    for (let i = 0; i < n; i++) {
+      const e = blocks[i];
+      if (e > absThresh) { sumAbs += e; cntAbs++; }
+    }
+    if (cntAbs === 0) return -70;
+    const relThresh = (sumAbs / cntAbs) * 0.1; // -10 LU relative gate
+    let sumRel = 0, cntRel = 0;
+    for (let i = 0; i < n; i++) {
+      const e = blocks[i];
+      if (e > absThresh && e >= relThresh) { sumRel += e; cntRel++; }
+    }
+    if (cntRel === 0) return -70;
+    return -0.691 + 10 * Math.log10(sumRel / cntRel);
   }
 
   /**
@@ -389,71 +453,76 @@ export class SpectrumAnalyzer {
     this.peakHold.fill(-100);
   }
 
+  _getLayout(binCount, sampleRate, w, h) {
+    const key = `${binCount}|${sampleRate}|${w}|${h}`;
+    if (this._layoutKey === key) return this._layout;
+    const minFreq = 20, maxFreq = 20000;
+    const logMin = Math.log10(minFreq), invSpan = w / (Math.log10(maxFreq) - logMin);
+    const freqToX = (f) => (Math.log10(Math.max(minFreq, f)) - logMin) * invSpan;
+    const nyquist = sampleRate * 0.5;
+    const binX = new Float32Array(binCount);
+    let binStart = binCount, binEnd = 0;
+    for (let i = 1; i < binCount; i++) {
+      const freq = (i / binCount) * nyquist;
+      if (freq >= minFreq && freq <= maxFreq) {
+        if (i < binStart) binStart = i;
+        binEnd = i;
+        binX[i] = freqToX(freq);
+      }
+    }
+    const gridFreqs = [30, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 16000];
+    const gridX = gridFreqs.map(freqToX);
+    const gridLabels = gridFreqs.map((f) => (f >= 1000 ? `${f / 1000}k` : `${f}`));
+    const dbLevels = [-12, -24, -36, -48, -60, -72];
+    const dbY = dbLevels.map((db) => (-db / 90) * h);
+    const dbLabels = dbLevels.map((db) => `${db}dB`);
+    const grad = this.ctx2d.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "rgba(0, 210, 255, 0.55)");
+    grad.addColorStop(1, "rgba(0, 210, 255, 0.04)");
+    this._layoutKey = key;
+    this._layout = { binStart, binEnd, binX, gridX, gridLabels, dbY, dbLabels, grad, yScale: -h / 90 };
+    return this._layout;
+  }
+
   draw(sampleRate = 48000) {
     const c = this.ctx2d;
     const w = this.canvas.width;
     const h = this.canvas.height;
-    this.analyser.getFloatFrequencyData(this.freqData);
+    const freqData = this.freqData;
+    const peakHold = this.peakHold;
+    this.analyser.getFloatFrequencyData(freqData);
 
     c.fillStyle = "#0b0f17";
     c.fillRect(0, 0, w, h);
 
-    // Draw log-frequency grid (20 Hz to 20 kHz)
-    const minFreq = 20;
-    const maxFreq = 20000;
-    const logMin = Math.log10(minFreq);
-    const logMax = Math.log10(maxFreq);
-    const freqToX = (f) => ((Math.log10(Math.max(minFreq, f)) - logMin) / (logMax - logMin)) * w;
-    const dbToY = (db) => {
-      const clamped = Math.max(-90, Math.min(0, db));
-      return ((0 - clamped) / 90) * h;
-    };
+    const lay = this._getLayout(freqData.length, sampleRate, w, h);
+    const { binStart, binEnd, binX, gridX, gridLabels, dbY, dbLabels, grad, yScale } = lay;
 
     c.strokeStyle = "rgba(255,255,255,0.06)";
     c.lineWidth = 1;
     c.font = "10px ui-monospace, monospace";
     c.fillStyle = "#6c7a96";
 
-    const gridFreqs = [30, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 16000];
-    for (const f of gridFreqs) {
-      const x = freqToX(f);
-      c.beginPath();
-      c.moveTo(x, 0);
-      c.lineTo(x, h);
-      c.stroke();
-      const label = f >= 1000 ? `${f / 1000}k` : `${f}`;
-      c.fillText(label, x + 3, h - 5);
+    for (let g = 0; g < gridX.length; g++) {
+      const x = gridX[g];
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+      c.fillText(gridLabels[g], x + 3, h - 5);
+    }
+    for (let d = 0; d < dbY.length; d++) {
+      const y = dbY[d];
+      c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+      c.fillText(dbLabels[d], 4, y - 2);
     }
 
-    for (const db of [-12, -24, -36, -48, -60, -72]) {
-      const y = dbToY(db);
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(w, y);
-      c.stroke();
-      c.fillText(`${db}dB`, 4, y - 2);
-    }
-
-    const binCount = this.freqData.length;
-    const nyquist = sampleRate / 2;
-
-    // Spectrum fill
-    const grad = c.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "rgba(0, 210, 255, 0.55)");
-    grad.addColorStop(1, "rgba(0, 210, 255, 0.04)");
-
+    // Spectrum fill + peak hold update in one pass
     c.beginPath();
     c.moveTo(0, h);
-    for (let i = 1; i < binCount; i++) {
-      const freq = (i / binCount) * nyquist;
-      if (freq < minFreq || freq > maxFreq) continue;
-      const db = this.freqData[i];
-      if (db > this.peakHold[i]) {
-        this.peakHold[i] = db;
-      } else {
-        this.peakHold[i] = Math.max(-100, this.peakHold[i] - 0.12);
-      }
-      c.lineTo(freqToX(freq), dbToY(db));
+    for (let i = binStart; i <= binEnd; i++) {
+      const db = freqData[i];
+      if (db > peakHold[i]) peakHold[i] = db;
+      else peakHold[i] = peakHold[i] - 0.12 > -100 ? peakHold[i] - 0.12 : -100;
+      const clamped = db < -90 ? -90 : (db > 0 ? 0 : db);
+      c.lineTo(binX[i], clamped * yScale);
     }
     c.lineTo(w, h);
     c.closePath();
@@ -462,13 +531,11 @@ export class SpectrumAnalyzer {
 
     // Spectrum line
     c.beginPath();
-    let started = false;
-    for (let i = 1; i < binCount; i++) {
-      const freq = (i / binCount) * nyquist;
-      if (freq < minFreq || freq > maxFreq) continue;
-      const x = freqToX(freq);
-      const y = dbToY(this.freqData[i]);
-      if (!started) { c.moveTo(x, y); started = true; } else c.lineTo(x, y);
+    for (let i = binStart; i <= binEnd; i++) {
+      const db = freqData[i];
+      const clamped = db < -90 ? -90 : (db > 0 ? 0 : db);
+      if (i === binStart) c.moveTo(binX[i], clamped * yScale);
+      else c.lineTo(binX[i], clamped * yScale);
     }
     c.strokeStyle = "#00d2ff";
     c.lineWidth = 1.6;
@@ -476,13 +543,11 @@ export class SpectrumAnalyzer {
 
     // Peak hold line
     c.beginPath();
-    started = false;
-    for (let i = 1; i < binCount; i++) {
-      const freq = (i / binCount) * nyquist;
-      if (freq < minFreq || freq > maxFreq) continue;
-      const x = freqToX(freq);
-      const y = dbToY(this.peakHold[i]);
-      if (!started) { c.moveTo(x, y); started = true; } else c.lineTo(x, y);
+    for (let i = binStart; i <= binEnd; i++) {
+      const db = peakHold[i];
+      const clamped = db < -90 ? -90 : (db > 0 ? 0 : db);
+      if (i === binStart) c.moveTo(binX[i], clamped * yScale);
+      else c.lineTo(binX[i], clamped * yScale);
     }
     c.strokeStyle = "rgba(255, 159, 28, 0.7)";
     c.lineWidth = 1;

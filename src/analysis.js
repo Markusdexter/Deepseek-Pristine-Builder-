@@ -5,48 +5,69 @@
  * test-suite. Pure math on Float32Array / AudioBuffer-like objects; no Web Audio nodes.
  */
 
-/** In-place iterative radix-2 FFT. Length must be a power of two. */
-export function fftRadix2(re, im) {
-  const n = re.length;
-  if ((n & (n - 1)) !== 0) throw new Error("FFT length must be a power of two.");
-  // Bit-reversal permutation
+const _FFT_PLANS = new Map();
+function getFftPlan(n) {
+  let plan = _FFT_PLANS.get(n);
+  if (plan) return plan;
+  const bitRev = new Uint32Array(n);
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
+    bitRev[i] = j;
+  }
+  const cos = new Float64Array(n >> 1);
+  const sin = new Float64Array(n >> 1);
+  const step = (-2 * Math.PI) / n;
+  for (let k = 0; k < (n >> 1); k++) {
+    cos[k] = Math.cos(step * k);
+    sin[k] = Math.sin(step * k);
+  }
+  plan = { bitRev, cos, sin };
+  _FFT_PLANS.set(n, plan);
+  return plan;
+}
+
+/** In-place iterative radix-2 FFT with cached bit-reversal & twiddle tables. Length must be a power of two. */
+export function fftRadix2(re, im) {
+  const n = re.length;
+  if ((n & (n - 1)) !== 0) throw new Error("FFT length must be a power of two.");
+  const { bitRev, cos, sin } = getFftPlan(n);
+  for (let i = 1; i < n; i++) {
+    const j = bitRev[i];
     if (i < j) {
-      [re[i], re[j]] = [re[j], re[i]];
-      [im[i], im[j]] = [im[j], im[i]];
+      let t = re[i]; re[i] = re[j]; re[j] = t;
+      t = im[i]; im[i] = im[j]; im[j] = t;
     }
   }
   for (let len = 2; len <= n; len <<= 1) {
-    const ang = (-2 * Math.PI) / len;
-    const wr = Math.cos(ang);
-    const wi = Math.sin(ang);
+    const half = len >> 1;
+    const stride = n / len;
     for (let i = 0; i < n; i += len) {
-      let cr = 1;
-      let ci = 0;
-      for (let k = 0; k < len / 2; k++) {
-        const ur = re[i + k];
-        const ui = im[i + k];
-        const vr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci;
-        const vi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
-        re[i + k] = ur + vr;
-        im[i + k] = ui + vi;
-        re[i + k + len / 2] = ur - vr;
-        im[i + k + len / 2] = ui - vi;
-        const ncr = cr * wr - ci * wi;
-        ci = cr * wi + ci * wr;
-        cr = ncr;
+      for (let k = 0, tw = 0; k < half; k++, tw += stride) {
+        const cr = cos[tw], ci = sin[tw];
+        const a = i + k, b = a + half;
+        const ur = re[a], ui = im[a];
+        const br = re[b], bi = im[b];
+        const vr = br * cr - bi * ci;
+        const vi = br * ci + bi * cr;
+        re[a] = ur + vr; im[a] = ui + vi;
+        re[b] = ur - vr; im[b] = ui - vi;
       }
     }
   }
 }
 
-/** Periodic Hann window of length n. */
+const _HANN_CACHE = new Map();
+/** Periodic Hann window of length n (cached). */
 export function hannWindow(n) {
-  const w = new Float32Array(n);
-  for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+  let w = _HANN_CACHE.get(n);
+  if (!w) {
+    w = new Float32Array(n);
+    const k = (2 * Math.PI) / n;
+    for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(k * i);
+    _HANN_CACHE.set(n, w);
+  }
   return w;
 }
 
