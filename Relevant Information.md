@@ -1,3 +1,7 @@
+© 2026 Qleebo Metacognition Group — Markus Dexter, CEO. All rights reserved.
+
+Third-party quotations, standards, names, and cited sources remain attributed to their respective owners.
+
 Below is the full dependency and prerequisite inventory for the DSP build spec you asked for. It is split into standards you must conform to, reference implementations and libraries (including permissive-licence options for JS/WASM), test vectors and oracles, platform/runtime constraints, and contract artifacts required by your Pristine Builder rules. Per your contract, this is a DESIGN SPEC inventory — not DONE, because nothing has been executed yet. 
  
 1. Normative standards (the "laws" your code must match)

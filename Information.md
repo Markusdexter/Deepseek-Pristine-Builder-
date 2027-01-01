@@ -1,3 +1,7 @@
+© 2026 Qleebo Metacognition Group — Markus Dexter, CEO. All rights reserved.
+
+Third-party quotations, standards, names, and cited sources remain attributed to their respective owners.
+
 Non-Ambiguous Communication with AI and Subagents — 2026–2027 Edition
  
 Below: the communication discipline you can adopt today, the formal protocols/languages currently available to pick from, subagent orchestration rules, context hygiene, and a rule-file skeleton. Every formal protocol is cited. Per your Pristine Builder Contract this is DESIGN SPEC, not DONE — you must red-test the rules in your own environment. 

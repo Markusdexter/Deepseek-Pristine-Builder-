@@ -1,3 +1,7 @@
+© 2026 Qleebo Metacognition Group — Markus Dexter, CEO. All rights reserved.
+
+Third-party quotations, standards, names, and cited sources remain attributed to their respective owners.
+
 First action in every session, before anything else: read STATE.md, read the last 20 lines of ledger.jsonl, verify the hash lock, then read the next 10-step block of the plan. Never resume from memory or from a previous agent's summary. Resume from evidence. 
  
 1. Non-Negotiable Laws (HARD)

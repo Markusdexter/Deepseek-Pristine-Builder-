@@ -1,3 +1,7 @@
+© 2026 Qleebo Metacognition Group — Markus Dexter, CEO. All rights reserved.
+
+Third-party quotations, standards, names, and cited sources remain attributed to their respective owners.
+
 # Godmode Master Technical Architecture & System Compendium
 
 This document establishes the unified technical compendium for the Godmode project stack. It consolidates systems architecture across five core domains: high-performance deterministic iOS game kernel design, real-time Web Audio DSP and evolutionary mastering, generative audio and hyperspectral machine learning architectures, local private vector RAG infrastructure, and automated system verification protocols.
