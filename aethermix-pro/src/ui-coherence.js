@@ -176,7 +176,7 @@ export function organizeStudioPanels() {
   const candidates = Array.from(document.querySelectorAll("section.panel")).filter((el) => {
     if (!el.id || coreKeep.has(el.id)) return false;
     if (el.closest("#v27StudioSuite")) return false;
-    return /^(v2[0-8]|stemRef|midi|presetMorph|sidechainRouter|albumSequencer|clipEdit|projectArchive|qcReport|reference|multiPlatform|abcChain|downmix|macro|snapshot|translation|modMatrix|binaural|admBwf|demasking|comping)/i.test(el.id);
+    return /^(v2[0-9]|stemRef|midi|presetMorph|sidechainRouter|albumSequencer|clipEdit|projectArchive|qcReport|reference|multiPlatform|abcChain|downmix|macro|snapshot|translation|modMatrix|binaural|admBwf|demasking|comping)/i.test(el.id);
   });
 
   for (const panel of candidates) {

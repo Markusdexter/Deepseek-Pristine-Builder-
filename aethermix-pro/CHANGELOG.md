@@ -1,3 +1,20 @@
+## [2.9.0] - 2027-01-01
+### Fixed
+- **PRIORITY M0 Closed-Loop Master Convergence Fix** (`src/analysis/closed-loop-master.js`, `tests/v29-closed-loop-fix.test.mjs`, `docs/screenshot-v29-closed-loop.png`):
+  - Fixed empty/sparse band floor bug that caused Air (10 kHz) to report `-67.7 dB` below target; clamped `bandOffsetsDb` to sane `[-18, +18]` dB bounds and skipped unpopulated bands (> 28 dB below midrange anchor).
+  - Enforced signal-flow ordering (Stereo / EQ / Dynamics first with level-invariant loudness compensation, Loudness + True-Peak ceiling last) and a strict monotonic acceptance gate with damped backoff.
+  - Before: `BOUNDED STOP` in 6 passes, LUFS oscillated `-11.8 → -14.1 → -18.5 → -14.1`, error `43.97 → 46.26 → 38.80`. After: **`CONVERGED` in 3 passes**, `-13.1 → -14.0 LUFS`, `TP -5.63 dBTP`, strictly monotonic error `5.41 → 5.37 → 5.35 → 3.80`.
+### Added
+- **V29-1 Real-Time Partitioned Uniform-Overlap FFT Convolution Reverb & WAV IR Loader** (`src/dsp/convolution-reverb.js`, `src/dsp/convolution-reverb-ui.js`): Exact partitioned FFT convolution (< 1e-5 vs direct linear convolution), synthetic room IR generator, and 16/24/32-bit WAV IR loader.
+- **V29-2 Multi-Band Transient Shaper & Envelope Designer** (`src/dsp/multiband-transient-shaper.js`, `src/dsp/multiband-transient-shaper-ui.js`): Phase-complementary 3-band crossover (250 Hz / 3.2 kHz) with fast/slow dual-envelope Attack & Sustain shaping.
+- **V29-3 Stem-Level Loudness & Dynamic Range Target Optimizer** (`src/stem-loudness-optimizer.js`, `src/stem-loudness-optimizer-ui.js`): Role-aware per-stem LUFS/Crest balancing with master bus LUFS + True-Peak normalization.
+- **V29-4 Hardware MIDI Mackie Control / HUI Bi-Directional Motor-Fader & LED Bridge** (`src/mackie-hui-bridge.js`, `src/mackie-hui-bridge-ui.js`): 14-bit Pitch Bend motor faders, Mute/Solo/Rec/Transport LEDs, V-Pot encoders, and MCU channel-pressure meter bridge.
+- **V29-5 Interactive Audio Mastering Certificate & Printable HTML/SVG Delivery Spec Sheet** (`src/mastering-certificate.js`, `src/mastering-certificate-ui.js`): Deterministic FNV-1a certificate ID, platform compliance badges, inline SVG meter diagram, and XSS-safe printable HTML/SVG spec sheet.
+### Verification
+- Unit tests: **460 PASS / 0 FAIL / 0 SKIP** (up from 450 in v2.8.0).
+- Golden DSP benchmarks: **6/6 PASS**.
+- Headless browser checks: **172/172 PASS**, **0 console errors** (up from 166 in v2.8.0).
+
 ## [2.8.0] - 2027-01-01
 ### Added
 - **M0 Reproducible Codebase Metrics** (`tools/metrics.mjs`, `docs/METRICS.md`): Single source of truth for all line counts strictly excluding binary assets so counts are apples-to-apples and monotonic.

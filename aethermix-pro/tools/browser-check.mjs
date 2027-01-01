@@ -2332,6 +2332,97 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v28M4.panelOk && v28M4.notes === 2 && v28M4.conflicts === 0,
     JSON.stringify(v28M4));
 
+
+  // ===== v2.9 Browser Checks (PRIORITY M0 Closed-Loop Fix + V29-1..V29-5) =====
+  const v29M0 = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    e.generateDemoSession();
+    const tab = document.querySelector('[data-an-tab=closedloop]');
+    if (tab) tab.click();
+    const runBtn = document.getElementById('btnClRun');
+    const tgt = document.getElementById('clTargetSelect');
+    if (tgt) tgt.value = 'spotify';
+    if (runBtn) runBtn.click();
+    const applyBtn = document.getElementById('btnClApply');
+    for (let i = 0; i < 80 && applyBtn && applyBtn.disabled; i++) await new Promise(r => setTimeout(r, 100));
+    const host = document.getElementById('anClosedLoopHost');
+    const txt = host ? host.textContent : '';
+    return JSON.stringify({
+      convergedBadge: txt.includes('CONVERGED'),
+      noBoundedStop: !txt.includes('BOUNDED STOP'),
+      noAbsurdAir: !txt.includes('67.7 dB') && !txt.includes('66.7 dB'),
+      summary: txt.slice(0, 320)
+    });
+  })()`));
+  check("v2.9 M0 (Closed-Loop Fix): Demo session converges to Spotify -14 LUFS without BOUNDED STOP or air-band bug",
+    v29M0.convergedBadge && v29M0.noBoundedStop && v29M0.noAbsurdAir,
+    JSON.stringify(v29M0));
+
+  // Capture verified after-fix screenshot of the Closed-Loop Master panel
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await evaluate("document.getElementById('anClosedLoopHost')?.scrollIntoView({ behavior: 'instant', block: 'center' })");
+  await new Promise(r => setTimeout(r, 150));
+  const v29Shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync("docs/screenshot-v29-closed-loop.png", Buffer.from(v29Shot.data, "base64"));
+
+  const v29M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixConvReverb.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29ConvReverbPanel')?.getAttribute('role') === 'region',
+      len: r.out?.length || 0,
+      parts: r.partitions || 0
+    });
+  })()`));
+  check("v2.9 M1 (V29-1): Partitioned FFT Convolution Reverb & IR Loader runs in browser",
+    v29M1.panelOk && v29M1.len > 0 && v29M1.parts >= 1,
+    JSON.stringify(v29M1));
+
+  const v29M2 = JSON.parse(await evaluate(`(() => {
+    const out = window.AetherMixTransientShaper.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29TransientShaperPanel')?.getAttribute('role') === 'region',
+      len: out?.length || 0
+    });
+  })()`));
+  check("v2.9 M2 (V29-2): 3-Band Transient Shaper & Envelope Designer runs in browser",
+    v29M2.panelOk && v29M2.len > 0,
+    JSON.stringify(v29M2));
+
+  const v29M3 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixStemOptimizer.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29StemOptPanel')?.getAttribute('role') === 'region',
+      stems: r.stemReports?.length || 0,
+      lufsFinite: Number.isFinite(r.masterAfterLufs)
+    });
+  })()`));
+  check("v2.9 M3 (V29-3): Stem-Level Loudness & DR Optimizer balances demo stems in browser",
+    v29M3.panelOk && v29M3.stems >= 1 && v29M3.lufsFinite,
+    JSON.stringify(v29M3));
+
+  const v29M4 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixMackieBridge.sync();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29MackieMidiPanel')?.getAttribute('role') === 'region',
+      packets: r.packets || 0
+    });
+  })()`));
+  check("v2.9 M4 (V29-4): Mackie/HUI Bi-Directional Motor-Fader & LED MIDI Bridge syncs in browser",
+    v29M4.panelOk && v29M4.packets >= 4,
+    JSON.stringify(v29M4));
+
+  const v29M5 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixCertificate.generate();
+    return JSON.stringify({
+      panelOk: document.getElementById('v29CertPanel')?.getAttribute('role') === 'region',
+      idOk: Boolean(r.cert?.certificateId?.startsWith('AMP-CERT-')),
+      htmlOk: Boolean(r.html?.includes('<svg') && r.html?.includes('@media print'))
+    });
+  })()`));
+  check("v2.9 M5 (V29-5): Mastering Certificate & Printable HTML/SVG Spec Sheet generates in browser",
+    v29M5.panelOk && v29M5.idOk && v29M5.htmlOk,
+    JSON.stringify(v29M5));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);
