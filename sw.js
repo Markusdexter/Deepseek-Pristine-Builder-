@@ -51,6 +51,8 @@ const SHELL = [
   "./src/dsp/ms-imager-ui.js",
   "./src/low-latency-mode.js",
   "./src/low-latency-ui.js",
+  "./src/multi-platform-batch.js",
+  "./src/multi-platform-batch-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",

@@ -1058,6 +1058,7 @@ import "./delivery-verifier-ui.js"; // v2.2 M4: Streaming FLAC Download & Delive
 import "./analysis/mix-readiness-ui.js"; // v2.2 M5: Pre-Master Mix-Readiness Checklist & 1-Click Fixes
 import "./dsp/ms-imager-ui.js"; // v2.3 M1: M/S Dynamic EQ & Band-Split Imager + Goniometer
 import "./low-latency-ui.js"; // v2.3 M2: Zero-Latency / Low-Latency Live Monitoring Mode
+import "./multi-platform-batch-ui.js"; // v2.3 M3: Multi-Platform Batch Master Renderer
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
