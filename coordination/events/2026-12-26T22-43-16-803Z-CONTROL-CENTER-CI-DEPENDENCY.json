@@ -1,0 +1,30 @@
+{
+  "schema": "pristine-builder.event.v1",
+  "event_id": "PB-EV-CONTROL-CENTER-CI-DEPENDENCY-20261226",
+  "timestamp_utc": "2026-12-26T22:43:16.803Z",
+  "actor": "ChatGPT lead coordinator",
+  "task_id": "CONTROL-CENTER-20261226",
+  "event_type": "BLOCKED",
+  "status": "DEPENDENT_FIX_REVIEW",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "work_branch": "workbench/control-center-20261226",
+  "pull_request": 5,
+  "parent_run": {
+    "id": 52019555003,
+    "conclusion": "failure",
+    "failed_step": "Root DSP oracle tests",
+    "errors": [
+      "Missing computeDC export",
+      "Missing hasNaNOrInf export"
+    ]
+  },
+  "stacked_fix": {
+    "pull_request": 11,
+    "branch": "workbench/oracle-harness-exports-20261226",
+    "passing_run": 52019741202,
+    "passing_commit": "d13ab94ab6cfe139a97a19b15970ff3ed7bb1837811db1308fbff4ccc6dc3628",
+    "conclusion": "success"
+  },
+  "current_status": "Parent PR remains failed until stacked fix is reviewed and integrated; PR #11's later evidence-only commit run pending.",
+  "no_merge": true
+}

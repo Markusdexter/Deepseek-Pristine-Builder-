@@ -1,0 +1,496 @@
+{
+  "schema": "pristine-builder.tree-manifest.v1",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "ref": "main",
+  "commit_sha": "ae78065b833a15d1ff97602315c97a19a20564eacde9cfccb782cee3c9a940d0",
+  "tree_sha": "55b669ed3ff59e384e2d20693bc07fa6b87945736f606a90e7f000fb80045394",
+  "captured_at": "2026-12-26T22:38:46.771Z",
+  "tree_entry_count": 69,
+  "file_blob_count": 64,
+  "directory_count": 5,
+  "total_file_bytes": 8481123,
+  "files": [
+    {
+      "path": "100_x5f_Algorithms_x5f_Maths_x5f_and_x5f_Implementation_x5f_Order.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 52290,
+      "git_blob_sha": "936e8487ae246281d4f6179eb117d5d8ab8b7a854a45a04afa73e962b8ee15f8"
+    },
+    {
+      "path": "Code Adjustor.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 23951,
+      "git_blob_sha": "cdf77da55b5b7327ebefb404a4b8f229ba56ad74dbef26505ed260d50ed77761"
+    },
+    {
+      "path": "ELITE_v2.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 8284,
+      "git_blob_sha": "556bc65585b42298d5597bd420e03c476975b268f9c1731356e36091e863a66e"
+    },
+    {
+      "path": "ELITE_v2.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 8284,
+      "git_blob_sha": "556bc65585b42298d5597bd420e03c476975b268f9c1731356e36091e863a66e"
+    },
+    {
+      "path": "FLOW_BROWSER_BUILD_128_TASK_ENVELOPE_V16.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 19631,
+      "git_blob_sha": "74f0eb82177918d31f31dc7d3cb501a72e0ba4ca469c8e6c72f82f3791928866"
+    },
+    {
+      "path": "INTAKE-2026-12-25.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1226,
+      "git_blob_sha": "ef2809442421c077e6e87eb2ef1ee750ed3080f40631db1569f025c5be99d777"
+    },
+    {
+      "path": "Information.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 14113,
+      "git_blob_sha": "d9391254afce97a54de30afb3a441f97de4d330f3bc0b5ce7cbf5b716b44e925"
+    },
+    {
+      "path": "LOCKED IN LAW RULES.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 28684,
+      "git_blob_sha": "fe0beca300c47d2cf9fb4c847565ae9496ba4eb3402a017f80b3713d30a73fef"
+    },
+    {
+      "path": "Lifehacks Deep Laws Rules.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 31446,
+      "git_blob_sha": "67663a02d108f700c84b0c388ddbcda5e18209455b6b149ede2a46f313735881"
+    },
+    {
+      "path": "Lifehacks.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 99832,
+      "git_blob_sha": "d9eefc4e0b5c94fdb27c362fa3f689739241a453afe349c09bd26454a7ae3459"
+    },
+    {
+      "path": "Oracle Information.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 31424,
+      "git_blob_sha": "95cb5e4d525ef33deedda3cc69ba3bd0985ea238247ba1c82fc094c023abad90"
+    },
+    {
+      "path": "REA-SEM-BLY_v45.fmx",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 536300,
+      "git_blob_sha": "8badb775611b1793b8fd84234a5227ca2c97e7956bfc1121bd706a4bde7520b4"
+    },
+    {
+      "path": "React Artifact 2.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 223377,
+      "git_blob_sha": "2cf9e0911c9df5425e64569ee298b9ddc9281ef75d6599465bf8e4c07bb1f24c"
+    },
+    {
+      "path": "React Artifact.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 256515,
+      "git_blob_sha": "42b6486006a4437a4ede945b7e2814f031867abce0de8dfb8d400c8117917380"
+    },
+    {
+      "path": "Relevant Information.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 14496,
+      "git_blob_sha": "0e860905a31d325bcc8f957ce32a9b6d413b646c0a67f87d2f1be3f13dee6d8e"
+    },
+    {
+      "path": "STATE.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1238,
+      "git_blob_sha": "d82a507d15810ea2b9f3271520e81407826d8ba67aa7d23d54aeb3a83743ce33"
+    },
+    {
+      "path": "State.md.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 15790,
+      "git_blob_sha": "65f4cc13072a629781f76b71238b3366ccea9ac57af34e6243d0bddab67dbf92"
+    },
+    {
+      "path": "Top_featured_skills_SKILL.md_collection.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1570029,
+      "git_blob_sha": "eebee1432262f423e838425fb7cf44c4961b894a74d48083d8edecf73394407e"
+    },
+    {
+      "path": "aethermix-pro/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1473,
+      "git_blob_sha": "6c4ce5c708e0d91c87c38963a331a77480d3c2fd1dfdcfbb025b02acb0382284"
+    },
+    {
+      "path": "aethermix-pro/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 4709,
+      "git_blob_sha": "9edc954e975d7d93bfa8091a8efd403b5b297a0194392f6516c5d508b7b0497e"
+    },
+    {
+      "path": "aethermix-pro/src/effects.js",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 4249,
+      "git_blob_sha": "ae9db054b0b3aca48b5ee035588746c6f8c656048be9292c3d8d16b986539a80"
+    },
+    {
+      "path": "aethermix-pro/src/engine.js",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 4709,
+      "git_blob_sha": "96678d4844ff01909386a8633c070431e5d0d0d62e6941edf498fbffdc5b1b91"
+    },
+    {
+      "path": "aethermix-pro/src/main.js",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 6116,
+      "git_blob_sha": "0a3493487873d0a64395715e2452905deadf4154781cc8c007fbe8cd7deb04b5"
+    },
+    {
+      "path": "aethermix-pro/src/metering.js",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 3973,
+      "git_blob_sha": "c928743edf545e73c828c030dcee79c4ee5572157e53898d38e7c515d5262ef5"
+    },
+    {
+      "path": "aurora-daw/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1260,
+      "git_blob_sha": "9bf13e632647dffc7283f835b1e4dd743c614bd2132c854bf85b656b33507a95"
+    },
+    {
+      "path": "aurora-daw/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 3453,
+      "git_blob_sha": "7624f48b8b300c1493045ec9f666dd9b4762756b414017cb6369438ddb7f4571"
+    },
+    {
+      "path": "aurora-daw/js/audio-engine.js",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 2744,
+      "git_blob_sha": "b871b5ef0a15e8c4b10520d864c610e12b408f0698e662a49dd0efeb8a5659ad"
+    },
+    {
+      "path": "aurora-daw/js/main.js",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 759,
+      "git_blob_sha": "23a7fc6cce94563a32e161ac27feab9171a8f98fbe069c1b4574403dcba58405"
+    },
+    {
+      "path": "aurora-daw/js/ui.js",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1330,
+      "git_blob_sha": "f96b7a927e1103f723b839520c907301fa4ed4994816720b61d092484de9a1a7"
+    },
+    {
+      "path": "aurora-daw/styles.css",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 8134,
+      "git_blob_sha": "ddff9cbdd942754943db6a8c78b01641e7c5312c135b5915ce24316ece53dcbc"
+    },
+    {
+      "path": "checkpoint-tier3-290-index.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 100249,
+      "git_blob_sha": "e9887aaad18963f1e1cfa6c4d3c88a84199eaf17bb7ef93266f3439f10285003"
+    },
+    {
+      "path": "deepseek_text_20261122_0886d9.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 47015,
+      "git_blob_sha": "a0480865560271c00ce4d7c4dc29bfb14eb6a6ca65592b1a0cba82a37d7ac31a"
+    },
+    {
+      "path": "gemini-code-1795473483446.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 64268,
+      "git_blob_sha": "45a414a167b17685fe5844a8eba88e4f483c6ce10e6e45eb9d5966534d9b2ada"
+    },
+    {
+      "path": "gemini-code-1795481016454.html.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 64268,
+      "git_blob_sha": "45a414a167b17685fe5844a8eba88e4f483c6ce10e6e45eb9d5966534d9b2ada"
+    },
+    {
+      "path": "godmode-master-compendium.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 22355,
+      "git_blob_sha": "baba820177761bd1480bb2f42b4ce8dd2492b280f03dbbd7a377a68a7714bfbf"
+    },
+    {
+      "path": "godmode_local.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 9612,
+      "git_blob_sha": "756f88f7d393d3dea0a22b029fcbd7302a151c3244658457e04de9920276c309"
+    },
+    {
+      "path": "golden-curves.json",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 704,
+      "git_blob_sha": "d21ca5ed7419c76cca9ecd773985c05856dd200369c27dc934510c3cdf635c4e"
+    },
+    {
+      "path": "iOS Game Kernel.pdf",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 4372969,
+      "git_blob_sha": "f2ea3203805cde241a758abe87290dcdaad8b6072af9a6cc32aa9e12d50134c2"
+    },
+    {
+      "path": "ledger.jsonl",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 2126,
+      "git_blob_sha": "60f2966661ca0323d8fdbe74fa39fb52edd6c6218ee7cc5745e96f3a9fa6d527"
+    },
+    {
+      "path": "phoenix-html-preview 2.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 14696,
+      "git_blob_sha": "c57517602c8efda4a48dd3f8d3390c71dedefd31a9537cf307f8808ddf6c6e17"
+    },
+    {
+      "path": "phoenix-html-preview 4.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 87991,
+      "git_blob_sha": "43b817fd9ea4800a30d3451cc6b82a541123ba37fd9d86687babf88bfc452687"
+    },
+    {
+      "path": "phoenix-html-preview 7.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 353621,
+      "git_blob_sha": "8b65dd6da4add287258e863a8c6c0840a78d4c98a4efd2ed99c09eaa73f1090c"
+    },
+    {
+      "path": "phoenix-html-preview.html",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 70007,
+      "git_blob_sha": "552d10444164a2de712cfab58068cef10489ddf6e9c07f5dc877dee89f5e49d8"
+    },
+    {
+      "path": "spectrath-axioms-verification.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 41540,
+      "git_blob_sha": "b6a21b32cfcba2a82578325283c0f343534f3a30787a69edfedb5edd7d24a35d"
+    },
+    {
+      "path": "src/comb-identity.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 2348,
+      "git_blob_sha": "4719dfb1a4f11b8fbfc7d8982695b65e24fcfafd36dd79f38144f949c748e846"
+    },
+    {
+      "path": "src/dc-blocker.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 601,
+      "git_blob_sha": "36f2b2cf2335285cd5bf29bdd9c7cf30097b24bed64e70894823c16956d357e5"
+    },
+    {
+      "path": "src/foundations.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1717,
+      "git_blob_sha": "379c777a11d2644e224393a9b5f0e967c5a0e17bcd8a8e46d155b9ac95512d53"
+    },
+    {
+      "path": "src/oracle-harness.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 3121,
+      "git_blob_sha": "c8c798fd7a692b732127e8a37f0e927a8075323d3f3467fb9635afee5034d278"
+    },
+    {
+      "path": "src/rbj-biquad.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 3226,
+      "git_blob_sha": "da727b1519894400a10cfe784c48dfa8568091515daf95af824182c0c5d7ba48"
+    },
+    {
+      "path": "src/svf.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1429,
+      "git_blob_sha": "d81eb8b15f4d6b9f6221b2654e33cc856269916d490edad44825a70131d34a60"
+    },
+    {
+      "path": "src/test-dc-blocker.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1648,
+      "git_blob_sha": "9f011ce6e54ff5d9a80d57b37a35e0a3db9c20cdb7f13a24cd51ed866431c476"
+    },
+    {
+      "path": "src/test-foundations.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 1791,
+      "git_blob_sha": "9cbccce9e633c33b02072124025eee1e9547b33eb9dff45560fa56c0aa6b1d8b"
+    },
+    {
+      "path": "src/test-rbj-biquad.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 4521,
+      "git_blob_sha": "d480bb804e669f6d3f0a092447a6675fd39d6120c8ee024c31da6c55ab587ff4"
+    },
+    {
+      "path": "src/test-svf.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 2326,
+      "git_blob_sha": "17ba09e9494034ebd8f5964fd8380cb473871188b1c3fe9bf963d26eb6b1eef2"
+    },
+    {
+      "path": "text 2.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 31112,
+      "git_blob_sha": "25bd1bb15b6422568ebb916d68dd00f5e055fcf78647586413bc2ed5d02dacce"
+    },
+    {
+      "path": "text 3.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 14731,
+      "git_blob_sha": "802c025e9381cb3348e96af106180fe6d4e4c83f23611fdc43a04821e36712ee"
+    },
+    {
+      "path": "text 4.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 14778,
+      "git_blob_sha": "8ed51946c3cf1a9c5a022071b826ea3dd28b4e0f84556839a5a943733c9817d4"
+    },
+    {
+      "path": "text 5.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 14778,
+      "git_blob_sha": "8ed51946c3cf1a9c5a022071b826ea3dd28b4e0f84556839a5a943733c9817d4"
+    },
+    {
+      "path": "text 6.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 7010,
+      "git_blob_sha": "7365f6b8a37dae4aab754719f2af553b3c0c4a9bd130aabad1deffcb711ffb43"
+    },
+    {
+      "path": "text 7.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 865,
+      "git_blob_sha": "6a813865374ad052bf04c278c89f3ded81fcfcf7e2ff434c0a843122d8221d7c"
+    },
+    {
+      "path": "text 8.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 4337,
+      "git_blob_sha": "0eeb3c5150375a191794408bb4c60998ee63dcb6c6a2ca654af92bda698c33cb"
+    },
+    {
+      "path": "text 9.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 26725,
+      "git_blob_sha": "8fedacb3b78df8aaab8621ba8a4e068a233554b7889ce105c9d1c9bd353058ce"
+    },
+    {
+      "path": "text.txt",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 99832,
+      "git_blob_sha": "d9eefc4e0b5c94fdb27c362fa3f689739241a453afe349c09bd26454a7ae3459"
+    },
+    {
+      "path": "universal_ai_daw_deepmind_audio_research_blueprint.md",
+      "mode": "100644",
+      "type": "blob",
+      "size_bytes": 12987,
+      "git_blob_sha": "6f67c0698951c77ef7b75fa472dc185026b0fd99ac31e884336102ea0747546b"
+    }
+  ],
+  "duplicate_blob_groups": [
+    {
+      "git_blob_sha": "556bc65585b42298d5597bd420e03c476975b268f9c1731356e36091e863a66e",
+      "paths": [
+        "ELITE_v2.md",
+        "ELITE_v2.txt"
+      ],
+      "bytes": 8284
+    },
+    {
+      "git_blob_sha": "d9eefc4e0b5c94fdb27c362fa3f689739241a453afe349c09bd26454a7ae3459",
+      "paths": [
+        "Lifehacks.html",
+        "text.txt"
+      ],
+      "bytes": 99832
+    },
+    {
+      "git_blob_sha": "45a414a167b17685fe5844a8eba88e4f483c6ce10e6e45eb9d5966534d9b2ada",
+      "paths": [
+        "gemini-code-1795473483446.html",
+        "gemini-code-1795481016454.html.txt"
+      ],
+      "bytes": 64268
+    },
+    {
+      "git_blob_sha": "8ed51946c3cf1a9c5a022071b826ea3dd28b4e0f84556839a5a943733c9817d4",
+      "paths": [
+        "text 4.txt",
+        "text 5.txt"
+      ],
+      "bytes": 14778
+    }
+  ]
+}

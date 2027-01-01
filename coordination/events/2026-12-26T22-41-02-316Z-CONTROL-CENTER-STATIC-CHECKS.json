@@ -1,0 +1,36 @@
+{
+  "schema": "pristine-builder.event.v1",
+  "event_id": "PB-EV-CONTROL-CENTER-STATIC-CHECKS-20261226",
+  "timestamp_utc": "2026-12-26T22:41:02.316Z",
+  "actor": "ChatGPT lead coordinator",
+  "task_id": "CONTROL-CENTER-20261226",
+  "event_type": "EVIDENCE",
+  "status": "PARTIAL_PASS_CI_PENDING",
+  "repository": "Markusdexter/Deepseek-Pristine-Builder-",
+  "commit_sha": "f885010393efc0198bf12dc99e1e9bbc3028b5ab9e5ec94513303f4c1762d84c",
+  "work_branch": "workbench/control-center-20261226",
+  "pull_request": 5,
+  "checks": {
+    "inline_javascript_v8_parse": "PASS",
+    "app_catalogue_mock_smoke": "PASS",
+    "nav_views_have_sections": "PASS",
+    "duplicate_html_ids": "NONE",
+    "external_script_src": "NONE",
+    "token_storage_localStorage_sessionStorage_indexedDB": "NONE",
+    "root_index_redirect": "PASS",
+    "github_actions_run": {
+      "id": 52019555003,
+      "status": "pending",
+      "conclusion": null
+    }
+  },
+  "not_run": [
+    "browser end-to-end",
+    "DSP tests",
+    "security scanners",
+    "licence audit",
+    "performance benchmark"
+  ],
+  "deletions": 0,
+  "merges": 0
+}

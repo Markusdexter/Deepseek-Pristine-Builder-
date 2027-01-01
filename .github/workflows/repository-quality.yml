@@ -1,0 +1,85 @@
+name: Repository quality gates
+
+on:
+  push:
+    branches:
+      - main
+      - "workbench/**"
+  pull_request:
+    branches:
+      - main
+      - "workbench/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Static checks and deterministic oracles
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (pinned, SHA-256 repository support)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Record environment
+        run: |
+          node --version
+          npm --version
+          git --version
+
+      - name: Whitespace and patch checks
+        run: git diff --check
+
+      - name: JavaScript syntax checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find src aethermix-pro/src aurora-daw/js -type f \( -name '*.mjs' -o -name '*.js' \) -print0 2>/dev/null || true)
+
+      - name: Control Center inline JavaScript syntax
+        run: |
+          node --input-type=module -e '
+            import { readFileSync, writeFileSync } from "node:fs";
+            const html = readFileSync("PRISTINE-BUILDER-CONTROL-CENTER.html", "utf8");
+            const match = html.match(/<script>([\s\S]*?)<\/script>/);
+            if (!match) throw new Error("Control Center script block not found");
+            writeFileSync("/tmp/control-center-check.js", match[1]);
+          '
+          node --check /tmp/control-center-check.js
+      - name: Root DSP oracle tests
+        shell: bash
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          tests=(src/test-*.mjs)
+          if (("${#tests[@]}" == 0)); then
+            echo "No root DSP tests found" >&2
+            exit 1
+          fi
+          failed=0
+          for test in "${tests[@]}"; do
+            echo "::group::${test}"
+            if node "${test}"; then
+              echo "RESULT: PASS ${test}"
+            else
+              echo "RESULT: FAIL ${test}"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      - name: AetherMix Pro unit tests (when present)
+        if: ${{ hashFiles('aethermix-pro/tests/*.test.mjs') != '' }}
+        run: node --test aethermix-pro/tests/*.test.mjs
+
