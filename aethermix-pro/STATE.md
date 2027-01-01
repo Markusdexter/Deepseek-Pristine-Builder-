@@ -1,24 +1,31 @@
 # AetherMix Pro — Build State
 
-- **Branch**: master (packaged on push-v17)
-- **Version**: v1.7.0
-- **Last Checkpoint**: v1.7 complete (M1–M6 + browser verification d550e54)
-- **Ledger Tail**: PR-0034
-- **Updated**: 2026-12-31T15:30:00+01:00
+- **Branch**: master (packaged on push-v18)
+- **Version**: v1.8.0
+- **Last Checkpoint**: v1.8 complete (QA + M1–M9 + browser-check fixes ad9a080, verified)
+- **Ledger Tail**: PR-0035
+- **Updated**: 2027-01-01T16:55:00+01:00
 
 ## Final Verification Status
-- **Unit Tests** (node --test tests/*.test.mjs tests/pristine/*.test.mjs): **266 PASS / 0 FAIL / 0 SKIP**
-- **Browser Smoke Check** (tools/browser-check.mjs): **107/107 PASS**, **0 console errors**
+- **Unit Tests** (node --test tests/*.test.mjs tests/pristine/*.test.mjs): **289 PASS / 0 FAIL / 0 SKIP**
+- **Browser Smoke Check** (tools/browser-check.mjs): **118/118 PASS**, **0 console errors**
 - **App Line Counts**:
-  - Core (`src/*.js src/worklets/*.js index.html`): **20,084 lines**
-  - Full app (all `src/**/*.js`, `src/**/*.css`, `index.html`): **33,427 lines**
-  - Full repo code + tests + tools: **40,703 lines**
-- **Roadmap Summary** (`docs/ROADMAP.md`): **152 DONE / 0 PARTIAL / 5 PENDING / 5 N/A** (162 items); 35/35 Pristine rules DONE
-- **Bundle**: `/workspace/aethermix-pro-v17-bundle.tar.gz` (wrapping `/workspace/aethermix-pro-v17.bundle` from branch `push-v17`)
+  - Core (`src/*.js src/worklets/*.js src/*.css index.html`): **22,109 lines**
+  - Full app (all `src/**/*.js`, `src/**/*.css`, `index.html`): **35,595 lines**
+  - Full repo code + tests + tools: **44,026 lines**
+- **Roadmap Summary** (`docs/ROADMAP.md`): **162 DONE / 0 PARTIAL / 0 PENDING / 5 N/A** (167 items); 35/35 Pristine rules DONE
+- **Bundle**: `/workspace/aethermix-pro-v18-bundle.tar.gz` (wrapping `/workspace/aethermix-pro-v18.bundle` from branch `push-v18`)
 
-## Current v1.7 Features
-- **Live AudioWorklet DSP Processors**: **20 registered** in `DSP_INSERT_TYPES` (added `linphaseeq` #20 Linear-Phase Kaiser FIR EQ and `specproc` #91/#93 Real-Time Ring-Buffered STFT Spectral Ducking & Resonance Suppression, both integrated with Automatic PDC).
-- **Interactive EQ Overlay**: Peak-Hold spectrum trace, Pre-EQ ghost spectrum, configurable 0/3/4.5 dB/oct tilt, and live dynamic GR badges.
-- **Stem Batch ZIP Export & Loudness-Matched A/B Reference**: Pure-JS PKZIP multi-track WAV stem export with BWF/iXML & manifest + ITU-R BS.1770 LUFS-matched reference auditioning.
-- **WebMIDI Controller CC Mapping**: One-click MIDI Learn, channel/Omni routing, virtual CC simulator, and persistence.
-- **Master Snapshot Morphing & Genre Calibration**: Continuous A↔B parameter morphing and headroom-safe genre calibration plans.
+## Current v1.8 Features
+- **QA**: removed/replaced AudioWorklet inserts (including dynamic-EQ worklets) are disposed.
+- **Sidechain Router (V18-1)**: external sidechain keys into live `specproc` & `mbsidechain`.
+- **Album Sequencer (V18-2)**: gaps, equal-power crossfades, Red Book CUE, LUFS balancing.
+- **Crossfeed (V18-3)**, **Console Bus (V18-6)**, **Sub Enhancer (V18-7)**, **Stereo Field (V18-9)**: live AudioWorklet inserts.
+- **Clip Fades & Beat Grid (V18-4)**: non-destructive fades, crossfades, BPM snapping.
+- **`.aethermix` Archive (V18-5)**: CRC-32 verified single-file project export/import with full session restore and rollback.
+- **Mastering QC Report (V18-8)**: DC, clips, 6-platform diagnostics.
+
+## Known Limitations
+- Album sequencer writes a CUE sheet, not a DDP image.
+- `.aethermix` stores WAV audio only (no FLAC).
+- Clip fades are applied from the clip-edit panel, not by dragging timeline handles.

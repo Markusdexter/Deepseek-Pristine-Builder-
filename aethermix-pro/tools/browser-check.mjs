@@ -1141,6 +1141,364 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v17M6.panel && v17M6.status.includes('Drive') && v17M6.applied.includes('Applied'),
     JSON.stringify(v17M6));
 
+
+  // --- v1.8 QA & Feature Checks ---
+  const v18Qa = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    const t = e.tracks[0];
+    let disposeCalls = 0;
+    for (let i = 0; i < 10; i++) {
+      const slot = t.addInsert('crossfeed');
+      const orig = slot.processor.dispose.bind(slot.processor);
+      slot.processor.dispose = () => { disposeCalls++; return orig(); };
+      t.removeInsert(slot.id);
+    }
+    const overflowX = document.documentElement.scrollWidth > window.innerWidth + 2;
+    return JSON.stringify({ disposeCalls, overflowX, innerW: window.innerWidth, scrollW: document.documentElement.scrollWidth });
+  })()`));
+  check("v1.8 QA: Track.removeInsert disposes all 10 AudioWorklet inserts (zero audio-graph leaks)",
+    v18Qa.disposeCalls === 10, JSON.stringify(v18Qa));
+  check("v1.8 QA: Zero horizontal page overflow at desktop viewport",
+    !v18Qa.overflowX, JSON.stringify(v18Qa));
+
+  const v18Panels = JSON.parse(await evaluate(`(() => {
+    const ids = ['sidechainRouterPanel', 'albumSequencerPanel', 'clipEditPanel', 'projectArchivePanel', 'qcReportPanel'];
+    const present = ids.filter(id => !!document.getElementById(id));
+    const api = window.AetherMix || {};
+    const apis = ['sidechainRouter', 'albumSequencer', 'clipEditing', 'projectArchive', 'qcReport'].filter(k => !!api[k]);
+    return JSON.stringify({ present, apis });
+  })()`));
+  check("v1.8 M1-M8: All 5 new v1.8 studio panels & AetherMix APIs mounted",
+    v18Panels.present.length === 5 && v18Panels.apis.length === 5,
+    JSON.stringify(v18Panels));
+
+  const v18Dsp = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    const t = e.tracks[0];
+    const types = ['crossfeed', 'consolebus', 'subsynth', 'stereofield'];
+    const out = [];
+    for (const type of types) {
+      const slot = t.addInsert(type);
+      await new Promise(r => setTimeout(r, 60));
+      const kind = slot.processor.kind || 'worklet';
+      const buf = await e.renderOffline();
+      const ch0 = buf.getChannelData(0);
+      let pk = 0, bad = false;
+      for (let i = 0; i < ch0.length; i++) {
+        if (!Number.isFinite(ch0[i])) { bad = true; break; }
+        const a = Math.abs(ch0[i]);
+        if (a > pk) pk = a;
+      }
+      t.removeInsert(slot.id);
+      out.push({ type, kind, pk: Number(pk.toFixed(4)), bad });
+    }
+    return JSON.stringify(out);
+  })()`));
+  check("v1.8 M3/M6/M7/M9: crossfeed, consolebus, subsynth, stereofield run in AudioWorklet & render offline cleanly",
+    v18Dsp.length === 4 && v18Dsp.every(r => r.kind === 'worklet' && !r.bad && r.pk > 0.01),
+    JSON.stringify(v18Dsp));
+
+  const v18Flows = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const sr = 48000, N = 4800;
+    const mk = () => { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = 0.25 * Math.sin(2*Math.PI*440*i/sr); return { numberOfChannels: 2, length: N, sampleRate: sr, getChannelData: () => a }; };
+    const album = api.albumSequencer.compileAlbumMaster([{ title: 'Intro', buffer: mk(), gapSec: 0 }, { title: 'Drop', buffer: mk(), gapSec: 0.2, crossfadeSec: 0.05 }], { targetLufs: -14 });
+    const bytes = api.projectArchive.packProjectArchive({ name: 'Smoke' }, { version: '1.8.0' }, [{ id: 't1', name: 'Track 1', buffer: mk() }]);
+    const unpacked = api.projectArchive.unpackProjectArchive(bytes);
+    const qc = api.qcReport.analyzeMasterQC(mk(), { title: 'Browser QC' });
+    return JSON.stringify({ cueOk: album.cueSheet.includes('TRACK 02 AUDIO'), archiveOk: unpacked.session?.version === '1.8.0' && unpacked.audioFiles?.size === 1, qcOk: Object.keys(qc.platforms).length === 6 && qc.clippedSamples === 0 });
+  })()`));
+  check("v1.8 M2/M5/M8: Album CUE sequencer, .aethermix CRC-32 archive & 6-platform Master QC run end-to-end in browser",
+    v18Flows.cueOk && v18Flows.archiveOk && v18Flows.qcOk,
+    JSON.stringify(v18Flows));
+
+  const archiveTest = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const e = api.engine;
+    const wait = async (fn) => {
+      for (let i = 0; i < 200; i++) {
+        if (fn()) return;
+        await new Promise(r => setTimeout(r, 25));
+      }
+      throw new Error("Timed out waiting for project archive UI");
+    };
+    try {
+      await wait(() => document.getElementById("btnPaExport") && api.projectArchive && api.sidechainRouter && api.clipEditing);
+      const presets = await import(new URL("src/presets.js", location.href).href);
+      const archive = await import(new URL("src/project-archive.js", location.href).href);
+      const zip = await import(new URL("src/stem-batch-export.js", location.href).href);
+      const exporter = await import(new URL("src/exporter.js", location.href).href);
+      const status = document.getElementById("paStatus");
+      const oldNoDownload = window.__AETHERMIX_NO_DOWNLOAD;
+      window.__AETHERMIX_NO_DOWNLOAD = true;
+      e.init();
+      e.stop();
+      for (const t of [...e.tracks]) e.removeTrack(t.id);
+      const make = () => {
+        const b = e.ctx.createBuffer(2, 4800, 48000);
+        for (let c = 0; c < 2; c++) {
+          const d = b.getChannelData(c);
+          for (let i = 0; i < d.length; i++) d[i] = (c ? -1 : 1) * 0.3 * Math.sin(i * 0.1);
+        }
+        return b;
+      };
+      const one = e.addTrack("Saved drums", make(), { id: "trk_41", color: "#ff8800" });
+      const two = e.addTrack("Saved bass", make(), { id: "trk_42" });
+      one.setVolume(-4);
+      one.setPan(-0.3);
+      two.mute = true;
+      one.addInsert("saturator");
+      const sc = two.addInsert("specproc");
+      await new Promise(r => setTimeout(r, 100));
+      // Exercise archive persistence independently of the development version's sidechain wiring.
+      const trackProto = Object.getPrototypeOf(two);
+      const originalAddInsert = trackProto.addInsert;
+      const addSidechainInput = (slot) => {
+        if ((slot.type === "specproc" || slot.type === "mbsidechain") && !slot.processor.sidechainInput) {
+          slot.processor.sidechainInput = e.ctx.createGain();
+        }
+        return slot;
+      };
+      trackProto.addInsert = function (...args) { return addSidechainInput(originalAddInsert.apply(this, args)); };
+      addSidechainInput(sc);
+      const connected = api.sidechainRouter.connect(one.id, two.id, sc.id);
+      e.setMasterVolume(-3);
+      e.loop = false;
+      e.automation.getLane("master:volume", true).addPoint(0, -3);
+      api.clipEditing.controller.apply(one.id, { fadeInSec: 0.01, fadeOutSec: 0.01 });
+      api.clipEditing.controller.bpm = 97;
+      const snapshot = () => JSON.stringify({
+        state: presets.captureSessionState(e),
+        audio: e.tracks.map(t => Array.from({length: t.buffer.numberOfChannels}, (_, c) => Array.from(t.buffer.getChannelData(c))))
+      });
+      const before = snapshot();
+      const legacyWav = new Uint8Array(exporter.encodeWavArrayBuffer(one.buffer, {bitDepth: 16, dither: "none"}));
+      const legacyBytes = zip.buildStoreZip([
+        {name: "project.json", data: new TextEncoder().encode(JSON.stringify({
+          meta: {format: "aethermix-archive-v1", name: "Legacy project"},
+          session: {masterVolumeDb: -2, masterDsp: e.masterDsp?.getState() || null, automation: e.automation.toJSON()},
+          tracks: [{id: one.id, name: one.name, volumeDb: -4, pan: -0.3, mute: false, solo: false,
+            audioPath: "audio/" + one.id + ".wav", inserts: one.getInsertsState()}]
+        }))},
+        {name: "audio/" + one.id + ".wav", data: legacyWav}
+      ]);
+
+      api.lastProjectArchive = null;
+      document.getElementById("paProjectName").value = "Saved project";
+      document.getElementById("btnPaExport").click();
+      await wait(() => api.lastProjectArchive || status.textContent.startsWith("Export error"));
+      const saved = api.lastProjectArchive;
+      if (!saved) throw new Error(status.textContent);
+      const unpacked = archive.unpackProjectArchive(saved);
+      const wav = unpacked.audioFiles.get("audio/trk_41.wav");
+      const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+      const bits = view.getUint16(34, true);
+      const doImport = async (bytes) => {
+        const input = document.getElementById("paImportInput");
+        const dt = new DataTransfer();
+        dt.items.add(new File([bytes], "test.aethermix"));
+        input.files = dt.files;
+        status.textContent = "Importing";
+        input.dispatchEvent(new Event("change"));
+        await wait(() => status.textContent.startsWith("Verified") || status.textContent.startsWith("Import error"));
+        return status.textContent;
+      };
+      for (const t of [...e.tracks]) e.removeTrack(t.id);
+      api.sidechainRouter.clearAll();
+      const other = e.addTrack("Other project", make(), {id: "trk_1"});
+      e.setMasterVolume(0);
+      const otherBefore = snapshot();
+      const corrupt = saved.slice();
+      corrupt[45] ^= 255;
+      const corruptStatus = await doImport(corrupt);
+      const corruptPreserved = snapshot() === otherBefore;
+
+      const importStatus = await doImport(saved);
+      const restored = snapshot() === before;
+      const names = e.tracks.map(t => t.name);
+      const routes = api.sidechainRouter.listRoutes().length;
+      const uiHasTracks = [...document.querySelectorAll(".track-name")].some(n => n.textContent === "Saved drums");
+      const undoCleared = api.history.undoStack.length === 0;
+      const fadeRestored = api.clipEditing.controller.hasOriginal("trk_41");
+      let reverted = false;
+      if (fadeRestored) {
+        reverted = api.clipEditing.controller.revert("trk_41") &&
+          Math.abs(e.tracks[0].buffer.getChannelData(0)[1] - 0.3 * Math.sin(0.1)) < 1e-6;
+      }
+
+      let rollback = null;
+      try {
+        const rollbackModule = await import(new URL("src/project-archive-session.js", location.href).href + "?test=1");
+        const rollbackBefore = snapshot();
+        let once = true;
+        try {
+          await rollbackModule.restoreEngineProjectArchive(e, saved, {
+            sidechainRouter: api.sidechainRouter,
+            clipEditing: api.clipEditing.controller,
+            syncUI() { if (once) { once = false; throw new Error("Forced restore failure"); } }
+          });
+          rollback = "no error";
+        } catch (err) {
+          rollback = err.message === "Forced restore failure" && snapshot() === rollbackBefore ? "preserved" : "changed: " + err.message;
+        }
+      } catch (err) { rollback = err.message; }
+
+      const legacyStatus = await doImport(legacyBytes);
+      const legacy = {status: legacyStatus, names: e.tracks.map(t => t.name), volume: e.tracks[0]?.volumeDb};
+      window.__AETHERMIX_NO_DOWNLOAD = oldNoDownload;
+      trackProto.addInsert = originalAddInsert;
+      e.generateDemoSession();
+      api.syncUIFromEngine();
+      return JSON.stringify({bits, connected: connected.ok, connectedError: connected.error, importStatus, restored, names, routes, uiHasTracks, undoCleared, fadeRestored, reverted, corruptStatus, corruptPreserved, rollback, legacy});
+    } catch (err) {
+      return JSON.stringify({error: err.stack || String(err)});
+    }
+  })()`));
+  check("v1.8 project archive UI restores audio and session settings and preserves legacy archives",
+    archiveTest.bits === 32 && archiveTest.connected &&
+    archiveTest.importStatus?.startsWith("Verified & loaded") && archiveTest.restored &&
+    archiveTest.routes === 1 && archiveTest.uiHasTracks && archiveTest.undoCleared &&
+    archiveTest.fadeRestored && archiveTest.reverted &&
+    archiveTest.corruptStatus?.startsWith("Import error") && archiveTest.corruptPreserved &&
+    archiveTest.rollback === "preserved" &&
+    archiveTest.legacy?.status?.startsWith("Verified") &&
+    archiveTest.legacy?.names?.[0] === "Saved drums" && archiveTest.legacy?.volume === -4,
+    JSON.stringify(archiveTest));
+
+
+  // --- v1.8 per-feature behavioural checks ---
+  const v18Sidechain = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const e = api.engine;
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const router = api.sidechainRouter;
+    router.clearAll();
+    const src = e.tracks[0], tgt = e.tracks[1];
+    const sc = tgt.addInsert('specproc');
+    const other = tgt.addInsert('tilteq');
+    await wait(120);
+    const exposed = !!sc.processor.sidechainInput;
+    const inputs = sc.processor.node ? sc.processor.node.numberOfInputs : null;
+    const selfLoop = router.connect(tgt.id, tgt.id, sc.id);
+    const wrongType = router.connect(src.id, tgt.id, other.id);
+    document.getElementById('scSrcTrack').dispatchEvent(new Event('change'));
+    e._notify();
+    await wait(80);
+    const opts = [...document.getElementById('scTgtInsert').options].map(o => o.value);
+    const listed = opts.includes(tgt.id + '::' + sc.id);
+    document.getElementById('scSrcTrack').value = src.id;
+    document.getElementById('scTgtInsert').value = tgt.id + '::' + sc.id;
+    document.getElementById('btnScRoute').click();
+    const status = document.getElementById('scStatus').textContent;
+    const routes = router.listRoutes();
+    const chips = document.querySelectorAll('#scRoutesList [data-sc-del]').length;
+    const del = document.querySelector('#scRoutesList [data-sc-del]');
+    if (del) del.click();
+    const afterDelete = router.listRoutes().length;
+    tgt.removeInsert(sc.id);
+    tgt.removeInsert(other.id);
+    return JSON.stringify({ exposed, inputs, selfBlocked: !selfLoop.ok, wrongBlocked: !wrongType.ok, listed, status,
+      routed: routes.length === 1 && routes[0].sourceTrackId === src.id && routes[0].insertId === sc.id, chips, afterDelete });
+  })()`));
+  check("v1.8 M1 (V18-1): Sidechain router exposes specproc sidechain input, routes via UI, blocks self-loops & disconnects",
+    v18Sidechain.exposed && v18Sidechain.inputs === 2 && v18Sidechain.selfBlocked && v18Sidechain.wrongBlocked &&
+    v18Sidechain.listed && v18Sidechain.routed && v18Sidechain.chips === 1 && v18Sidechain.afterDelete === 0 &&
+    v18Sidechain.status.includes('Connected'),
+    JSON.stringify(v18Sidechain));
+
+  const v18Album = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    document.getElementById('albGapSec').value = '0.5';
+    document.getElementById('albXfadeSec').value = '0';
+    document.getElementById('btnAlbCompile').click();
+    await new Promise(r => setTimeout(r, 150));
+    const cue = document.getElementById('albCuePreview').textContent;
+    const status = document.getElementById('albStatus').textContent;
+    const n = e.tracks.filter(t => t.buffer).length;
+    const idx = [...cue.matchAll(/INDEX 01 (\\d+):(\\d+):(\\d+)/g)].map(m => (+m[1]) * 60 + (+m[2]) + (+m[3]) / 75);
+    const gapOk = idx.length >= 2 && Math.abs((idx[1] - idx[0]) - (e.tracks[0].buffer.duration + 0.5)) < 0.05;
+    return JSON.stringify({ tracks: n, cueTracks: (cue.match(/TRACK \\d+ AUDIO/g) || []).length, status, idx, gapOk });
+  })()`));
+  check("v1.8 M2 (V18-2): Album sequencer UI compiles every track into a Red Book CUE with the configured gap",
+    v18Album.cueTracks === v18Album.tracks && v18Album.tracks >= 2 && v18Album.status.startsWith('Compiled') && v18Album.gapOk,
+    JSON.stringify(v18Album));
+
+  const v18Clip = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix;
+    const e = api.engine;
+    const t = e.tracks[0];
+    const before = t.buffer.getChannelData(0).slice(0, 4800);
+    const sel = document.getElementById('ceTrackSelect');
+    sel.value = t.id;
+    sel.dispatchEvent(new Event('change'));
+    document.getElementById('ceFadeIn').value = '0.05';
+    document.getElementById('ceFadeOut').value = '0.1';
+    document.getElementById('btnCeApply').click();
+    await new Promise(r => setTimeout(r, 80));
+    const faded = t.buffer.getChannelData(0);
+    const n = t.buffer.length;
+    let maxDiffEnd = 0;
+    for (let i = 0; i < 4800; i++) maxDiffEnd = Math.max(maxDiffEnd, Math.abs(faded[n - 1 - i] - 0));
+    const startZero = Math.abs(faded[0]) < 1e-6;
+    const statusApplied = document.getElementById('ceStatus').textContent;
+    const revertEnabled = !document.getElementById('btnCeRevert').disabled;
+    document.getElementById('btnCeRevert').click();
+    await new Promise(r => setTimeout(r, 80));
+    const back = t.buffer.getChannelData(0);
+    let restoreErr = 0;
+    for (let i = 0; i < 4800; i++) restoreErr = Math.max(restoreErr, Math.abs(back[i] - before[i]));
+    // Beat grid: 120 BPM, subdivision 1 (beat) => 0.5 s grid; 0.31 s snaps to 0.5 s
+    document.getElementById('ceBpm').value = '120';
+    document.getElementById('ceSubdiv').value = '1';
+    e.seek(0.31);
+    document.getElementById('btnCeSnapPlayhead').click();
+    await new Promise(r => setTimeout(r, 80));
+    const snapped = e.getCurrentTime();
+    const direct = api.clipEditing.snapTimeToBeatGrid(0.31, 120, 1);
+    e.seek(0);
+    return JSON.stringify({ startZero, statusApplied, revertEnabled, restoreErr, snapped, direct });
+  })()`));
+  check("v1.8 M4 (V18-4): Clip fades UI applies fade-in/out, reverts exactly & snaps playhead to the beat grid",
+    v18Clip.startZero && v18Clip.statusApplied.startsWith('Applied fades') && v18Clip.revertEnabled &&
+    v18Clip.restoreErr < 1e-7 && Math.abs(v18Clip.snapped - 0.5) < 1e-3 && Math.abs(v18Clip.direct - 0.5) < 1e-9,
+    JSON.stringify(v18Clip));
+
+  const v18Qc = JSON.parse(await evaluate(`(async () => {
+    document.getElementById('btnQcRun').click();
+    for (let i = 0; i < 200; i++) {
+      const s = document.getElementById('qcStatus').textContent;
+      if (s.includes('LUFS')) break;
+      await new Promise(r => setTimeout(r, 50));
+    }
+    const status = document.getElementById('qcStatus').textContent;
+    const md = document.getElementById('qcReportPreview').textContent;
+    const qc = window.AetherMix.lastQcReport;
+    return JSON.stringify({ status, mdLen: md.length, platforms: qc ? Object.keys(qc.platforms).length : 0 });
+  })()`));
+  check("v1.8 M8 (V18-8): Master QC report UI renders the mix and writes the 6-platform diagnostics report",
+    v18Qc.status.includes('LUFS') && v18Qc.status.includes('dBTP') && v18Qc.mdLen > 50 && v18Qc.platforms === 6,
+    JSON.stringify(v18Qc));
+
+  const v18EqDispose = JSON.parse(await evaluate(`(async () => {
+    const e = window.AetherMix.engine;
+    const t = e.tracks[0];
+    const slot = t.addInsert('eq');
+    await new Promise(r => setTimeout(r, 150));
+    const eq = slot.processor;
+    const hasDispose = typeof eq.dispose === 'function';
+    const node = eq._v13 && eq._v13.node;
+    let disposedMsg = false;
+    if (node) {
+      const orig = node.port.postMessage.bind(node.port);
+      node.port.postMessage = (m) => { if (m && m.type === 'dispose') disposedMsg = true; return orig(m); };
+    }
+    t.removeInsert(slot.id);
+    return JSON.stringify({ hasDispose, hadNode: !!node, disposedMsg, nodeCleared: !(eq._v13 && eq._v13.node) });
+  })()`));
+  check("v1.8 QA: Removing an EQ insert disposes its dynamic-EQ AudioWorklet",
+    v18EqDispose.hasDispose && v18EqDispose.hadNode && v18EqDispose.disposedMsg && v18EqDispose.nodeCleared,
+    JSON.stringify(v18EqDispose));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

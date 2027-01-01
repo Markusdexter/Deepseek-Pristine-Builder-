@@ -66,7 +66,9 @@ class AetherMixDspProcessor extends AudioWorkletProcessor {
     if (outCh === 1) {
       this.kernel.process(chans[0] ? [chans[0]] : [], n);
     } else {
-      this.kernel.process(chans, n);
+      const scIn = inputs[1];
+    const scChans = scIn && scIn.length > 0 ? [scIn[0], scIn[1] || scIn[0]] : null;
+    this.kernel.process(chans, n, scChans);
     }
 
     this.meterCountdown -= n;
@@ -74,7 +76,7 @@ class AetherMixDspProcessor extends AudioWorkletProcessor {
       this.meterCountdown = Math.round(sampleRate * 0.04);
       this.port.postMessage({
         type: "meter",
-        grDb: this.kernel.meter.grDb,
+        grDb: (this.kernel.meter ? this.kernel.meter.grDb : 0),
         latency: this.kernel.latencySamples
       });
     }

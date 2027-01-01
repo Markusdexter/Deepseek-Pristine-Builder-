@@ -398,6 +398,9 @@ export class DspInsert {
     this.bypass = Boolean(this.params.bypass);
     this.input = ctx.createGain();
     this.output = ctx.createGain();
+    // v1.8 M1: specproc & mbsidechain expose a secondary input for external sidechain keys.
+    this.supportsSidechain = (type === "specproc" || type === "mbsidechain");
+    this.sidechainInput = this.supportsSidechain ? ctx.createGain() : null;
     this.kind = "fallback";
     this.meter = { grDb: 0 };
     const initScratch = createKernel(this.type, this.ctx.sampleRate || 48000);
@@ -428,7 +431,7 @@ export class DspInsert {
     if (this._disposed || this.kind === "worklet") return;
     try {
       const node = new AudioWorkletNode(this.ctx, "aethermix-dsp", {
-        numberOfInputs: 1,
+        numberOfInputs: this.supportsSidechain ? 2 : 1,
         numberOfOutputs: 1,
         outputChannelCount: [2],
         channelCount: 2,
@@ -464,7 +467,8 @@ export class DspInsert {
   _applyBypassRouting() {
     if (this.kind === "worklet" && this.node) {
       try { this.input.disconnect(); } catch {}
-      this.input.connect(this.node);
+      this.input.connect(this.node, 0, 0);
+      if (this.sidechainInput) { try { this.sidechainInput.disconnect(); } catch {} try { this.sidechainInput.connect(this.node, 0, 1); } catch {} }
       try { this.node.disconnect(this.output); } catch {}
       this.node.connect(this.output);
       this.node.port.postMessage({ type: "params", params: { ...this.params, bypass: this.bypass } });
@@ -536,6 +540,7 @@ export class DspInsert {
     }
     if (this.fallback) this.fallback.dispose();
     try { this.input.disconnect(); } catch {}
+    try { this.sidechainInput?.disconnect(); } catch {}
     try { this.output.disconnect(); } catch {}
   }
 }

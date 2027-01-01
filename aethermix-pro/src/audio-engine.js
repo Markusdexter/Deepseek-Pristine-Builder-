@@ -261,7 +261,9 @@ export class Track {
     const idx = this.inserts.findIndex((s) => s.id === insertId);
     if (idx === -1) return false;
     const [removed] = this.inserts.splice(idx, 1);
-    try { removed.processor.output.disconnect(); } catch {}
+    try { removed.processor.input?.disconnect(); } catch {}
+    try { removed.processor.output?.disconnect(); } catch {}
+    try { if (typeof removed.processor.dispose === "function") removed.processor.dispose(); } catch {}
     this._rewireInserts();
     // Refresh legacy references if primary EQ/comp were removed
     const nextEq = this.inserts.find((s) => s.type === "eq");
@@ -331,9 +333,11 @@ export class Track {
 
   setInsertsState(states) {
     if (!Array.isArray(states)) return;
-    // Disconnect existing inserts
+    // Disconnect and dispose existing inserts so AudioWorklets don't leak
     for (const slot of this.inserts) {
-      try { slot.processor.output.disconnect(); } catch {}
+      try { slot.processor.input?.disconnect(); } catch {}
+      try { slot.processor.output?.disconnect(); } catch {}
+      try { if (typeof slot.processor.dispose === "function") slot.processor.dispose(); } catch {}
     }
     this.inserts = [];
     for (const s of states) {
@@ -449,8 +453,19 @@ export class Track {
   disconnect() {
     this.stop();
     try { this.output.disconnect(); } catch {}
+    try { this._pdcDelay?.disconnect(); } catch {}
     try { this.sendReverbGain.disconnect(); } catch {}
     try { this.sendDelayGain.disconnect(); } catch {}
+  }
+
+  dispose() {
+    this.disconnect();
+    for (const slot of this.inserts) {
+      try { slot.processor.input?.disconnect(); } catch {}
+      try { slot.processor.output?.disconnect(); } catch {}
+      try { if (typeof slot.processor.dispose === "function") slot.processor.dispose(); } catch {}
+    }
+    this.inserts = [];
   }
 }
 
