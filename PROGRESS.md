@@ -1,5 +1,14 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.4.0 — 2027-01-01 (v24 -> master)
+- **M0 (Audit Sweep)**: Fixed 5 real boundary/metering bugs (`computeTruePeak4x` edges & symmetry, `LUFSMeter` short-item / inclusive relative gate / 5.1 channel weighting, `resampleChannel` 0-len, `encodeWavArrayBuffer` 4 GB RIFF guard + Float32 cancel) + `docs/AUDIT-v2.4.md`.
+- **M1 (V24-1)**: Dynamic Spectral Match EQ & Multi-Reference Target Curve Blender (3-ref Bark blending + 6-band EQ).
+- **M2 (V24-2)**: Stem-Aware Bus Glue & Sidechain Ducking Matrix with auditionable HP/LP/BP sidechain filter.
+- **M3 (V24-3)**: Broadcast & Dolby/Spatial Downmix QC Suite (Lo/Ro, Lt/Rt, Mono-Collapse alert log).
+- **M4 (V24-4)**: Automated Mastering Chain Macro Designer & 2D X/Y Morph Pad with automation recording.
+- **M5 (V24-5)**: Session Diff & Project Snapshot History Browser with non-destructive track-chain cherry-picking.
+- **Checks**: **389/389 unit tests PASS**, **147/147 browser checks PASS**, **0 console errors**.
+
 ## v2.3.0 — 2027-01-01 (v23 -> master)
 - **M1 (V23-1)**: M/S Dynamic EQ & LR4 Band-Split Stereo Imager (`msdynimager`, 30th kernel) + Goniometer UI.
 - **M2 (V23-2)**: Zero-Latency / Low-Latency Live Monitoring Mode with exact state restoration.

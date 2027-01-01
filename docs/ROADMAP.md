@@ -312,7 +312,17 @@ Status Legend:
 | **V24-2** | Mastering / Spatial | Dynamic Transient-Aware Limiter & Parallel Bus Saturation Matrix on Master Rack | **PENDING** | Queued for v2.4 |
 | **V24-3** | Analysis / AI | Automated Track-Level Stem Separation Diagnostics & Vocal/Bass/Drum Balance Target Meter | **PENDING** | Queued for v2.4 |
 | **V24-4** | Delivery / Compliance | Streaming Platform Codec Preview Simulator (AAC-LC / Opus / MP3 perceptual lossy auditioning with true-peak delta readout) | **PENDING** | Queued for v2.4 |
-| **V24-5** | Collaboration / Versioning | Session Diff & Project Snapshot History Browser (compare `.fmx` / `.aethermix` revisions & cherry-pick track chains) | **PENDING** | Queued for v2.4 |
+| **V24-5** | Collaboration / Versioning | Session Diff & Project Snapshot History Browser (compare `.fmx` / `.aethermix` revisions & cherry-pick track chains) | **DONE** | Shipped in v2.4 (`src/session-diff.js`, `src/session-diff-ui.js`) |
+| **V24-6** | QA / Metering Audit | Full Codebase Boundary, Sample-Rate (8k–384k) & BS.1770/True-Peak Math Audit Sweep | **DONE** | Shipped in v2.4 (`docs/AUDIT-v2.4.md`, `tests/v24-audit-regressions.test.mjs`) |
+
+### Next 5 Targets (Queued for v2.5)
+| ID | Area | Feature | Status | Notes |
+|---|---|---|---|---|
+| **V25-1** | Mastering / Dynamics | True-Peak Lookahead Multiband Mastering Limiter (4-band LR4 linked/unlinked limiting + ISP guard) | **PENDING** | Queued for v2.5 |
+| **V25-2** | Delivery / Export | Streaming RF64 / W64 (> 4 GB) WAV Writer & Multi-Channel 5.1 Surround Export | **PENDING** | Queued for v2.5 |
+| **V25-3** | Analysis / QA | Automated Mix-Bus Translation Simulator (Car, Phone, Club PA, Studio Nearfield, Earbuds IR/EQ profiles) | **PENDING** | Queued for v2.5 |
+| **V25-4** | Mixing / Automation | Tempo-Synced LFO & Envelope Follower Modulation Matrix for Any Insert Parameter | **PENDING** | Queued for v2.5 |
+| **V25-5** | Workflow / UX | Project Stems Auto-Coloring, Track Grouping Presets & Cue-Marker Export (CSV / Reaper / Pro Tools) | **PENDING** | Queued for v2.5 |
 
 ---
 
