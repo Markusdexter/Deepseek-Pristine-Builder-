@@ -95,6 +95,7 @@ const SHELL = [
   "./src/broadcast-compliance-ui.js",
   "./src/mix-notes.js",
   "./src/mix-notes-ui.js",
+  "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
