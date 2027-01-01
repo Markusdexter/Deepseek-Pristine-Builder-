@@ -200,3 +200,41 @@ export class HarmonicNotchKernel {
     }
   }
 }
+
+/**
+ * Scan an AudioBuffer (or Float32Array) for narrowband harmonic codec/hum spurs
+ * and return ready-to-apply parameters for HarmonicNotchKernel (`harmnotch`).
+ */
+export function scanTrackForHarmonicNotch(bufferOrSamples, opts = {}) {
+  const sr = opts.sampleRate || bufferOrSamples?.sampleRate || 48000;
+  const samples = bufferOrSamples instanceof Float32Array
+    ? bufferOrSamples
+    : (typeof bufferOrSamples?.getChannelData === "function" ? bufferOrSamples.getChannelData(0) : new Float32Array(0));
+  const minHz = opts.minHz ?? 80;
+  const maxHz = opts.maxHz ?? 14000;
+  const res = detectHarmonicSpurs(samples, sr, {
+    fftSize: opts.fftSize || 4096,
+    madThreshold: opts.madThreshold ?? 6.0,
+  });
+  const spurs = (res.peaks || []).filter((p) => p.freqHz >= minHz && p.freqHz <= maxHz);
+  if (!spurs.length) {
+    return { detected: false, fundamentalHz: 500, harmonics: 4, q: 12, spurs: [] };
+  }
+  const sorted = spurs.slice().sort((a, b) => a.freqHz - b.freqHz);
+  const f0 = Math.max(30, Math.min(8000, sorted[0].freqHz));
+  let maxH = 1;
+  for (const s of sorted) {
+    const ratio = s.freqHz / f0;
+    const nearest = Math.round(ratio);
+    if (nearest >= 1 && nearest <= 16 && Math.abs(ratio - nearest) < 0.08) {
+      if (nearest > maxH) maxH = nearest;
+    }
+  }
+  return {
+    detected: true,
+    fundamentalHz: Number(f0.toFixed(1)),
+    harmonics: Math.max(1, Math.min(16, maxH)),
+    q: Number(opts.q ?? 14),
+    spurs: sorted,
+  };
+}

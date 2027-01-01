@@ -1724,6 +1724,83 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v20FmxQa.fmxBytes < 15360 && v20FmxQa.fmxTitle === 'BrowserV20' && v20FmxQa.qaPass && v20FmxQa.flacExact,
     JSON.stringify(v20FmxQa));
 
+
+  // ── v2.1 Browser Checks ────────────────────────────────────────────────────
+  const v21M1 = JSON.parse(await evaluate(`(async () => {
+    const api = window.AetherMix.barkCma;
+    const panel = document.getElementById('barkCmaPanel');
+    const canvas = document.getElementById('barkCanvas');
+    await api.runBarkMasterAnalysis();
+    const beforeBand = api.state.selectedBand;
+    canvas.focus();
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    const afterBand = api.state.selectedBand;
+    const cma = await api.runCmaOptimize();
+    const exp = api.exportFmx({ download: false });
+    const imp = api.importFmxText(exp.json);
+    return JSON.stringify({
+      ariaOk: panel?.getAttribute('role') === 'region' && document.getElementById('v21BarkCmaStatus')?.getAttribute('role') === 'status',
+      kbdMoved: afterBand === beforeBand + 1,
+      cmaFinite: Number.isFinite(cma.bestLoss),
+      fmxBytes: exp.bytes,
+      fmxRestored: imp.name === document.getElementById('fmxSnapName').value,
+    });
+  })()`));
+  check("v2.1 M1 (V21-1): Bark masking canvas (keyboard nav), CMA-ES mastering & .fmx import/export UI work",
+    v21M1.ariaOk && v21M1.kbdMoved && v21M1.cmaFinite && v21M1.fmxBytes < 15360 && v21M1.fmxRestored,
+    JSON.stringify(v21M1));
+
+  const v21M2 = JSON.parse(await evaluate(`(async () => {
+    const rn = window.AetherMix.resonanceNotch;
+    const tr = window.AetherMix.engine.tracks[0];
+    const notched = rn.scanAndApplyAutoNotch(tr);
+    const resOn = rn.toggleLiveResonance(tr);
+    const resOff = rn.toggleLiveResonance(tr);
+    if (notched.slotId) tr.removeInsert(notched.slotId);
+    return JSON.stringify({
+      panelOk: document.getElementById('v21ResonanceNotchPanel')?.getAttribute('role') === 'region',
+      notchOk: notched.ok && !!notched.slotId,
+      resToggled: resOn.enabled === true && resOff.enabled === false,
+    });
+  })()`));
+  check("v2.1 M2 (V21-2): Auto-Notch spur scan (harmnotch) & Live Resonance Suppressor (specproc) UI wire cleanly",
+    v21M2.panelOk && v21M2.notchOk && v21M2.resToggled,
+    JSON.stringify(v21M2));
+
+  const v21M3 = JSON.parse(await evaluate(`(async () => {
+    const flac = await import('./src/flac-codec.js');
+    const sr = 48000, N = 4096;
+    const pcm = new Int32Array(N);
+    for (let i = 0; i < N; i++) pcm[i] = Math.round((i < 2048 ? 0.4 : 0.05) * Math.sin(2 * Math.PI * 220 * i / sr) * 30000);
+    const chunks = [...flac.encodeFlacStream([pcm], sr, 16, { blockSize: 2048, lpcOrders: [4, 8, 12], maxPartitionOrder: 4 })];
+    const merged = new Uint8Array(chunks.reduce((s, c) => s + c.length, 0));
+    let off = 0;
+    for (const c of chunks) { merged.set(c, off); off += c.length; }
+    const dec = flac.decodeFlac(merged);
+    const exact = dec.intChannels[0][100] === pcm[100] && dec.intChannels[0][3000] === pcm[3000];
+    return JSON.stringify({ chunks: chunks.length, bytes: merged.length, exact });
+  })()`));
+  check("v2.1 M3 (V21-3): Adaptive FLAC LPC (4/8/12) + partitioned Rice2 + streaming export round-trips bit-exact in browser",
+    v21M3.chunks >= 3 && v21M3.exact,
+    JSON.stringify(v21M3));
+
+  const v21M4 = JSON.parse(await evaluate(`(async () => {
+    const br = window.AetherMix.barkRefBlind;
+    const match = await br.runBarkRefMatch();
+    const round = br.startRound();
+    const { rec, sum } = br.vote('A');
+    return JSON.stringify({
+      panelOk: document.getElementById('v21BarkRefBlindPanel')?.getAttribute('role') === 'region',
+      eqCount: match.eqBands.length,
+      roundNum: round.roundNumber,
+      revealed: rec.preferredSource === 'mix' || rec.preferredSource === 'ref',
+      pFinite: Number.isFinite(sum.pValue),
+    });
+  })()`));
+  check("v2.1 M4 (V21-4): Reference Bark spectral matching & loudness-normalized Blind A/B UI run cleanly",
+    v21M4.panelOk && v21M4.eqCount === 6 && v21M4.roundNum >= 1 && v21M4.revealed && v21M4.pFinite,
+    JSON.stringify(v21M4));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

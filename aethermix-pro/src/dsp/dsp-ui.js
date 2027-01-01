@@ -215,6 +215,18 @@ const CONTROLS = {
     { key: "highFreqHz", label: "High Freq", kind: "range", min: 2000, max: 14000, step: 100, fmt: hz },
     { key: "mix", label: "Mix", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
   ],
+  harmnotch: [
+    { key: "fundamentalHz", label: "Fundamental", kind: "range", min: 30, max: 6000, step: 1, fmt: hz },
+    { key: "harmonics", label: "Harmonics", kind: "range", min: 1, max: 16, step: 1, fmt: (v) => String(Math.round(v)) },
+    { key: "q", label: "Notch Q", kind: "range", min: 2, max: 40, step: 0.5, fmt: (v) => v.toFixed(1) },
+    { key: "depth", label: "Depth", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct }
+  ],
+  sub80bus: [
+    { key: "crossoverHz", label: "Crossover", kind: "range", min: 45, max: 140, step: 1, fmt: hz },
+    { key: "subDriveDb", label: "Sub Drive", kind: "range", min: -6, max: 12, step: 0.25, fmt: db },
+    { key: "punchMix", label: "Parallel Punch", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct },
+    { key: "monoSub", label: "Mono Sub", kind: "checkbox" }
+  ],
   moorer: [
     { key: "predelayMs", label: "Pre-Delay", kind: "range", min: 0, max: 80, step: 1, fmt: ms },
     { key: "decay", label: "Decay", kind: "range", min: 0.1, max: 0.95, step: 0.01, fmt: pct },

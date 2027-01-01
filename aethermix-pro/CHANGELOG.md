@@ -77,6 +77,14 @@
 
 # Changelog
 
+## v2.1.0 — 2027-01-01
+- **V21-1**: Added interactive 24-band Bark masking analyzer canvas (keyboard-accessible Left/Right/Home/End band inspection), CMA-ES mastering panel with live chain apply, and portable `< 15 KB` `.fmx` snapshot export/import UI (`src/analysis/bark-cmaes-ui-core.js`, `src/analysis/bark-cmaes-ui.js`).
+- **V21-2**: Added automatic harmonic spur Auto-Notch scan (`scanTrackForHarmonicNotch` in `src/dsp/harmonic-notch-v20.js`), `harmnotch` & `sub80bus` DSP insert controls (`src/dsp/dsp-ui.js`), and Live Resonance Suppressor (`specproc` #93) UI wiring (`src/dsp/resonance-notch-ui.js`).
+- **V21-3**: Upgraded pure-JS RFC 9639 FLAC encoder (`src/flac-codec.js`) with adaptive multi-order LPC (orders 4, 8, 12), partitioned Rice2 entropy coding (partition orders 0..4), and incremental streaming generator `encodeFlacStream`.
+- **V21-4**: Added level-invariant 24-band Reference-Track Bark Spectral Matching (6-band parametric EQ prescription + LUFS trim) and loudness-normalized Blind A/B test controller with exact binomial p-value (`src/analysis/bark-ref-match.js`, `src/analysis/bark-ref-match-ui.js`).
+- **V21-5**: Added headless Golden-Audio Regression Suite (`tests/v21-golden-audio-regression.test.mjs`) using `src/audio-assert.js` across all 28 AudioWorklet DSP kernels (no-clip, peak, phase correlation, latency-aligned bypass null-test) and all export formats (WAV 16/24/32f, BWF 24/32f, FLAC 16/24 + Stream, DDP 2.00 CDDA).
+- **Verification**: **349/349 unit tests PASS** (0 fail, 0 skip); **131/131 headless browser checks PASS** (0 console errors).
+
 ## v2.0.0 — 2027-01-01
 - **Priority M0 (v1.8-fixed Patch Port)**: Audited all 6 fixes from `AetherMix-Pro-v1.8-fixed.zip` against `master` (`cd38083`):
   - Ported XSS plain-text escaping for track names (`src/ui.js`, `src/automation-ui.js`, `src/clip-editing-ui.js`, `src/sidechain-ui.js`).

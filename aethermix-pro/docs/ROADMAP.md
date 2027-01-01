@@ -291,11 +291,16 @@ Status Legend:
 | **V20-4** | `spectrath-axioms-verification.md` | Comb & Harmonic Notch Filterbank (`harmnotch`) + Median-MAD narrowband spur detector | **DONE** | `src/dsp/harmonic-notch-v20.js`, `src/dsp/processors.js`, `tests/v20-harmonic-notch.test.mjs`; browser check V20-4 |
 | **V20-5** | `godmode-master-compendium.md §5.1` | Headless Audio QA Assertion Helper (`assertNoClipping`, `assertPeak`, `assertFrequency`, `assertLufs`, `assertPhaseCorrelation`, `runAudioQaSuite`) | **DONE** | `src/audio-assert.js`, `tests/v20-audio-assert.test.mjs`; browser check V20-5 |
 | **V20-6** | Codec Upgrade | Levinson-Durbin LPC encoding (order 8, 12-bit QLP) in pure-JS RFC 9639 FLAC encoder | **DONE** | `src/flac-codec.js`, `tests/v20-flac-lpc.test.mjs`; browser check V20-6 |
-| **V21-1** | Studio UI / Psychoacoustics | Interactive 24-Band Bark Masking Analyzer & CMA-ES Mastering Panel with `.fmx` Snapshot Import/Export UI | **PENDING** | Queued for v2.1 |
-| **V21-2** | AudioWorklet DSP | Live AudioWorklet Dynamic Resonance Suppressor UI + Automatic Harmonic Spur Auto-Notch Scan Button for `harmnotch` | **PENDING** | Queued for v2.1 |
-| **V21-3** | Codec / Export | Multi-order Adaptive FLAC LPC (orders 4/8/12) + Partitioned Rice Coding & Streaming FLAC Export Worker | **PENDING** | Queued for v2.1 |
-| **V21-4** | Mastering Workflow | Reference-Track Bark Spectral Matching & Loudness-Normalized A/B Blind Test Mode | **PENDING** | Queued for v2.1 |
-| **V21-5** | QA / CI | Headless Regression Golden-Audio Suite powered by `src/audio-assert.js` covering all 22+ AudioWorklet kernels & export formats | **PENDING** | Queued for v2.1 |
+| **V21-1** | Studio UI / Psychoacoustics | Interactive 24-Band Bark Masking Analyzer & CMA-ES Mastering Panel with `.fmx` Snapshot Import/Export UI | **DONE** | `src/analysis/bark-cmaes-ui-core.js`, `src/analysis/bark-cmaes-ui.js`, `tests/v21-bark-cmaes-ui.test.mjs`; browser check V21-1 |
+| **V21-2** | AudioWorklet DSP | Automatic Harmonic Spur Auto-Notch Scan Button for `harmnotch` + Live Resonance Suppressor (`specproc` #93) UI wiring | **DONE** | `src/dsp/harmonic-notch-v20.js`, `src/dsp/dsp-ui.js`, `src/dsp/resonance-notch-ui.js`, `tests/v21-auto-notch-resonance.test.mjs`; browser check V21-2 |
+| **V21-3** | Codec / Export | Multi-order Adaptive FLAC LPC (orders 4/8/12) + Partitioned Rice2 Coding & Streaming FLAC Export (`encodeFlacStream`) | **DONE** | `src/flac-codec.js`, `tests/v21-flac-adaptive.test.mjs`; browser check V21-3 |
+| **V21-4** | Mastering Workflow | Reference-Track Bark Spectral Matching & Loudness-Normalized Blind A/B Test Mode | **DONE** | `src/analysis/bark-ref-match.js`, `src/analysis/bark-ref-match-ui.js`, `tests/v21-bark-ref-blind-ab.test.mjs`; browser check V21-4 |
+| **V21-5** | QA / CI | Headless Golden-Audio Regression Suite powered by `src/audio-assert.js` covering all 28 AudioWorklet kernels & export formats | **DONE** | `tests/v21-golden-audio-regression.test.mjs` |
+| **V22-1** | Mastering / Spatial | True-Peak Multi-Stem Bus Limiter & Stem-to-Master Headroom Budget Visualizer | **PENDING** | Queued for v2.2 |
+| **V22-2** | AudioWorklet DSP | Real-Time Dynamic Phase-Alignment & Sub-Bass Mono Crossover Visualizer on Master Bus | **PENDING** | Queued for v2.2 |
+| **V22-3** | Studio Ergonomics | Session Template Library & One-Click Genre Mastering Chain Presets (exported/imported via `.fmx`) | **PENDING** | Queued for v2.2 |
+| **V22-4** | Codec / Delivery | Direct Streaming FLAC File Download UI & Automated Delivery Metadata Verifier (BWF + iXML + DDP + FLAC MD5) | **PENDING** | Queued for v2.2 |
+| **V22-5** | Analysis / AI | Automated Mix-Readiness Pre-Master Diagnostic Checklist (crest, mud, phase, clipping, tonal tilt) with 1-click fixes | **PENDING** | Queued for v2.2 |
 
 ---
 
@@ -306,8 +311,8 @@ Status Legend:
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
-| Part 4 — v1.6–v2.0 Integration, AudioWorklet DSP & Studio UX | 37 | 0 | 5 | 0 | 42 |
-| **Total Roadmap Items** | **175** | **0** | **5** | **5** | **185** |
+| Part 4 — v1.6–v2.1 Integration, AudioWorklet DSP & Studio UX | 42 | 0 | 5 | 0 | 47 |
+| **Total Roadmap Items** | **180** | **0** | **5** | **5** | **190** |
 
 ## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
@@ -319,10 +324,10 @@ Status Legend:
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
 
-## Next 5 Targets (v2.1 Queue)
+## Next 5 Targets (v2.2 Queue)
 
-1. **V21-1** — Interactive 24-Band Bark Masking Analyzer & CMA-ES Mastering Panel with `.fmx` Snapshot Import/Export UI.
-2. **V21-2** — Automatic Harmonic Spur Auto-Notch Scan Button for `harmnotch` + Live Resonance Suppressor UI wiring.
-3. **V21-3** — Multi-order Adaptive FLAC LPC (orders 4/8/12) + Partitioned Rice Coding & Streaming FLAC Export.
-4. **V21-4** — Reference-Track Bark Spectral Matching & Loudness-Normalized A/B Blind Test Mode.
-5. **V21-5** — Headless Golden-Audio Regression Suite powered by `src/audio-assert.js` covering all AudioWorklet kernels & export formats.
+1. **V22-1** — True-Peak Multi-Stem Bus Limiter & Stem-to-Master Headroom Budget Visualizer.
+2. **V22-2** — Real-Time Dynamic Phase-Alignment & Sub-Bass Mono Crossover Visualizer on Master Bus.
+3. **V22-3** — Session Template Library & One-Click Genre Mastering Chain Presets (exported/imported via `.fmx`).
+4. **V22-4** — Direct Streaming FLAC File Download UI & Automated Delivery Metadata Verifier (BWF + iXML + DDP + FLAC MD5).
+5. **V22-5** — Automated Mix-Readiness Pre-Master Diagnostic Checklist (crest, mud, phase, clipping, tonal tilt) with 1-click fixes.

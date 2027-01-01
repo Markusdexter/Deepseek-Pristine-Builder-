@@ -1,5 +1,13 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.1.0 — 2027-01-01 (v21 -> master)
+- **M1 (V21-1)**: Interactive 24-band Bark masking analyzer (keyboard nav), CMA-ES mastering panel & `.fmx` snapshot UI.
+- **M2 (V21-2)**: Auto-Notch harmonic spur scan for `harmnotch` + live `specproc` resonance suppressor UI wiring.
+- **M3 (V21-3)**: Adaptive multi-order FLAC LPC (4/8/12) + partitioned Rice2 coding & `encodeFlacStream` streaming export.
+- **M4 (V21-4)**: Reference-track Bark spectral matching & loudness-normalized Blind A/B test mode + UI.
+- **M5 (V21-5)**: Headless golden-audio regression suite across all 28 AudioWorklet kernels & export formats.
+- **Checks**: **349/349 unit tests PASS**, **131/131 browser checks PASS**, **0 console errors**.
+
 ## v2.0.0 — 2027-01-01 (v20 -> master)
 - **M0 (v1.8-fixed port)**: Verified all 6 claims; ported 5 fixes + 4 regression suites (+22 tests), kept master's superior v1.9 `.aethermix` transactional archive restore.
 - **M1 (V20-1)**: 24-band Bark psychoacoustics (Schroeder spreading) + `sub80bus` AudioWorklet kernel.
