@@ -2192,6 +2192,97 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v26M4.panelOk && v26M4.splices >= 1 && v26M4.len > 0,
     JSON.stringify(v26M4));
 
+
+  // ===== v2.7 Browser Checks (V27-1..V27-5 + UI/UX Coherence + Screenshot) =====
+  const v27M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixChordKey.analyze();
+    return JSON.stringify({
+      panelOk: document.getElementById('v27ChordKeyPanel')?.getAttribute('role') === 'region',
+      hasKey: typeof r.key?.key === 'string' && r.key.key.length > 0,
+      chords: Array.isArray(r.chords)
+    });
+  })()`));
+  check("v2.7 M1 (V27-1): Polyphonic Chord & Key Detector + Harmonic Clash Warnings runs in browser",
+    v27M1.panelOk && v27M1.hasKey && v27M1.chords,
+    JSON.stringify(v27M1));
+
+  const v27M2 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixDereverb.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v27DereverbPanel')?.getAttribute('role') === 'region',
+      len: r.proc?.length || 0,
+      finite: Number.isFinite(r.redDb)
+    });
+  })()`));
+  check("v2.7 M2 (V27-2): Spectral De-Reverb & Room-Tail Suppressor processes audio in browser",
+    v27M2.panelOk && v27M2.len > 0 && v27M2.finite,
+    JSON.stringify(v27M2));
+
+  const v27M3 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixSpatialPanner.build();
+    return JSON.stringify({
+      panelOk: document.getElementById('v27SpatialPannerPanel')?.getAttribute('role') === 'region',
+      hasAz: r.xml?.includes('coordinate="azimuth"'),
+      hasEl: r.xml?.includes('coordinate="elevation"')
+    });
+  })()`));
+  check("v2.7 M3 (V27-3): 3D Spatial Object Panner generates ITU-R BS.2076 ADM trajectory XML in browser",
+    v27M3.panelOk && v27M3.hasAz && v27M3.hasEl,
+    JSON.stringify(v27M3));
+
+  const v27M4 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixBroadcast.fix();
+    return JSON.stringify({
+      panelOk: document.getElementById('v27BroadcastPanel')?.getAttribute('role') === 'region',
+      compliant: r.after?.compliant === true,
+      std: r.standard?.id
+    });
+  })()`));
+  check("v2.7 M4 (V27-4): Broadcast Loudness Compliance Auto-Fixer audits & auto-fixes in browser",
+    v27M4.panelOk && v27M4.compliant,
+    JSON.stringify(v27M4));
+
+  const v27M5 = JSON.parse(await evaluate(`(() => {
+    const note = window.AetherMixNotes.add();
+    const pack = window.AetherMixNotes.exportPack();
+    const parsed = JSON.parse(pack);
+    return JSON.stringify({
+      panelOk: document.getElementById('v27MixNotesPanel')?.getAttribute('role') === 'region',
+      hasNote: Boolean(note?.id),
+      schemaOk: parsed.schema === 'aethermix-review-pack/1.0' && parsed.notes.length >= 1
+    });
+  })()`));
+  check("v2.7 M5 (V27-5): Mix Notes & Integrity-Checked JSON Review Pack work in browser",
+    v27M5.panelOk && v27M5.hasNote && v27M5.schemaOk,
+    JSON.stringify(v27M5));
+
+  const v27Ui = JSON.parse(await evaluate(`(() => {
+    window.AetherMixCoherence.organizeStudioPanels();
+    window.AetherMixCoherence.applyTab('featured');
+    const aFeatured = window.AetherMixCoherence.auditLayout();
+    window.AetherMixCoherence.applyTab('mastering');
+    const aMaster = window.AetherMixCoherence.auditLayout();
+    window.AetherMixCoherence.applyTab('featured');
+    return JSON.stringify({
+      drawerOk: Boolean(document.getElementById('v27StudioSuite')),
+      totalOrganized: aFeatured.totalOrganized,
+      featuredVisible: aFeatured.visibleCount,
+      overlapFeatured: aFeatured.overlapCount,
+      overlapMaster: aMaster.overlapCount,
+      overflowX: aFeatured.horizontalOverflow || aMaster.horizontalOverflow
+    });
+  })()`));
+  check("v2.7 M6 (UI/UX Coherence): Dark Pro Studio Suite organizes panels with 0 overlaps & 0 horizontal overflow",
+    v27Ui.drawerOk && v27Ui.totalOrganized >= 15 && v27Ui.featuredVisible === 5 && v27Ui.overlapFeatured === 0 && v27Ui.overlapMaster === 0 && !v27Ui.overflowX,
+    JSON.stringify(v27Ui));
+
+  // Capture verified v2.7 Studio UI screenshot
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await evaluate("document.getElementById('v27StudioSuite')?.scrollIntoView({ behavior: 'instant', block: 'end' })");
+  await new Promise(r => setTimeout(r, 120));
+  const v27Shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync("docs/screenshot-v27-studio.png", Buffer.from(v27Shot.data, "base64"));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

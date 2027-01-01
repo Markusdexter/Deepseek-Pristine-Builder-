@@ -1,5 +1,10 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.7.0 (2027-01-01) — Musical Intelligence, Spatial Objects, Broadcast Auto-Fix & UI/UX Coherence
+- Completed **V27-1..V27-5** + **M6 UI/UX Coherence Pass** (39 panels organized into Dark Pro 5-tab Studio Suite with 0 overlaps & verified screenshot `docs/screenshot-v27-studio.png`).
+- **438/438 unit tests PASS** (up from 423 in v2.6.0); **162/162 browser checks PASS, 0 console errors** (up from 156 in v2.6.0).
+- Line counts: **27,799** core / **47,626** full app / **60,599** all code+tests+tools / **62,404** tracked text lines.
+
 ## v2.6.0 — 2027-01-01 (v26 -> master)
 - **M1 (V26-1)**: Binaural 5.1 / 7.1.4 Virtual Room & Head-Tracked HRTF Monitor Renderer + UI.
 - **M2 (V26-2)**: Pure-JS Broadcast ADM BWF (`axml` / `chna`) Spatial Metadata Writer & Verifier + UI.
