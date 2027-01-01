@@ -227,6 +227,12 @@ const CONTROLS = {
     { key: "punchMix", label: "Parallel Punch", kind: "range", min: 0, max: 1, step: 0.01, fmt: pct },
     { key: "monoSub", label: "Mono Sub", kind: "checkbox" }
   ],
+  stembuslim: [
+    { key: "ceilingDb", label: "Ceiling", kind: "range", min: -12, max: -0.1, step: 0.1, fmt: db },
+    { key: "driveDb", label: "Drive", kind: "range", min: -12, max: 18, step: 0.25, fmt: db },
+    { key: "releaseMs", label: "Release", kind: "range", min: 10, max: 500, step: 5, fmt: ms },
+    { key: "linkStereo", label: "Stereo Link", kind: "checkbox" }
+  ],
   moorer: [
     { key: "predelayMs", label: "Pre-Delay", kind: "range", min: 0, max: 80, step: 1, fmt: ms },
     { key: "decay", label: "Decay", kind: "range", min: 0.1, max: 0.95, step: 0.01, fmt: pct },

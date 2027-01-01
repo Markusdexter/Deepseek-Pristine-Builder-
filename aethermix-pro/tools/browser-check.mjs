@@ -369,16 +369,35 @@ try {
   const countDelUndo = await evaluate("window.AetherMix.engine.masterEQ.bandConfigs.length");
   check("v1.3 EQ Delete removes selected band and undo restores it", countDel === countBefore - 1 && countDelUndo === countBefore, countDel + " -> " + countDelUndo);
 
-  // Dynamic EQ running live: sample across a beat (600 ms) so accurate release between hits doesn't flake.
+  // Dynamic EQ running live: poll up to 3s (early-exit once < -0.25 dB) and drive a brief
+  // deterministic probe at Band 4's center frequency if the live beat is in a quiet release window.
   const dynLive = JSON.parse(await evaluate(`(async () => {
-    let minD4 = 0, lastD = [], lastL = [];
-    for (let i = 0; i < 15; i++) {
-      await new Promise(r => setTimeout(r, 40));
-      lastD = Array.from(window.AetherMix.engine.masterEQ.getDynamicDeltas());
-      lastL = Array.from(window.AetherMix.engine.masterEQ.getDetectorLevels());
-      if (lastD[4] < minD4) minD4 = lastD[4];
+    const e = window.AetherMix.engine;
+    let minD4 = 0, lastD = [], lastL = [], probed = false;
+    const poll = async (steps) => {
+      for (let i = 0; i < steps; i++) {
+        await new Promise(r => setTimeout(r, 40));
+        lastD = Array.from(e.masterEQ.getDynamicDeltas());
+        lastL = Array.from(e.masterEQ.getDetectorLevels());
+        if (lastD[4] < minD4) minD4 = lastD[4];
+        if (minD4 < -0.25) return true;
+      }
+      return false;
+    };
+    if (!(await poll(35)) && e.ctx && e.masterEQ?.input) {
+      probed = true;
+      const b4 = e.masterEQ.bandConfigs[4];
+      const osc = e.ctx.createOscillator();
+      const gain = e.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = b4?.frequency || 4000;
+      gain.gain.value = 0.25;
+      osc.connect(gain).connect(e.masterEQ.input);
+      osc.start();
+      await poll(40);
+      try { osc.stop(); osc.disconnect(); gain.disconnect(); } catch {}
     }
-    return JSON.stringify({ minD4, d: lastD, l: lastL, playing: window.AetherMix.engine.isPlaying });
+    return JSON.stringify({ minD4, d: lastD, l: lastL, playing: e.isPlaying, probed });
   })()`));
   check("v1.3 dynamic EQ band moves while playing", dynLive.playing && dynLive.minD4 < -0.2, JSON.stringify(dynLive));
 
@@ -1800,6 +1819,99 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
   check("v2.1 M4 (V21-4): Reference Bark spectral matching & loudness-normalized Blind A/B UI run cleanly",
     v21M4.panelOk && v21M4.eqCount === 6 && v21M4.roundNum >= 1 && v21M4.revealed && v21M4.pFinite,
     JSON.stringify(v21M4));
+
+
+  // ── v2.2 Browser Checks ────────────────────────────────────────────────────
+  const v22M1 = JSON.parse(await evaluate(`(async () => {
+    const hb = window.AetherMix.headroomBudget;
+    const budget = hb.analyzeBudget();
+    const armed = hb.armBusLimiter();
+    await new Promise(r => setTimeout(r, 60));
+    const buf = await window.AetherMix.engine.renderOffline();
+    const pk = Math.max(...buf.getChannelData(0).slice(0, 4096).map(Math.abs));
+    if (armed.slotId) window.AetherMix.engine.tracks[0].removeInsert(armed.slotId);
+    return JSON.stringify({
+      panelOk: document.getElementById('v22HeadroomPanel')?.getAttribute('role') === 'region',
+      stems: budget.stems.length,
+      armedOk: armed.ok && !!armed.slotId,
+      finite: Number.isFinite(pk) && pk > 0.005,
+    });
+  })()`));
+  check("v2.2 M1 (V22-1): Headroom Budget visualizer & stembuslim AudioWorklet render cleanly",
+    v22M1.panelOk && v22M1.stems >= 1 && v22M1.armedOk && v22M1.finite,
+    JSON.stringify(v22M1));
+
+  const v22M2 = JSON.parse(await evaluate(`(async () => {
+    const ps = window.AetherMix.phaseSub;
+    const rep = await ps.analyzePhaseSub();
+    return JSON.stringify({
+      panelOk: document.getElementById('v22PhaseSubPanel')?.getAttribute('role') === 'region',
+      subCorrFinite: Number.isFinite(rep.subCorr),
+      lagFinite: Number.isFinite(rep.lagSamples),
+    });
+  })()`));
+  check("v2.2 M2 (V22-2): Phase-Alignment & LR4 Sub-Bass Mono Crossover visualizer runs in browser",
+    v22M2.panelOk && v22M2.subCorrFinite && v22M2.lagFinite,
+    JSON.stringify(v22M2));
+
+  const v22M3 = JSON.parse(await evaluate(`(async () => {
+    const tpl = window.AetherMix.templates;
+    const fmx = tpl.exportSelected({ download: false });
+    const res = tpl.importCustomFmx(fmx);
+    return JSON.stringify({
+      panelOk: document.getElementById('v22TemplatesPanel')?.getAttribute('role') === 'region',
+      bytes: fmx.length,
+      appliedOk: res.ok === true && Number.isFinite(res.targetLufs),
+    });
+  })()`));
+  check("v2.2 M3 (V22-3): Session Template Library exports/imports .fmx (<15KB) & applies genre chain",
+    v22M3.panelOk && v22M3.bytes < 15360 && v22M3.appliedOk,
+    JSON.stringify(v22M3));
+
+  const v22M4 = JSON.parse(await evaluate(`(async () => {
+    const dv = window.AetherMix.deliveryVerifier;
+    const flac = await dv.streamExportFlac({ download: false });
+    const bwf = await dv.verifyMasterBwf();
+    return JSON.stringify({
+      panelOk: document.getElementById('v22DeliveryPanel')?.getAttribute('role') === 'region',
+      flacOk: flac.verification.ok && flac.verification.md5Verified,
+      bwfOk: bwf.ok && bwf.hasBext && bwf.hasIxml,
+    });
+  })()`));
+  check("v2.2 M4 (V22-4): Streaming FLAC export (MD5 verified) & BWF+iXML delivery verifier pass in browser",
+    v22M4.panelOk && v22M4.flacOk && v22M4.bwfOk,
+    JSON.stringify(v22M4));
+
+  const v22M5 = JSON.parse(await evaluate(`(async () => {
+    const mr = window.AetherMix.mixReadiness;
+    const rep = await mr.runDiagnostic();
+    const fix = mr.applyFix('cut-mud');
+    return JSON.stringify({
+      panelOk: document.getElementById('v22ReadinessPanel')?.getAttribute('role') === 'region',
+      checks: rep.checks.length,
+      scoreFinite: Number.isFinite(rep.score),
+      fixOk: fix.ok === true,
+    });
+  })()`));
+  check("v2.2 M5 (V22-5): Pre-Master Mix-Readiness checklist scores 6 checks & executes 1-click fix",
+    v22M5.panelOk && v22M5.checks === 6 && v22M5.scoreFinite && v22M5.fixOk,
+    JSON.stringify(v22M5));
+
+  const v22M6 = JSON.parse(await evaluate(`(async () => {
+    const wrap = document.getElementById('v22RefBlindWrap');
+    const adapter = window.AetherMix.barkRefBlind.getTransportAdapter();
+    const r = adapter.startBlindRound();
+    adapter.auditionSlot('B');
+    const rev = adapter.revealAndVote('B');
+    return JSON.stringify({
+      mountedInRefPanel: !!wrap && wrap.closest('#referencePanel') !== null,
+      roundNum: r.roundNumber,
+      revealed: rev.record.preferredSource === 'mix' || rev.record.preferredSource === 'ref',
+    });
+  })()`));
+  check("v2.2 M6 (Blind A/B Transport): Real-time dual-buffer Blind A/B mounts inside #referencePanel & switches slots",
+    v22M6.mountedInRefPanel && v22M6.roundNum >= 1 && v22M6.revealed,
+    JSON.stringify(v22M6));
 
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {

@@ -1051,6 +1051,11 @@ import "./qc-report-ui.js"; // v1.8 M8: Mastering QC & Mix Diagnostics report
 import "./analysis/bark-cmaes-ui.js"; // v2.1 M1: 24-Band Bark Masking, CMA-ES Mastering & .fmx Snapshot UI
 import "./dsp/resonance-notch-ui.js"; // v2.1 M2: Auto-Notch Spur Scanner & Live Resonance Suppressor UI
 import "./analysis/bark-ref-match-ui.js"; // v2.1 M4: Reference Bark Spectral Matching & Blind A/B Test UI
+import "./dsp/headroom-budget-ui.js"; // v2.2 M1: Stem-to-Master Headroom Budget & True-Peak Bus Limiter UI
+import "./analysis/phase-sub-ui.js"; // v2.2 M2: Dynamic Phase-Alignment & Sub-Bass Mono Crossover Visualizer
+import "./session-templates-ui.js"; // v2.2 M3: Session Template Library & Genre Mastering Chains
+import "./delivery-verifier-ui.js"; // v2.2 M4: Streaming FLAC Download & Delivery Metadata Verifier
+import "./analysis/mix-readiness-ui.js"; // v2.2 M5: Pre-Master Mix-Readiness Checklist & 1-Click Fixes
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
