@@ -107,6 +107,8 @@ const SHELL = [
   "./src/dsp/convolution-reverb-ui.js",
   "./src/dsp/multiband-transient-shaper.js",
   "./src/dsp/multiband-transient-shaper-ui.js",
+  "./src/stem-loudness-optimizer.js",
+  "./src/stem-loudness-optimizer-ui.js",
   "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",

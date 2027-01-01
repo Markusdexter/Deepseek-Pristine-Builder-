@@ -1086,6 +1086,7 @@ import "./dsp/analog-media-master-ui.js"; // v2.8 M3: Vinyl & Cassette RIAA/Lath
 import "./collab-session-merge-ui.js"; // v2.8 M4: Collaborative Session Merge & CRDT Mix-Note Diffing
 import "./dsp/convolution-reverb-ui.js"; // v2.9 M1: Partitioned Convolution Reverb & IR Loader
 import "./dsp/multiband-transient-shaper-ui.js"; // v2.9 M2: Multi-Band Transient Shaper
+import "./stem-loudness-optimizer-ui.js"; // v2.9 M3: Stem-Level Loudness & DR Optimizer
 import "./ui-coherence.js"; // v2.7 M6: Dark Pro Tabbed Studio Drawer & UI/UX Coherence Pass
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
