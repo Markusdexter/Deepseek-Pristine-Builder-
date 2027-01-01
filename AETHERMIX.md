@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.2** release.
+The current tree is the **v2.3** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **361 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **370 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,18 +41,27 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **137/137** checks. It defaults to
+`tools/browser-check.mjs` currently reports **142/142** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.2 features
+## v2.3 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- M/S dynamic EQ and band-split imager (`msdynimager`, the 30th kernel) with a
+  goniometer
+- Low-latency monitoring mode
+- Multi-platform batch master renderer for Spotify, Apple, Club, and EBU, with
+  BS.1770 and 4x true-peak ceilings
+- A/B/C comparator with a Bark diff
+- Keyboard navigation and Mix/Master/QC workspaces
+- Web Worker export offload
+- 36-bit FLAC `totalSamples` fix, verified with a 61-minute render
 - True-peak multi-stem bus limiter (`stembuslim`, the 29th kernel) with a
   headroom budget visualizer
 - Phase-alignment and sub-mono crossover visualizer
@@ -87,7 +96,7 @@ argument list.
 - Offline WAV, Opus, and stems export, including BWF/iXML metadata
 - Presets, undo/redo, IndexedDB sessions, PWA manifest/service worker, and CPU monitor
 
-Roadmap tally: **186 done, 5 pending, 5 N/A**.
+Roadmap tally: **192 done, 5 pending, 5 N/A**.
 
 Pristine and roadmap documents:
 
