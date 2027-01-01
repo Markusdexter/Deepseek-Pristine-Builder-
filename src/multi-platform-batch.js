@@ -50,8 +50,15 @@ export function renderPlatformMaster(audioBuffer, target, opts = {}) {
     }
   }
 
+  // Final 4x inter-sample true-peak guard so sharp transients never exceed ceilingDbTp
+  let rawTp = Math.max(measureTruePeak4xDb(L), measureTruePeak4xDb(R));
+  if (rawTp > target.ceilingDbTp) {
+    const trimLin = Math.pow(10, (target.ceilingDbTp - rawTp - 0.02) / 20);
+    for (let i = 0; i < n; i++) { L[i] *= trimLin; R[i] *= trimLin; }
+    rawTp = Math.max(measureTruePeak4xDb(L), measureTruePeak4xDb(R));
+  }
   const integratedLufs = Number(measureBufferLufs(view).toFixed(2));
-  const truePeakDbTp = Number(Math.max(measureTruePeak4xDb(L), measureTruePeak4xDb(R)).toFixed(2));
+  const truePeakDbTp = Number(rawTp.toFixed(2));
   const format = opts.format === "flac" ? "flac" : "wav";
   const bitDepth = opts.bitDepth === 16 ? 16 : 24;
 
