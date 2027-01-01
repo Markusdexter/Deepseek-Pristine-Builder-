@@ -73,6 +73,8 @@ export class ChebyshevShaperKernel {
     this.p.bypass = this.bypass;
   }
 
+  snapBypass() {}
+
   getParams() {
     return { ...this.p, bypass: this.bypass };
   }
@@ -107,7 +109,7 @@ export class ChebyshevShaperKernel {
       let dcX = this._dcX[c];
       let dcY = this._dcY[c];
       for (let i = 0; i < n; i++) {
-        const dry = ch[i];
+        const dry = Number.isFinite(ch[i]) ? ch[i] : 0;
         const x = clamp(dry * drive, -1.5, 1.5);
         const dx = x - xPrev;
         const shaped = Math.abs(dx) > 1e-5
@@ -186,6 +188,8 @@ export class HilbertWidenerKernel {
     this.p.bypass = this.bypass;
   }
 
+  snapBypass() {}
+
   getParams() {
     return { ...this.p, bypass: this.bypass };
   }
@@ -199,7 +203,12 @@ export class HilbertWidenerKernel {
   }
 
   process(channels, n) {
-    if (this.bypass || !channels || channels.length < 2) return;
+    if (this.bypass || !channels || !channels.length) return;
+    if (channels.length < 2) {
+      const ch = channels[0];
+      for (let i = 0; i < n; i++) ch[i] = Number.isFinite(ch[i]) ? clamp(ch[i], -4.0, 4.0) : 0;
+      return;
+    }
     const L = channels[0];
     const R = channels[1];
     const width = this.p.width;
@@ -208,8 +217,8 @@ export class HilbertWidenerKernel {
     const hpfA = this._hpfA;
 
     for (let i = 0; i < n; i++) {
-      const dryL = L[i];
-      const dryR = R[i];
+      const dryL = Number.isFinite(L[i]) ? L[i] : 0;
+      const dryR = Number.isFinite(R[i]) ? R[i] : 0;
       const mid = 0.5 * (dryL + dryR);
       const origSide = 0.5 * (dryL - dryR);
 
@@ -247,8 +256,10 @@ export class HilbertWidenerKernel {
       const outSide = origSide * sideGain + quadHp * width;
       const wetL = clamp(xA + outSide, -4.0, 4.0);
       const wetR = clamp(xA - outSide, -4.0, 4.0);
-      L[i] = dryL * (1 - mix) + wetL * mix;
-      R[i] = dryR * (1 - mix) + wetR * mix;
+      const outL = dryL * (1 - mix) + wetL * mix;
+      const outR = dryR * (1 - mix) + wetR * mix;
+      L[i] = Number.isFinite(outL) ? clamp(outL, -4.0, 4.0) : 0;
+      R[i] = Number.isFinite(outR) ? clamp(outR, -4.0, 4.0) : 0;
     }
   }
 }
