@@ -7,7 +7,9 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.9** release.
+The current tree is the **v3.0** release. See
+[`aethermix-pro/docs/RELEASE-3.0.md`](aethermix-pro/docs/RELEASE-3.0.md)
+for the major-release summary.
 
 ## Run
 
@@ -30,7 +32,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **460 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **470 pass, 0 fail, 0 skip**.
 
 Golden DSP checks:
 
@@ -56,18 +58,24 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **172/172** checks. It defaults to
+`tools/browser-check.mjs` currently reports **177/177** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.9 features
+## v3.0 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- Dark-mix-aware closed-loop band gating
+- Zero-latency partitioned convolution worklet
+- Spectral de-esser
+- OpenTimelineIO and DAWproject export
+- Reference playlist with a genre classifier
+- One-click release bundle (WAV+FLAC+ADM+certificate+QC)
 - Closed-Loop Master convergence fix: inactive-band detection, EQ/dynamics
   before the final loudness and TP stage, and a monotonic acceptance gate;
   it now converges to -14.0 LUFS in 3 passes instead of a bounded stop
@@ -161,6 +169,7 @@ Pristine and roadmap documents:
 - [`aethermix-pro/docs/ROADMAP.md`](aethermix-pro/docs/ROADMAP.md)
 - [`aethermix-pro/docs/AUDIT-v2.4.md`](aethermix-pro/docs/AUDIT-v2.4.md)
 - [`aethermix-pro/docs/METRICS.md`](aethermix-pro/docs/METRICS.md)
+- [`aethermix-pro/docs/RELEASE-3.0.md`](aethermix-pro/docs/RELEASE-3.0.md)
 
 ## Build documents
 
