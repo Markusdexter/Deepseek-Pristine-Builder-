@@ -333,7 +333,60 @@ function chooseRiceParam(residuals) {
   return { p, bits };
 }
 
-function encodeSubframe(bw, samples, bps) {
+
+function computeLpcCandidate(samples, order = 8) {
+  const n = samples.length;
+  if (n <= order + 4) return null;
+  // Hann-windowed autocorrelation
+  const r = new Float64Array(order + 1);
+  const w = new Float64Array(n);
+  for (let i = 0; i < n; i++) w[i] = samples[i] * 0.5 * (1 - Math.cos((2 * Math.PI * i) / (n - 1)));
+  for (let lag = 0; lag <= order; lag++) {
+    let sum = 0;
+    for (let i = lag; i < n; i++) sum += w[i] * w[i - lag];
+    r[lag] = sum;
+  }
+  if (r[0] <= 1e-9) return null;
+
+  // Levinson-Durbin recursion
+  const a = new Float64Array(order + 1);
+  const aPrev = new Float64Array(order + 1);
+  let err = r[0];
+  for (let k = 1; k <= order; k++) {
+    let acc = r[k];
+    for (let j = 1; j < k; j++) acc -= aPrev[j] * r[k - j];
+    const rc = acc / Math.max(1e-12, err);
+    if (Math.abs(rc) >= 0.999) break;
+    a[k] = rc;
+    for (let j = 1; j < k; j++) a[j] = aPrev[j] - rc * aPrev[k - j];
+    err *= (1 - rc * rc);
+    for (let j = 1; j <= k; j++) aPrev[j] = a[j];
+  }
+
+  // Quantize to 12-bit signed coefficients
+  const prec = 12;
+  const maxQ = (1 << (prec - 1)) - 1;
+  let maxAbs = 0;
+  for (let j = 1; j <= order; j++) maxAbs = Math.max(maxAbs, Math.abs(aPrev[j]));
+  if (maxAbs < 1e-9) return null;
+  const shift = Math.max(0, Math.min(15, Math.floor(Math.log2(maxQ / maxAbs))));
+  const div = Math.pow(2, shift);
+  const coeffs = new Array(order);
+  for (let j = 0; j < order; j++) {
+    coeffs[j] = Math.max(-maxQ - 1, Math.min(maxQ, Math.round(aPrev[j + 1] * div)));
+  }
+
+  const res = new Array(n - order);
+  for (let i = order; i < n; i++) {
+    let sum = 0;
+    for (let j = 0; j < order; j++) sum += coeffs[j] * samples[i - 1 - j];
+    res[i - order] = samples[i] - Math.floor(sum / div);
+  }
+  const { p, bits } = chooseRiceParam(res);
+  return { order, prec, shift, coeffs, res, p, bits };
+}
+
+function encodeSubframe(bw, samples, bps, useLpc = true) {
   const n = samples.length;
   // 1. Check CONSTANT
   let isConst = true;
@@ -367,6 +420,42 @@ function encodeSubframe(bw, samples, bps) {
       bestRes = res;
       bestP = p;
     }
+  }
+
+  // 3. Evaluate LPC (order 8) if enabled and beats FIXED & VERBATIM
+  let bestLpc = null;
+  if (useLpc && n > 32) {
+    const cand = computeLpcCandidate(samples, 8);
+    if (cand) {
+      const lpcCost = cand.order * bps + 9 + cand.order * cand.prec + 6 + cand.bits;
+      if (lpcCost < bestCost) {
+        bestCost = lpcCost;
+        bestLpc = cand;
+      }
+    }
+  }
+
+  if (bestLpc) {
+    bw.writeBits(0, 1);
+    bw.writeBits(31 + bestLpc.order, 6); // LPC subframe type = 32 + order - 1
+    bw.writeBits(0, 1);
+    for (let i = 0; i < bestLpc.order; i++) bw.writeSignedBits(samples[i], bps);
+    bw.writeBits(bestLpc.prec - 1, 4);
+    bw.writeSignedBits(bestLpc.shift, 5);
+    for (let i = 0; i < bestLpc.order; i++) bw.writeSignedBits(bestLpc.coeffs[i], bestLpc.prec);
+    bw.writeBits(1, 2); // RICE2
+    bw.writeBits(0, 4); // partition order 0
+    bw.writeBits(bestLpc.p, 5);
+    const div = Math.pow(2, bestLpc.p);
+    for (let i = 0; i < bestLpc.res.length; i++) {
+      const r = bestLpc.res[i];
+      const u = r >= 0 ? r * 2 : (-r * 2 - 1);
+      const q = Math.floor(u / div);
+      const rem = u - q * div;
+      bw.writeUnary(q);
+      if (bestLpc.p > 0) bw.writeBits(rem, bestLpc.p);
+    }
+    return;
   }
 
   if (bestOrder < 0) {
@@ -522,8 +611,9 @@ export function encodeFlacInt(intChannels, sampleRate = 48000, bitsPerSample = 2
     bw.writeBits(crc8, 8);
 
     // Subframes
+    const useLpc = opts.useLpc !== false;
     for (let c = 0; c < numCh; c++) {
-      encodeSubframe(bw, subInputs[c], subBps[c]);
+      encodeSubframe(bw, subInputs[c], subBps[c], useLpc);
     }
 
     // Zero-pad & CRC-16 footer
