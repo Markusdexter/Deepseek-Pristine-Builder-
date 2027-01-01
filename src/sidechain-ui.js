@@ -1,3 +1,4 @@
+const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 /**
  * AetherMix Pro v1.8 Milestone 1 (V18-1) — Live External Sidechain Router UI.
  */
@@ -42,7 +43,7 @@ function renderRoutes() {
     return;
   }
   wrap.innerHTML = list.map((r) =>
-    '<span class="v16-mk-chip">' + r.sourceName + " &rarr; " + r.targetName + " (" + r.insertType + ")" +
+    '<span class="v16-mk-chip">' + escHtml(r.sourceName) + " &rarr; " + escHtml(r.targetName) + " (" + r.insertType + ")" +
     ' <span class="v16-mk-del" aria-label="Disconnect sidechain route" data-sc-del="' + r.targetTrackId + "::" + r.insertId + '">&times;</span></span>'
   ).join("");
   wrap.querySelectorAll("[data-sc-del]").forEach((el) => {

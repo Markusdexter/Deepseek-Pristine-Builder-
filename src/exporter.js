@@ -210,6 +210,9 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
         offset += 4;
       }
     }
+    if (platOpts && platOpts.includeBwf) {
+      return appendBwfAndIxmlChunks(arrayBuffer, platOpts.bwfMetadata || {});
+    }
     return arrayBuffer;
   }
 

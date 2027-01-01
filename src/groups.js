@@ -1,3 +1,4 @@
+import { snapshotClosedLoop, applyClosedLoopOffline } from "./closed-loop-live.js";
 /**
  * AetherMix Pro — Subgroup Buses, VCA Groups & Mixer Engine Extension (v1.3 MIXER)
  *
@@ -921,7 +922,9 @@ async function renderMixOffline(engine, opts = {}) {
     const dest = (tr.groupId && groupInputs.get(tr.groupId)) || bus;
     buildOfflineTrackMixer(engine, offline, tr, dest, offRev, offDly);
   }
-  return offline.startRendering();
+  const closedLoopStages = snapshotClosedLoop(engine);
+  const rendered = await offline.startRendering();
+  return applyClosedLoopOffline(rendered, closedLoopStages);
 }
 
 /**

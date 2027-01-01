@@ -323,8 +323,12 @@ export function appendBwfAndIxmlChunks(wavBuffer, meta = {}) {
   writeAscii(bv, base + 0, meta.description || "AetherMix Pro Master", 256);
   writeAscii(bv, base + 256, meta.originator || "AetherMix Pro", 32);
   writeAscii(bv, base + 288, meta.originatorRef || "AETHERMIX-V14", 32);
-  writeAscii(bv, base + 320, meta.originationDate || "2026-12-31", 10);
-  writeAscii(bv, base + 330, meta.originationTime || "12:00:00", 8);
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const currentDate = `${String(now.getFullYear()).padStart(4, "0")}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const currentTime = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  writeAscii(bv, base + 320, meta.originationDate || currentDate, 10);
+  writeAscii(bv, base + 330, meta.originationTime || currentTime, 8);
   // TimeReference (8 bytes uint64 = 0) at +338..+345
   bv.setUint16(base + 346, 2, true); // BWF Version 2 (includes EBU R128 loudness fields)
   // UMID (64 bytes) at +348..+411

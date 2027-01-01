@@ -7,6 +7,10 @@
  *   - Universal AI DAW DeepMind Audio Research Blueprint §3 (Signal Priority Hierarchy)
  */
 
+import { LUFSMeter, computeTruePeak4x } from "../metering.js";
+import { stereoCorrelation } from "../analysis.js";
+import { normalizeAndVerifyBuffer } from "../exporter.js";
+
 export const DELIVERY_PROFILES = Object.freeze({
   spotify: {
     id: "spotify",
@@ -82,11 +86,69 @@ export const DELIVERY_PROFILES = Object.freeze({
   },
 });
 
+function validateDeliveryBuffer(buffer) {
+  if (!buffer || !Number.isFinite(buffer.sampleRate) || buffer.sampleRate <= 0 ||
+      !Number.isInteger(buffer.length) || buffer.length <= 0 ||
+      !Number.isInteger(buffer.numberOfChannels) || buffer.numberOfChannels < 1 ||
+      typeof buffer.getChannelData !== "function") {
+    throw new Error("No audio is available to audit.");
+  }
+  let audible = false;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    if (!data || data.length !== buffer.length) throw new Error("The rendered audio is incomplete.");
+    for (let i = 0; i < data.length; i++) {
+      if (!Number.isFinite(data[i])) throw new Error("The rendered audio contains invalid samples.");
+      if (data[i] !== 0) audible = true;
+    }
+  }
+  if (!audible) throw new Error("The rendered audio is silent.");
+}
+
+/** Measure the rendered master after applying the same processing as audio export. */
+export async function renderDeliveryMetrics(engine, exportOptions = {}) {
+  if (!engine || !Array.isArray(engine.tracks) || !engine.tracks.some((t) => t && t.buffer)) {
+    throw new Error("Add a track or load the demo before running the audit.");
+  }
+  const rendered = await engine.renderOffline();
+  validateDeliveryBuffer(rendered);
+  const { buffer } = normalizeAndVerifyBuffer(rendered, {
+    normalize: Boolean(exportOptions.normalize),
+    targetLUFS: Number.isFinite(exportOptions.targetLUFS) ? exportOptions.targetLUFS : -14,
+    ceilingDb: typeof engine.masterLimiter?.ceilingDb === "number" ? engine.masterLimiter.ceilingDb : -1.0,
+    enforceCeiling: true,
+  });
+  validateDeliveryBuffer(buffer);
+
+  const loudness = new LUFSMeter(buffer.sampleRate).analyzeBuffer(buffer);
+  let peak = 0;
+  let sum = 0;
+  let truePeakDbtp = -Infinity;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    truePeakDbtp = Math.max(truePeakDbtp, computeTruePeak4x(data).dbTP);
+    for (let i = 0; i < data.length; i++) {
+      const v = data[i];
+      peak = Math.max(peak, Math.abs(v));
+      sum += v * v;
+    }
+  }
+  const rms = Math.sqrt(sum / (buffer.length * buffer.numberOfChannels));
+  return {
+    integratedLufs: loudness.integratedLUFS,
+    truePeakDbtp,
+    lraLu: loudness.lraLU,
+    minCorrelation: stereoCorrelation(buffer),
+    crestDb: 20 * Math.log10(peak / rms),
+  };
+}
+
 /**
  * Audit measured loudness, true-peak, LRA, phase correlation, and crest factor
  * against a target delivery profile, returning explicit per-rule PASS/FAIL verdicts.
  */
 export function auditDeliveryCompliance(metrics = {}, profileId = "spotify") {
+  metrics = metrics || {};
   const profile = DELIVERY_PROFILES[profileId] || DELIVERY_PROFILES.spotify;
   const rules = [];
 
@@ -172,6 +234,22 @@ export function auditDeliveryCompliance(metrics = {}, profileId = "spotify") {
         ? "Healthy transient punch."
         : "Master is over-limited; back off clipper/limiter drive.",
     });
+  }
+
+  const required = [
+    ["lufs", "Integrated Loudness", profile.lufsMin.toFixed(1) + " to " + profile.lufsMax.toFixed(1) + " LUFS"],
+    ["truePeak", "True Peak (4x ITU-R BS.1770)", "<= " + profile.truePeakMaxDbtp.toFixed(1) + " dBTP"],
+    ["lra", "Loudness Range (LRA)", profile.lraMin.toFixed(1) + " to " + profile.lraMax.toFixed(1) + " LU"],
+    ["correlation", "Stereo Phase Correlation", ">= " + profile.minCorrelation.toFixed(2)],
+    ["crest", "Crest Factor (Peak-to-RMS)", ">= " + profile.crestMinDb.toFixed(1) + " dB"],
+  ];
+  for (const [id, label, target] of required) {
+    if (!rules.some((r) => r.id === id)) {
+      rules.push({
+        id, label, actual: "Unavailable", target, pass: false, delta: null,
+        recommendation: "A valid measurement is required. Render the mix and run the audit again.",
+      });
+    }
   }
 
   const passCount = rules.filter((r) => r.pass).length;

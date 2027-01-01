@@ -293,6 +293,8 @@ function renderInsertParamsHtml(trId, slot) {
 }
 
 /** Render all active track channel strips in the Multi-Track Mixer. */
+const escapeTrackText = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 export function renderTracks() {
   const container = $("tracksContainer");
   if (!container) return;
@@ -325,7 +327,7 @@ export function renderTracks() {
     strip.className = "track-strip";
     strip.innerHTML = `
       <div class="track-header" style="border-top: 3px solid ${tr.color}">
-        <span class="track-name" title="${tr.name}">${tr.name}</span>
+        <span class="track-name" title="${escapeTrackText(tr.name)}">${escapeTrackText(tr.name)}</span>
         <button class="btn-remove" data-rm="${tr.id}" title="Remove Track">&times;</button>
       </div>
       <div class="track-buttons">

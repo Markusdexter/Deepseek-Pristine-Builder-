@@ -21,6 +21,7 @@ import { loadWorkletModules, createLimiter, WorkletMeter, swapLimiter } from "./
 // v1.3 AUTOMATION: offline automation rendering helpers
 import { applyOfflineAutomation, trackHasMuteAutomation, trackHasSendAutomation } from "./automation-engine.js";
 import { getAutomationStore } from "./automation.js";
+import { snapshotClosedLoop, applyClosedLoopOffline } from "./closed-loop-live.js";
 import { eqRuntime } from "./dynamic-eq.js"; // v1.3 EQ
 import {
   encodeWavArrayBuffer,
@@ -1077,7 +1078,9 @@ export class AudioEngine {
     }
     await eqRuntime.prepareContext(offline); // v1.3 EQ: dynamic EQ worklet ready before automation & rendering
     applyOfflineAutomation(this, offline, autoNodes, { eq, outGain, limiter: lim }, { duration }); // v1.3 AUTOMATION
-    return offline.startRendering();
+    const closedLoopStages = snapshotClosedLoop(this);
+    const rendered = await offline.startRendering();
+    return applyClosedLoopOffline(rendered, closedLoopStages);
   }
 
   /**

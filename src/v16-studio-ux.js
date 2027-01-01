@@ -7,7 +7,7 @@
  */
 
 import { engine } from "./ui.js";
-import { DELIVERY_PROFILES, auditDeliveryCompliance, auditSignalHierarchy } from "./analysis/delivery-audit.js";
+import { DELIVERY_PROFILES, auditDeliveryCompliance, auditSignalHierarchy, renderDeliveryMetrics } from "./analysis/delivery-audit.js";
 import { MasterABManager, TimelineMarkerZoomManager } from "./v16-studio-ux-core.js";
 
 const $ = (id) => document.getElementById(id);
@@ -249,20 +249,13 @@ function buildDeliveryAuditPanel() {
     '<div id="daHierarchyWrap" class="da-hierarchy"></div>';
 
   mainCol.appendChild(sec);
-  $("btnDaRunAudit")?.addEventListener("click", runDeliveryAndHierarchyAudit);
+  $("btnDaRunAudit")?.addEventListener("click", () => runDeliveryAndHierarchyAudit());
 }
 
-export function runDeliveryAndHierarchyAudit(overrideMetrics) {
-  const profileId = $("daProfileSelect")?.value || "spotify";
-  const metrics = (overrideMetrics && Number.isFinite(overrideMetrics.integratedLufs)) ? overrideMetrics : {
-    integratedLufs: Number.parseFloat($("lufsIntegrated")?.textContent) || -14.0,
-    truePeakDbtp: Number.parseFloat($("truePeakVal")?.textContent) || -1.2,
-    lraLu: Number.parseFloat($("lraVal")?.textContent) || 7.0,
-    minCorrelation: Number.parseFloat($("corrVal")?.textContent) || 0.65,
-    crestDb: 9.0,
-  };
-  const audit = auditDeliveryCompliance(metrics, profileId);
+let deliveryAuditRunning = false;
 
+function showDeliveryAudit(metrics, profileId, error = null) {
+  const audit = auditDeliveryCompliance(error ? {} : metrics, profileId);
   const badge = $("daSummaryBadge");
   if (badge) {
     badge.className = audit.passed ? "da-pass" : "da-fail";
@@ -278,7 +271,8 @@ export function runDeliveryAndHierarchyAudit(overrideMetrics) {
       ).join("") + "</tbody></table>";
   }
 
-  // BP-4 Hierarchy audit on active master DSP chain
+  if (error && badge) badge.textContent = "FAIL (" + error + ")";
+
   const masterTypes = [];
   const rack = window.AetherMix && window.AetherMix.masterDsp;
   if (rack && rack.stages) {
@@ -286,16 +280,49 @@ export function runDeliveryAndHierarchyAudit(overrideMetrics) {
       if (st && !st.bypass) masterTypes.push(k);
     }
   }
-  if (!masterTypes.length) masterTypes.push("eq", "comp", "limiter");
   const hier = auditSignalHierarchy(masterTypes);
   const hw = $("daHierarchyWrap");
   if (hw) {
     hw.innerHTML = "<strong>BP-4 Signal Priority Hierarchy:</strong> " +
-      (hier.passed
-        ? '<span class="da-pass">PASS</span> — Active chain (' + masterTypes.join(" -> ") + ") follows causal 8-stage order."
-        : '<span class="da-fail">FAIL (' + hier.violations.length + ' violations)</span> — Suggested: ' + hier.suggestedOrder.join(" -> "));
+      (!masterTypes.length
+        ? "No active master DSP rack stages."
+        : hier.passed
+          ? '<span class="da-pass">PASS</span> &mdash; Active chain (' + masterTypes.join(" -> ") + ") follows causal 8-stage order."
+          : '<span class="da-fail">FAIL (' + hier.violations.length + ' violations)</span> &mdash; Suggested: ' + hier.suggestedOrder.join(" -> "));
   }
   return { audit, hierarchy: hier };
+}
+
+export function runDeliveryAndHierarchyAudit(overrideMetrics) {
+  const profileId = $("daProfileSelect")?.value || "spotify";
+  if (overrideMetrics && typeof overrideMetrics === "object" &&
+      Object.prototype.hasOwnProperty.call(overrideMetrics, "integratedLufs")) {
+    return showDeliveryAudit(overrideMetrics, profileId);
+  }
+  if (deliveryAuditRunning) return;
+
+  const exportOptions = {
+    normalize: Boolean($("exportNorm")?.checked),
+    targetLUFS: Number($("exportTargetLufs")?.value) || -14,
+  };
+  const button = $("btnDaRunAudit");
+  const badge = $("daSummaryBadge");
+  deliveryAuditRunning = true;
+  if (button) button.disabled = true;
+  if (badge) {
+    badge.className = "muted-label";
+    badge.textContent = "Rendering and measuring the master...";
+  }
+  for (const id of ["daResultsWrap", "daHierarchyWrap"]) {
+    if ($(id)) $(id).innerHTML = "";
+  }
+  return renderDeliveryMetrics(engine, exportOptions)
+    .then((metrics) => showDeliveryAudit(metrics, profileId))
+    .catch((err) => showDeliveryAudit({}, profileId, (err && err.message) || "Audit failed."))
+    .finally(() => {
+      deliveryAuditRunning = false;
+      if (button) button.disabled = false;
+    });
 }
 
 function bindGlobalShortcuts() {

@@ -17,6 +17,9 @@ import {
   runClosedLoopMaster,
 } from "./closed-loop-master.js";
 
+import { getClosedLoopLive } from "../closed-loop-live.js";
+import { isNeutralClosedLoopChain } from "../dsp/closed-loop-stream.js";
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function fmtDb(v, signed = false) {
@@ -33,6 +36,22 @@ function fmtDb(v, signed = false) {
 export function mountClosedLoopUI(host, deps) {
   const { engine, setStatus, syncUIFromEngine, reference } = deps;
   let lastResult = null;
+  let runSnapshot = null;
+
+  // The assistant analyses the output of the existing master chain, so its
+  // corrections are applied on top of the settings present during the render.
+  function masterSnapshot() {
+    const state = {};
+    for (const key of ["masterEQ", "masterSaturator", "masterMultiband", "masterImager", "masterLimiter"]) {
+      const fx = engine && engine[key];
+      state[key] = fx && typeof fx.getState === "function" ? fx.getState() : null;
+    }
+    state.masterVolumeDb = engine ? engine.masterVolumeDb : null;
+    state.tracks = engine && engine.tracks ? engine.tracks.length : 0;
+    if (engine && engine.masterDsp) state.masterDsp = engine.masterDsp.getState();
+    state.closedLoop = engine && engine.closedLoopMaster ? engine.closedLoopMaster.getState() : [];
+    return JSON.stringify(state);
+  }
 
   host.innerHTML = [
     '<div class="an-toolbar">',
@@ -110,8 +129,10 @@ export function mountClosedLoopUI(host, deps) {
     }
     btnRun.disabled = true;
     btnApply.disabled = true;
+    lastResult = null;
     elStatus.textContent = "Rendering source mix offline & running closed-loop passes...";
     try {
+      const beforeRender = masterSnapshot();
       const rendered = await engine.renderOffline(48000);
       let target = MASTERING_TARGETS[elTarget.value] || MASTERING_TARGETS.spotify;
       if (elTarget.value === "reference") {
@@ -125,7 +146,11 @@ export function mountClosedLoopUI(host, deps) {
       }
       const maxIterations = Math.max(1, Math.min(10, parseInt(elMaxIter.value, 10) || 6));
       const res = runClosedLoopMaster(rendered, { target, maxIterations });
+      if (engine.ctx && engine.masterGain && engine.mixMonitorGain) {
+        await getClosedLoopLive(engine).ready;
+      }
       lastResult = res;
+      runSnapshot = beforeRender;
       renderResult(res);
       btnApply.disabled = false;
       elStatus.textContent = `Done in ${res.iterations.length} pass${res.iterations.length === 1 ? "" : "es"}: ${res.finalMetrics.lufs.toFixed(1)} LUFS, ${res.finalMetrics.truePeakDb.toFixed(2)} dBTP.`;
@@ -139,21 +164,30 @@ export function mountClosedLoopUI(host, deps) {
 
   btnApply.addEventListener("click", () => {
     if (!lastResult || !engine) return;
-    const p = lastResult.chainParams;
-    // Apply 5-band EQ offsets onto master EQ if available
-    if (engine.masterEQ && typeof engine.masterEQ.setBand === "function") {
-      for (let i = 0; i < Math.min(5, MASTER_EQ_BANDS.length); i++) {
-        engine.masterEQ.setBand(i, { freq: MASTER_EQ_BANDS[i].freq, gain: p.eqGainsDb[i], q: MASTER_EQ_BANDS[i].q });
+    try {
+      if (runSnapshot !== masterSnapshot()) {
+        throw new Error("Master settings changed after analysis. Run the assistant again before applying.");
       }
+      const p = lastResult.chainParams;
+      if (!isNeutralClosedLoopChain(p)) {
+        const stage = engine.closedLoopMaster;
+        if (!stage || !stage.node) {
+          throw new Error("The final mastering processor is not available. Run the assistant again.");
+        }
+        if (stage.stages.length >= 32) {
+          throw new Error("The maximum number of closed-loop corrections has been reached. Undo a previous correction or restore an earlier session.");
+        }
+        const stages = stage.getState();
+        stages.push(JSON.parse(JSON.stringify(p)));
+        stage.setState(stages);
+      }
+      lastResult = null;
+      btnApply.disabled = true;
+      if (typeof syncUIFromEngine === "function") syncUIFromEngine();
+      elStatus.textContent = "Applied calculated closed-loop parameters to the final master output. Run the assistant again to calculate further changes.";
+      if (typeof setStatus === "function") setStatus("Applied Closed-Loop Master chain settings.");
+    } catch (err) {
+      elStatus.textContent = "Could not apply closed-loop parameters: " + (err && err.message ? err.message : String(err));
     }
-    if (engine.masterImager && typeof engine.masterImager.setWidth === "function") {
-      engine.masterImager.setWidth(p.stereo.width);
-    }
-    if (engine.masterLimiter && typeof engine.masterLimiter.setCeiling === "function") {
-      engine.masterLimiter.setCeiling(p.loudness.ceilingDb);
-    }
-    if (typeof syncUIFromEngine === "function") syncUIFromEngine();
-    elStatus.textContent = "Applied converged closed-loop parameters to Master Chain.";
-    if (typeof setStatus === "function") setStatus("Applied Closed-Loop Master chain settings.");
   });
 }

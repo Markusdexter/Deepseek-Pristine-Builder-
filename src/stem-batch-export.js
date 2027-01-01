@@ -4,8 +4,8 @@
  *   2. Loudness-Matched A/B Reference Auditioning (ITU-R BS.1770-4 LUFS Gain Match)
  */
 
-import { LUFSMeter, computeTruePeak4x } from "./metering.js";
-import { encodeWavArrayBuffer, computeNormalizationGainDb } from "./exporter.js";
+import { LUFSMeter } from "./metering.js";
+import { encodeWavArrayBuffer, measureBufferTruePeak, normalizeAndVerifyBuffer } from "./exporter.js";
 import { appendBwfAndIxmlChunks } from "./dsp/spectral-delivery-v14.js";
 
 // Precomputed IEEE 802.3 CRC-32 lookup table
@@ -118,6 +118,16 @@ export function sanitizeStemFilename(index, name, suffix = "") {
   return num + "_" + clean + suf + ".wav";
 }
 
+function hasAudioSignal(audioBuffer) {
+  for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
+    const samples = audioBuffer.getChannelData(ch);
+    for (let i = 0; i < samples.length; i++) {
+      if (samples[i] !== 0) return true;
+    }
+  }
+  return false;
+}
+
 /** Measure ITU-R BS.1770-4 integrated LUFS of an AudioBuffer (or buffer-like object). */
 export function measureBufferLufs(audioBuffer) {
   if (!audioBuffer || !audioBuffer.length) return -Infinity;
@@ -207,25 +217,27 @@ export async function exportStemBatchZip(engine, opts = {}) {
       }
 
       const rendered = await engine.renderOffline();
-      const lufs = measureBufferLufs(rendered);
-      const tp = computeTruePeak4x(
-        rendered.getChannelData(0),
-        rendered.numberOfChannels > 1 ? rendered.getChannelData(1) : rendered.getChannelData(0)
-      );
-
-      let gainLin = 1.0;
-      if (Number.isFinite(normalizeLufs) && Number.isFinite(lufs)) {
-        const norm = computeNormalizationGainDb(lufs, normalizeLufs);
-        if (!norm.skipped) gainLin = norm.linearGain;
+      let output = rendered;
+      if (typeof normalizeLufs === "number" && Number.isFinite(normalizeLufs)) {
+        output = normalizeAndVerifyBuffer(rendered, {
+          normalize: true,
+          targetLUFS: normalizeLufs,
+          enforceCeiling: true,
+        }).buffer;
       }
+      const lufs = measureBufferLufs(output);
+      const truePeak = measureBufferTruePeak(output).truePeakDb;
+      const hasSignal = hasAudioSignal(output);
 
-      let wavAb = encodeWavArrayBuffer(rendered, { bitDepth, dither, gainLinear: gainLin });
+      let wavAb = encodeWavArrayBuffer(output, Number(bitDepth), {
+        dither: dither === false ? "none" : dither === true ? "tpdf" : dither,
+      });
       if (embedBwf) {
         wavAb = appendBwfAndIxmlChunks(wavAb, {
           description: "AetherMix Pro v1.7 Stem: " + target.name,
           originator: "AetherMix Pro v1.7",
-          integratedLufs: Number.isFinite(lufs) ? lufs : -23,
-          truePeakDbtp: Number.isFinite(tp.peakDb) ? tp.peakDb : -1,
+          integratedLufs: Number.isFinite(lufs) ? lufs : -Infinity,
+          maxTruePeakDbTp: hasSignal ? truePeak : -Infinity,
         });
       }
 
@@ -239,7 +251,7 @@ export async function exportStemBatchZip(engine, opts = {}) {
         sampleRate: rendered.sampleRate,
         durationSec: Number((rendered.length / rendered.sampleRate).toFixed(3)),
         integratedLufs: Number.isFinite(lufs) ? Number(lufs.toFixed(2)) : null,
-        truePeakDbtp: Number.isFinite(tp.peakDb) ? Number(tp.peakDb.toFixed(2)) : null,
+        truePeakDbtp: hasSignal ? Number(truePeak.toFixed(2)) : null,
         bitDepth,
       });
     }
