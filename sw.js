@@ -37,6 +37,8 @@ const SHELL = [
   "./src/dsp/resonance-notch-ui.js",
   "./src/analysis/bark-ref-match.js",
   "./src/analysis/bark-ref-match-ui.js",
+  "./src/dsp/stem-bus-limiter-v22.js",
+  "./src/dsp/headroom-budget-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
