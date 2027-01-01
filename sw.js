@@ -77,6 +77,8 @@ const SHELL = [
   "./src/dsp/modulation-matrix-ui.js",
   "./src/stem-organizer.js",
   "./src/stem-organizer-ui.js",
+  "./src/dsp/binaural-hrtf-v26.js",
+  "./src/dsp/binaural-hrtf-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",

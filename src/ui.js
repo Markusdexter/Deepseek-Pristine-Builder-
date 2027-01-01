@@ -1071,6 +1071,7 @@ import "./rf64-export-ui.js"; // v2.5 M2: RF64/W64 (>4GB) & 5.1 Surround Export
 import "./analysis/translation-sim-ui.js"; // v2.5 M3: Automated Mix-Bus Translation Simulator
 import "./dsp/modulation-matrix-ui.js"; // v2.5 M4: Tempo-Synced LFO & Envelope Modulation Matrix
 import "./stem-organizer-ui.js"; // v2.5 M5: Stem Auto-Coloring, Grouping Presets & Cue-Marker Export
+import "./dsp/binaural-hrtf-ui.js"; // v2.6 M1: Binaural 5.1/7.1.4 Virtual Room & Head-Tracked HRTF Monitor
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
