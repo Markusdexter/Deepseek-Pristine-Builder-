@@ -76,7 +76,7 @@ class AetherMixDspProcessor extends AudioWorkletProcessor {
       this.meterCountdown = Math.round(sampleRate * 0.04);
       this.port.postMessage({
         type: "meter",
-        grDb: this.kernel.meter.grDb,
+        grDb: (this.kernel.meter ? this.kernel.meter.grDb : 0),
         latency: this.kernel.latencySamples
       });
     }

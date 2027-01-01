@@ -36,6 +36,7 @@ class DynamicEqProcessor extends AudioWorkletProcessor {
     const opts = (options && options.processorOptions) || {};
     this.core = new EqDspCore(sampleRate, 2);
     if (opts.state) this.core.setConfig(opts.state);
+    this.alive = true;
     this._reportCounter = 0;
     this._reportEvery = Math.max(1, Math.round((sampleRate * 0.04) / 128));
     this.port.onmessage = (e) => {
@@ -45,6 +46,8 @@ class DynamicEqProcessor extends AudioWorkletProcessor {
         this.core.setConfig(msg.state || {});
       } else if (msg.type === "reset-report") {
         this._reportCounter = 0;
+      } else if (msg.type === "dispose") {
+        this.alive = false;
       }
     };
   }

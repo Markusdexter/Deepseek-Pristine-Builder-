@@ -109,8 +109,6 @@ class FallbackBase {
     this.ctx = ctx;
     this.input = ctx.createGain();
     this.output = ctx.createGain();
-    this.supportsSidechain = (type === "specproc" || type === "mbsidechain");
-    this.sidechainInput = this.supportsSidechain ? ctx.createGain() : null;
     this.nodes = [];
   }
 
@@ -400,6 +398,9 @@ export class DspInsert {
     this.bypass = Boolean(this.params.bypass);
     this.input = ctx.createGain();
     this.output = ctx.createGain();
+    // v1.8 M1: specproc & mbsidechain expose a secondary input for external sidechain keys.
+    this.supportsSidechain = (type === "specproc" || type === "mbsidechain");
+    this.sidechainInput = this.supportsSidechain ? ctx.createGain() : null;
     this.kind = "fallback";
     this.meter = { grDb: 0 };
     const initScratch = createKernel(this.type, this.ctx.sampleRate || 48000);

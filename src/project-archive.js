@@ -52,15 +52,22 @@ export function parseStoreZip(bytes) {
  * Pack session JSON + track WAV stems into a single portable `.aethermix` archive.
  */
 export function packProjectArchive(meta = {}, session = {}, tracks = [], opts = {}) {
-  const bitDepth = opts.bitDepth ?? 24;
+  const bitDepth = Number(opts.bitDepth ?? 24);
+  if (![16, 24, 32].includes(bitDepth)) throw new Error("Unsupported project archive bit depth: " + opts.bitDepth);
   const zipEntries = [];
   const trackEntries = [];
 
   for (const tr of tracks) {
     const audioPath = tr.buffer ? ("audio/" + tr.id + ".wav") : null;
     if (tr.buffer) {
-      const wavAb = encodeWavArrayBuffer(tr.buffer, { bitDepth, dither: "tpdf" });
+      const wavAb = encodeWavArrayBuffer(tr.buffer, bitDepth, "none");
       zipEntries.push({ name: audioPath, data: new Uint8Array(wavAb) });
+    }
+    let originalAudioPath = null;
+    const original = opts.originalBuffers instanceof Map ? opts.originalBuffers.get(tr.id) : null;
+    if (original) {
+      originalAudioPath = "original/" + tr.id + ".wav";
+      zipEntries.push({ name: originalAudioPath, data: new Uint8Array(encodeWavArrayBuffer(original, bitDepth, "none")) });
     }
     trackEntries.push({
       id: tr.id,
@@ -70,6 +77,7 @@ export function packProjectArchive(meta = {}, session = {}, tracks = [], opts = 
       mute: Boolean(tr.mute),
       solo: Boolean(tr.solo),
       audioPath,
+      ...(originalAudioPath ? { originalAudioPath } : {}),
       inserts: typeof tr.getInsertsState === "function" ? tr.getInsertsState() : (tr.inserts || []),
     });
   }
@@ -80,6 +88,8 @@ export function packProjectArchive(meta = {}, session = {}, tracks = [], opts = 
       generator: "AetherMix Pro v1.8",
       createdAt: new Date().toISOString(),
       name: meta.name || "AetherMix Project",
+      audioEncoding: "wav-v2",
+      bitDepth,
     },
     session,
     tracks: trackEntries,
@@ -105,13 +115,80 @@ export function unpackProjectArchive(archiveBytes) {
     throw new Error("Unrecognized .aethermix archive format.");
   }
   const audioFiles = new Map();
+  const originalAudioFiles = new Map();
   for (const [k, v] of files.entries()) {
     if (k.startsWith("audio/")) audioFiles.set(k, v);
+    if (k.startsWith("original/")) originalAudioFiles.set(k, v);
   }
   return {
     meta: manifest.meta,
     session: manifest.session || {},
     tracks: manifest.tracks || [],
     audioFiles,
+    originalAudioFiles,
   };
+}
+
+/** Decode an embedded WAV into a lossless in-memory channel record. */
+export function decodeProjectWav(bytes, { allowLegacy = false } = {}) {
+  if (!bytes) throw new Error("Project archive is missing track audio.");
+  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const tag = (p) => String.fromCharCode(...data.subarray(p, p + 4));
+  if (data.length < 12 || tag(0) !== "RIFF" || tag(8) !== "WAVE") {
+    throw new Error("Invalid WAV audio in project archive.");
+  }
+  const end = dv.getUint32(4, true) + 8;
+  if (end > data.length || end < 12) throw new Error("Truncated WAV audio in project archive.");
+  let fmt = null, audio = null;
+  for (let p = 12; p + 8 <= end;) {
+    const id = tag(p);
+    const size = dv.getUint32(p + 4, true);
+    const start = p + 8;
+    if (start + size > end) throw new Error("Truncated WAV audio in project archive.");
+    if (id === "fmt ") {
+      if (size < 16) throw new Error("Invalid WAV format in project archive.");
+      fmt = {
+        format: dv.getUint16(start, true),
+        channels: dv.getUint16(start + 2, true),
+        sampleRate: dv.getUint32(start + 4, true),
+        blockAlign: dv.getUint16(start + 12, true),
+        bits: dv.getUint16(start + 14, true),
+      };
+    } else if (id === "data") {
+      audio = { start, size };
+    }
+    p = start + size + (size % 2);
+  }
+  if (!fmt || !audio) throw new Error("Incomplete WAV audio in project archive.");
+  // The initial v1.8 writer stored 24-bit samples but recorded zero bits per sample.
+  if (allowLegacy && fmt.format === 1 && fmt.bits === 0) fmt.bits = 24;
+  const { format, channels, sampleRate, bits } = fmt;
+  if (!((format === 1 && (bits === 16 || bits === 24)) || (format === 3 && bits === 32))) {
+    throw new Error("Unsupported WAV format in project archive.");
+  }
+  const size = bits / 8;
+  const align = channels * size;
+  if (!channels || channels > 32 || sampleRate < 3000 || sampleRate > 768000 ||
+      fmt.blockAlign !== align || audio.size === 0 || audio.size % align !== 0) {
+    throw new Error("Invalid WAV audio dimensions in project archive.");
+  }
+  const length = audio.size / align;
+  const out = Array.from({ length: channels }, () => new Float32Array(length));
+  for (let i = 0; i < length; i++) {
+    for (let c = 0; c < channels; c++) {
+      const p = audio.start + i * align + c * size;
+      let v;
+      if (format === 3) v = dv.getFloat32(p, true);
+      else if (bits === 16) v = dv.getInt16(p, true) / 32767;
+      else {
+        let n = data[p] | (data[p + 1] << 8) | (data[p + 2] << 16);
+        if (n & 0x800000) n -= 0x1000000;
+        v = n / 8388607;
+      }
+      if (!Number.isFinite(v)) throw new Error("Invalid audio samples in project archive.");
+      out[c][i] = v;
+    }
+  }
+  return { sampleRate, numberOfChannels: channels, length, channels: out };
 }

@@ -28,6 +28,7 @@ export class StereoFieldKernel {
   constructor(sampleRate = 48000, params = {}) {
     this.sampleRate = sampleRate;
     this.latencySamples = 0;
+    this.meter = { grDb: 0 };
     this.bypass = false;
     this.p = {
       monoFreqHz: 120, lowWidth: 0.0, width: 1.0,

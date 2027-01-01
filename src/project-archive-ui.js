@@ -2,7 +2,8 @@
  * AetherMix Pro v1.8 Milestone 5 (V18-5) — Portable `.aethermix` Project Archive UI.
  */
 
-import { engine } from "./ui.js";
+import { engine, ensureAnalyzer, syncUIFromEngine } from "./ui.js";
+import { saveEngineProjectArchive, restoreEngineProjectArchive } from "./project-archive-session.js";
 import { packProjectArchive, unpackProjectArchive } from "./project-archive.js";
 
 const $ = (id) => document.getElementById(id);
@@ -30,38 +31,69 @@ function buildPanel() {
 
   mainCol.appendChild(sec);
 
-  $("btnPaExport")?.addEventListener("click", () => {
-    const name = $("paProjectName")?.value || "AetherMix Project";
-    const autoJson = window.AetherMixAutomation?.store ? window.AetherMixAutomation.store.toJSON() : null;
-    const session = {
-      masterVolumeDb: engine.masterVolumeDb ?? 0,
-      masterDsp: window.AetherMix?.masterDsp?.getState ? window.AetherMix.masterDsp.getState() : null,
-      automation: autoJson,
-    };
-    const bytes = packProjectArchive({ name }, session, engine.tracks || [], { bitDepth: 16 });
-    if ($("paStatus")) $("paStatus").textContent = "Packed .aethermix (" + (bytes.length / 1024).toFixed(1) + " KB, " + (engine.tracks?.length || 0) + " tracks).";
-    if (!window.__AETHERMIX_NO_DOWNLOAD) {
-      const blob = new Blob([bytes], { type: "application/octet-stream" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name.replace(/[^a-zA-Z0-9_-]+/g, "_") + ".aethermix";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+  const context = () => ({
+    sidechainRouter: window.AetherMix?.sidechainRouter,
+    clipEditing: window.AetherMix?.clipEditing?.controller,
+    history: window.AetherMix?.history,
+    syncUI: () => {
+      syncUIFromEngine();
+      const fades = window.AetherMix?.clipEditing?.controller;
+      if (!fades) return;
+      if ($("ceBpm")) $("ceBpm").value = String(fades.bpm);
+      if ($("ceSnapOn")) $("ceSnapOn").checked = fades.snapEnabled;
+      if ($("ceSubdiv")) $("ceSubdiv").value = String(fades.subdivision);
+      engine._notify();
+    },
+  });
+  let busy = false;
+  const setBusy = (value) => {
+    busy = value;
+    if ($("btnPaExport")) $("btnPaExport").disabled = value;
+    if ($("btnPaImport")) $("btnPaImport").disabled = value;
+  };
+
+  $("btnPaExport")?.addEventListener("click", async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const name = $("paProjectName")?.value || "AetherMix Project";
+      ensureAnalyzer();
+      const bytes = await saveEngineProjectArchive(engine, name, context());
+      if (!window.__AETHERMIX_NO_DOWNLOAD) {
+        const blob = new Blob([bytes], { type: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name.replace(/[^a-zA-Z0-9_-]+/g, "_") + ".aethermix";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      if (window.AetherMix) window.AetherMix.lastProjectArchive = bytes;
+      if ($("paStatus")) $("paStatus").textContent = "Packed .aethermix (" + (bytes.length / 1024).toFixed(1) + " KB, " + (engine.tracks?.length || 0) + " tracks).";
+    } catch (err) {
+      if ($("paStatus")) $("paStatus").textContent = "Export error: " + (err?.message || err);
+    } finally {
+      setBusy(false);
     }
-    if (window.AetherMix) window.AetherMix.lastProjectArchive = bytes;
   });
 
   $("btnPaImport")?.addEventListener("click", () => $("paImportInput")?.click());
   $("paImportInput")?.addEventListener("change", async (ev) => {
-    const file = ev.target.files?.[0];
-    if (!file) return;
+    const input = ev.target;
+    const file = input.files?.[0];
+    if (!file || busy) return;
+    setBusy(true);
     try {
       const buf = await file.arrayBuffer();
-      const unpacked = unpackProjectArchive(new Uint8Array(buf));
+      ensureAnalyzer();
+      const unpacked = await restoreEngineProjectArchive(engine, new Uint8Array(buf), context());
+      if ($("paProjectName")) $("paProjectName").value = unpacked.meta.name || "AetherMix Project";
       if ($("paStatus")) $("paStatus").textContent = "Verified & loaded: " + unpacked.meta.name + " (" + unpacked.tracks.length + " tracks).";
     } catch (err) {
       if ($("paStatus")) $("paStatus").textContent = "Import error: " + (err?.message || err);
+    } finally {
+      input.value = "";
+      setBusy(false);
     }
   });
 }

@@ -64,6 +64,22 @@ class EqRuntime {
     if (!eq || eq._v13) return eq;
     const up = new UpgradedEq(eq);
     eq._v13 = up;
+    // v1.8 QA: removing an EQ insert must stop its dynamic-EQ AudioWorklet and drop registry references.
+    if (typeof eq.dispose !== "function") {
+      eq.dispose = () => {
+        const node = up.node;
+        if (node) {
+          try { node.port.postMessage({ type: "dispose" }); } catch {}
+          try { node.disconnect(); } catch {}
+          up.node = null;
+        }
+        try { eq.input.disconnect(); } catch {}
+        try { eq.output.disconnect(); } catch {}
+        this.instances.delete(eq);
+        const set = this.byContext.get(eq.ctx);
+        if (set) { set.delete(eq); if (set.size === 0) this.byContext.delete(eq.ctx); }
+      };
+    }
     this.instances.add(eq);
     if (!this.byContext.has(eq.ctx)) this.byContext.set(eq.ctx, new Set());
     this.byContext.get(eq.ctx).add(eq);
