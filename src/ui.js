@@ -1059,6 +1059,7 @@ import "./analysis/mix-readiness-ui.js"; // v2.2 M5: Pre-Master Mix-Readiness Ch
 import "./dsp/ms-imager-ui.js"; // v2.3 M1: M/S Dynamic EQ & Band-Split Imager + Goniometer
 import "./low-latency-ui.js"; // v2.3 M2: Zero-Latency / Low-Latency Live Monitoring Mode
 import "./multi-platform-batch-ui.js"; // v2.3 M3: Multi-Platform Batch Master Renderer
+import "./analysis/abc-comparator-ui.js"; // v2.3 M4: 3-Way A/B/C Master Comparator & Bark Diff
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {

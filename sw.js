@@ -53,6 +53,8 @@ const SHELL = [
   "./src/low-latency-ui.js",
   "./src/multi-platform-batch.js",
   "./src/multi-platform-batch-ui.js",
+  "./src/analysis/abc-comparator.js",
+  "./src/analysis/abc-comparator-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
