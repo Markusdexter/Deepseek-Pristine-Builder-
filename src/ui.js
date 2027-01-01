@@ -1089,6 +1089,7 @@ import "./dsp/multiband-transient-shaper-ui.js"; // v2.9 M2: Multi-Band Transien
 import "./stem-loudness-optimizer-ui.js"; // v2.9 M3: Stem-Level Loudness & DR Optimizer
 import "./mackie-hui-bridge-ui.js"; // v2.9 M4: Mackie/HUI Bi-Directional MIDI Bridge
 import "./mastering-certificate-ui.js"; // v2.9 M5: Audio Mastering Certificate & HTML/SVG Spec Sheet
+import "./dsp/conv-worklet-ui.js"; // v3.0 M1: Zero-Latency Non-Uniform Convolution Worklet Kernel
 import "./ui-coherence.js"; // v2.7 M6: Dark Pro Tabbed Studio Drawer & UI/UX Coherence Pass
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
