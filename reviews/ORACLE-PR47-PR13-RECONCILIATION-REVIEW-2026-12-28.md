@@ -156,3 +156,22 @@ Additional review notes:
 **Integration: one new candidate from current main is required.**
 
 This review is a decision document, not an implementation or merge authorization.
+
+
+## 9. Append-only wording correction
+
+Section 1's PR #47 bullet contains a wording typo: “It removes neither nor adds the missing `computeDC` and `hasNaNOrInf` exports.” The intended and verified statement is: **PR #47 does not add or export `computeDC` or `hasNaNOrInf`; those exports are absent from its source snapshot.** The root-test imports and PR #13 source additions are recorded in sections 2 and 4. No source or test files were changed.
+
+
+## 10. Governance incident — documentation commit landed on canonical main
+
+**Verified incident:** the initial `create_file` operation for this report was called with the dedicated work branch name, but the resulting commit `0bee7599e3ecb3c61aa9e04b2e962f17619e8f9932a1419fc20905784c4a7c9a` has parent `101c62dfbe1c140569ef3312d2f77e6dc0ad538115f9339d31358a5983075f28` and is now the canonical `main` ref. A subsequent live tree read confirms that this commit added only this report path:
+- Main report blob: `6bc59572b1bed780b2963ba4ed087d79317504fa4674429ec671449325dffc0e`.
+- Main report Git-tree size: 12,650 bytes.
+- Commit diff: one added documentation file, 158 lines; no source, test, workflow, ledger, Control Center, PR #13, or PR #47 files changed.
+
+The intended dedicated branch was then fast-forwarded from the exact previous main head to the report commit and contains this report plus the append-only wording correction. Draft PR #53 contains only the correction/addendum relative to the now-current main.
+
+This was an unintended direct documentation commit to main and is a process violation. The operation's branch-routing behavior is not explained by the available evidence; do not assume the branch argument was honored. No revert, reset, deletion, or history rewrite was attempted, because those would introduce further unapproved changes and could remove the only copy of the report from canonical history. The current canonical main is therefore `0bee7599...` until the repository owner decides otherwise.
+
+**Mitigation:** record the incident, preserve the commit and both report copies, keep PR #53 draft/unmerged, and use only a verified fast-forward ref update after inspecting the exact target parent for any future report writes. No further source or main changes were made by this review.
