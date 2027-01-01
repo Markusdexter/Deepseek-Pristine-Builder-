@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.4** release.
+The current tree is the **v2.5** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **392 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **410 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,18 +41,24 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **147/147** checks. It defaults to
+`tools/browser-check.mjs` currently reports **152/152** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.4 features
+## v2.5 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- 4-band lookahead true-peak multiband limiter (`mblimiter`, the 31st kernel)
+- Streaming RF64/W64 output over 4 GB with automatic fallback, plus 5.1 export
+- Translation simulator
+- LFO and envelope modulation matrix
+- Stem auto-coloring, grouping, and cue-marker export (CSV/Reaper/Pro Tools)
+- Performance pass: spectrum draw 7.8x faster, live LUFS 2x, bit-exact
 - Audit sweep with 5 metering and boundary fixes: true-peak edges and symmetry,
   LUFS short items, inclusive gate and 5.1 weighting, empty resample, and a
   4 GB WAV guard (see [`aethermix-pro/docs/AUDIT-v2.4.md`](aethermix-pro/docs/AUDIT-v2.4.md))
