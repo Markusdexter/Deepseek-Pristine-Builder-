@@ -107,15 +107,15 @@ test("Audit-5: encodeWavArrayBuffer handles 0/1/odd samples, guards RIFF 4GB uin
   const wavOdd = encodeWavArrayBuffer(mkBuf([new Float32Array([0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3])], 48000), 24, "none");
   assert.equal(wavOdd.byteLength, 44 + 7 * 3);
 
-  // Virtual descriptor exceeding 4 GB RIFF limit must throw RangeError instead of wrapping uint32
-  assert.throws(() => {
-    encodeWavArrayBuffer({
-      sampleRate: 96000,
-      numberOfChannels: 2,
-      length: 800_000_000, // 800M * 2ch * 3B = 4.8 GB > 0xffffffff
-      getChannelData: () => new Float32Array(0)
-    }, 24, "none");
-  }, RangeError);
+  // Virtual descriptor exceeding 4 GB RIFF limit automatically falls back to EBU RF64 (v2.5 V25-2)
+  const rf64Fallback = encodeWavArrayBuffer({
+    sampleRate: 96000,
+    numberOfChannels: 2,
+    length: 800_000_000, // 800M * 2ch * 3B = 4.8 GB > 0xffffffff
+    getChannelData: () => new Float32Array(0)
+  }, 24, "none");
+  assert.equal(rf64Fallback.format, "rf64");
+  assert.equal(rf64Fallback.streamingFallback, true);
 
   // Float32 mode respects shouldCancel
   const buf = mkBuf([new Float32Array(32768)], 48000);

@@ -2075,6 +2075,71 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
     v24M5.panelOk && v24M5.revs >= 2 && v24M5.diffShown,
     JSON.stringify(v24M5));
 
+
+  // ===== v2.5 Browser Checks (V25-1..V25-5) =====
+  const v25M1 = JSON.parse(await evaluate(`(() => {
+    const m = window.AetherMixMbLimiter.runPreview();
+    return JSON.stringify({
+      panelOk: document.getElementById('v25MbLimiterPanel')?.getAttribute('role') === 'region',
+      bands: m.bandGrDb.length,
+      finite: Number.isFinite(m.grDb) && Number.isFinite(m.truePeakDb)
+    });
+  })()`));
+  check("v2.5 M1 (V25-1): True-Peak Lookahead 4-Band Multiband Limiter analyzes band GR & TP in browser",
+    v25M1.panelOk && v25M1.bands === 4 && v25M1.finite,
+    JSON.stringify(v25M1));
+
+  const v25M2 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixRf64Export.verify();
+    return JSON.stringify({
+      panelOk: document.getElementById('v25Rf64ExportPanel')?.getAttribute('role') === 'region',
+      magic: r.magic,
+      hdrBytes: r.headerBytes
+    });
+  })()`));
+  check("v2.5 M2 (V25-2): RF64 / W64 (>4GB) & 5.1 Surround Export verifies RF64 header in browser",
+    v25M2.panelOk && v25M2.magic === 'RF64' && v25M2.hdrBytes >= 72,
+    JSON.stringify(v25M2));
+
+  const v25M3 = JSON.parse(await evaluate(`(() => {
+    const rep = window.AetherMixTranslationSim.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v25TranslationPanel')?.getAttribute('role') === 'region',
+      count: rep.profiles.length,
+      avgFinite: Number.isFinite(rep.averageScore)
+    });
+  })()`));
+  check("v2.5 M3 (V25-3): Mix-Bus Translation Simulator evaluates all 5 playback profiles in browser",
+    v25M3.panelOk && v25M3.count === 5 && v25M3.avgFinite,
+    JSON.stringify(v25M3));
+
+  const v25M4 = JSON.parse(await evaluate(`(() => {
+    const out = window.AetherMixModMatrix.evaluateNow(0.125);
+    return JSON.stringify({
+      panelOk: document.getElementById('v25ModMatrixPanel')?.getAttribute('role') === 'region',
+      lfoFinite: Number.isFinite(out.sources.lfo1),
+      hasTarget: Object.keys(out.targets).length >= 1
+    });
+  })()`));
+  check("v2.5 M4 (V25-4): Tempo-Synced LFO & Envelope Modulation Matrix evaluates routes in browser",
+    v25M4.panelOk && v25M4.lfoFinite && v25M4.hasTarget,
+    JSON.stringify(v25M4));
+
+  const v25M5 = JSON.parse(await evaluate(`(() => {
+    const cols = window.AetherMixStemOrganizer.autoColor();
+    const grp = window.AetherMixStemOrganizer.applyGroup();
+    const csv = window.AetherMixStemOrganizer.exportMarkers();
+    return JSON.stringify({
+      panelOk: document.getElementById('v25StemOrganizerPanel')?.getAttribute('role') === 'region',
+      colored: cols.length >= 1,
+      grouped: Object.keys(grp.groups).length >= 1,
+      csvOk: csv.includes('#,Name,TimeSec')
+    });
+  })()`));
+  check("v2.5 M5 (V25-5): Stem Auto-Coloring, Grouping Presets & Cue-Marker Export work in browser",
+    v25M5.panelOk && v25M5.colored && v25M5.grouped && v25M5.csvOk,
+    JSON.stringify(v25M5));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);

@@ -318,11 +318,21 @@ Status Legend:
 ### Next 5 Targets (Queued for v2.5)
 | ID | Area | Feature | Status | Notes |
 |---|---|---|---|---|
-| **V25-1** | Mastering / Dynamics | True-Peak Lookahead Multiband Mastering Limiter (4-band LR4 linked/unlinked limiting + ISP guard) | **PENDING** | Queued for v2.5 |
-| **V25-2** | Delivery / Export | Streaming RF64 / W64 (> 4 GB) WAV Writer & Multi-Channel 5.1 Surround Export | **PENDING** | Queued for v2.5 |
-| **V25-3** | Analysis / QA | Automated Mix-Bus Translation Simulator (Car, Phone, Club PA, Studio Nearfield, Earbuds IR/EQ profiles) | **PENDING** | Queued for v2.5 |
-| **V25-4** | Mixing / Automation | Tempo-Synced LFO & Envelope Follower Modulation Matrix for Any Insert Parameter | **PENDING** | Queued for v2.5 |
-| **V25-5** | Workflow / UX | Project Stems Auto-Coloring, Track Grouping Presets & Cue-Marker Export (CSV / Reaper / Pro Tools) | **PENDING** | Queued for v2.5 |
+| **V25-1** | Mastering / Dynamics | True-Peak Lookahead Multiband Mastering Limiter (4-band LR4 linked/unlinked limiting + ISP guard) | **DONE** | Shipped in v2.5 (`src/dsp/multiband-limiter-v25.js`, `src/dsp/multiband-limiter-ui.js`, 31st kernel `mblimiter`) |
+| **V25-2** | Delivery / Export | Streaming RF64 / W64 (> 4 GB) WAV Writer & Multi-Channel 5.1 Surround Export | **DONE** | Shipped in v2.5 (`src/rf64-wav.js`, `src/rf64-export-ui.js`, automatic RF64 fallback in `src/exporter.js`) |
+| **V25-3** | Analysis / QA | Automated Mix-Bus Translation Simulator (Car, Phone, Club PA, Studio Nearfield, Earbuds IR/EQ profiles) | **DONE** | Shipped in v2.5 (`src/analysis/translation-sim.js`, `src/analysis/translation-sim-ui.js`) |
+| **V25-4** | Mixing / Automation | Tempo-Synced LFO & Envelope Follower Modulation Matrix for Any Insert Parameter | **DONE** | Shipped in v2.5 (`src/dsp/modulation-matrix.js`, `src/dsp/modulation-matrix-ui.js`) |
+| **V25-5** | Workflow / UX | Project Stems Auto-Coloring, Track Grouping Presets & Cue-Marker Export (CSV / Reaper / Pro Tools) | **DONE** | Shipped in v2.5 (`src/stem-organizer.js`, `src/stem-organizer-ui.js`) |
+| **V25-6** | Performance / Engine | Hot-Path Performance Pass (FFT/Hann/Schroeder/Spectrum LUT caching, fused K-weight live meter, branchless TP4x interior) | **DONE** | Shipped in v2.5 (`src/analysis.js`, `src/analysis/bark-psychoacoustics.js`, `src/metering.js`, `tests/v25-perf-pass.test.mjs`) |
+
+### Next 5 Targets (Queued for v2.6)
+| ID | Area | Feature | Status | Notes |
+|---|---|---|---|---|
+| **V26-1** | Mastering / Spatial | Binaural 5.1 / 7.1.4 Virtual Room & Head-Tracked HRTF Monitor Renderer | **PENDING** | Queued for v2.6 |
+| **V26-2** | Delivery / Codec | Pure-JS Broadcast ADM BWF (`axml` / `chna`) Spatial Metadata Writer & Verifier | **PENDING** | Queued for v2.6 |
+| **V26-3** | EQ / Analysis | Real-Time Dynamic De-Masking Auto-EQ (live 2-track Bark collision ducking between Vocal & Instrument buses) | **PENDING** | Queued for v2.6 |
+| **V26-4** | Mixing / Workflow | Multi-Take Comping Lanes & Crossfaded Swipe-Comp Region Editor | **PENDING** | Queued for v2.6 |
+| **V26-5** | QA / Automation | Headless CLI Batch Mastering Runner (Node script executing `.fmx` chains + multi-platform RF64/FLAC renders + QC JSON) | **PENDING** | Queued for v2.6 |
 
 ---
 

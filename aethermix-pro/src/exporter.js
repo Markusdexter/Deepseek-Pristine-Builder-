@@ -1,4 +1,5 @@
 import { appendBwfAndIxmlChunks } from "./dsp/spectral-delivery-v14.js";
+import { buildRf64Header, createStreamingRf64Writer } from "./rf64-wav.js";
 /**
  * AetherMix Pro — Advanced Export Engine (v1.2)
  *
@@ -178,7 +179,15 @@ export function encodeWavArrayBuffer(audioBuffer, bitDepth = 24, ditherOrOpts = 
   const blockAlign = numChannels * bytesPerSample;
   const dataSize = numFrames * blockAlign;
   if (36 + dataSize > 0xffffffff) {
-    throw new RangeError(`RIFF WAV exceeds 4 GB uint32 header limit (${36 + dataSize} bytes). Use streaming FLAC export for > 4 GB renders.`);
+    // v2.5 (V25-2): Automatic EBU Tech 3306 RF64 streaming fallback above 4 GB instead of throwing
+    const header = buildRf64Header({ numChannels, sampleRate, bitDepth, numFrames });
+    return {
+      format: "rf64",
+      streamingFallback: true,
+      header,
+      dataSize: BigInt(numFrames) * BigInt(blockAlign),
+      createWriter: () => createStreamingRf64Writer({ numChannels, sampleRate, bitDepth })
+    };
   }
   const arrayBuffer = new ArrayBuffer(44 + dataSize);
   const view = new DataView(arrayBuffer);

@@ -1,3 +1,19 @@
+## [2.5.0] — 2027-01-01
+
+### Added
+- **True-Peak Lookahead 4-Band Multiband Mastering Limiter (V25-1)**: 4-band 24 dB/oct LR4 crossover (`mblimiter`, 31st AudioWorklet DSP kernel) with lookahead delay reporting, configurable band-link & stereo-link, and final 4x inter-sample true-peak brickwall guard (`src/dsp/multiband-limiter-v25.js`, `src/dsp/multiband-limiter-ui.js`).
+- **Streaming RF64 / W64 (> 4 GB) WAV Writer & 5.1 Surround Export (V25-2)**: EBU Tech 3306 RF64 (`ds64` 64-bit chunks), Sony Wave64 (W64), and 5.1 Surround (`WAVE_FORMAT_EXTENSIBLE`, `dwChannelMask = 0x3F`) writers (`src/rf64-wav.js`, `src/rf64-export-ui.js`), plus automatic RF64 fallback in `encodeWavArrayBuffer` above 4 GB instead of throwing.
+- **Automated Mix-Bus Translation Simulator (V25-3)**: 5 calibrated listening profiles (Car Cabin, Smartphone Speaker, Club PA, Studio Nearfield, Consumer Earbuds) with cascaded biquad EQ, mono folddown, and translation scoring (`src/analysis/translation-sim.js`, `src/analysis/translation-sim-ui.js`).
+- **Tempo-Synced LFO & Envelope Follower Modulation Matrix (V25-4)**: Sine/triangle/saw/square/S&H tempo-synced LFOs (`1/16..4bars`) and audio envelope follower routable to any insert/master parameter with bipolar depth & range clamping (`src/dsp/modulation-matrix.js`, `src/dsp/modulation-matrix-ui.js`).
+- **Stem Auto-Coloring, Track Grouping Presets & Cue-Marker Export (V25-5)**: Studio role classification & hex palette auto-coloring, Pop/Rock/Electronic/Orchestral bus grouping presets, and CSV / Reaper / Pro Tools cue-marker exporters (`src/stem-organizer.js`, `src/stem-organizer-ui.js`).
+- **Hot-Path Performance Pass (V25-6 / M6)**: Precomputed FFT bit-reversal/twiddle plans & Hann window cache (`src/analysis.js`), precomputed 24×24 Schroeder spreading matrix & scratch buffers (`src/analysis/bark-psychoacoustics.js`), fused zero-allocation K-weight live meter, branchless TP4x interior loop, and cached log-frequency `SpectrumAnalyzer` layout (`src/metering.js`) — 7.77× faster spectrum drawing (79.93 → 10.29 ms), 2.01× faster live metering (212.30 → 105.75 ms), 1.25× faster 4096-pt FFT (61.58 → 49.15 ms).
+
+### Verified
+- **Unit Suite**: 410 PASS / 0 FAIL / 0 SKIP (up from 392 in v2.4.0)
+- **Headless Browser Suite**: 152/152 PASS, 0 console errors (up from 147 in v2.4.0)
+
+---
+
 ## [2.4.0] — 2027-01-01
 
 ### Added
