@@ -7,9 +7,11 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v3.0** release. See
+The current tree is the **v3.1** hardening release. See
 [`aethermix-pro/docs/RELEASE-3.0.md`](aethermix-pro/docs/RELEASE-3.0.md)
-for the major-release summary.
+for the major-release summary and
+[`aethermix-pro/docs/HARDENING-3.1.md`](aethermix-pro/docs/HARDENING-3.1.md)
+for the v3.1 hardening report.
 
 ## Run
 
@@ -32,7 +34,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **470 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **483 pass, 0 fail, 0 skip**.
 
 Golden DSP checks:
 
@@ -58,18 +60,24 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **177/177** checks. It defaults to
+`tools/browser-check.mjs` currently reports **180/180** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v3.0 features
+## v3.1 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- Real E2E journey with measured release-bundle metrics
+- Leak audit
+- WCAG 2.1 AA with 0 violations
+- 6-parser fuzzing plus a FLAC STREAMINFO OOM guard
+- Lazy-load: -64% startup modules and -37% TTI
+- Core 29,402 / full app 50,885 lines (see `docs/HARDENING-3.1.md`)
 - Dark-mix-aware closed-loop band gating
 - Zero-latency partitioned convolution worklet
 - Spectral de-esser
@@ -170,6 +178,7 @@ Pristine and roadmap documents:
 - [`aethermix-pro/docs/AUDIT-v2.4.md`](aethermix-pro/docs/AUDIT-v2.4.md)
 - [`aethermix-pro/docs/METRICS.md`](aethermix-pro/docs/METRICS.md)
 - [`aethermix-pro/docs/RELEASE-3.0.md`](aethermix-pro/docs/RELEASE-3.0.md)
+- [`aethermix-pro/docs/HARDENING-3.1.md`](aethermix-pro/docs/HARDENING-3.1.md)
 
 ## Build documents
 
