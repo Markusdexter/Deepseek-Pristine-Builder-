@@ -101,6 +101,8 @@ const SHELL = [
   "./src/dsp/stem-separator-ui.js",
   "./src/dsp/analog-media-master.js",
   "./src/dsp/analog-media-master-ui.js",
+  "./src/collab-session-merge.js",
+  "./src/collab-session-merge-ui.js",
   "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",

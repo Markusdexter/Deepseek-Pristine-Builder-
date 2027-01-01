@@ -1083,6 +1083,7 @@ import "./mix-notes-ui.js"; // v2.7 M5: Interactive Mix Notes & JSON Review Pack
 import "./dsp/pitch-autotuner-ui.js"; // v2.8 M1: Scale-Locked Vocal Pitch & Formant Auto-Tuner
 import "./dsp/stem-separator-ui.js"; // v2.8 M2: HPSS + Mid-Side Vocal-Center Stem Separator
 import "./dsp/analog-media-master-ui.js"; // v2.8 M3: Vinyl & Cassette RIAA/Lathe Simulation
+import "./collab-session-merge-ui.js"; // v2.8 M4: Collaborative Session Merge & CRDT Mix-Note Diffing
 import "./ui-coherence.js"; // v2.7 M6: Dark Pro Tabbed Studio Drawer & UI/UX Coherence Pass
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
