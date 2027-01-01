@@ -38,17 +38,17 @@ reference and the test that verifies it. Test names are pytest node ids.
 | Algorithm | Module | Maths reference | Verified by |
 |---|---|---|---|
 | Compressor | dynamics.py `Compressor` | One-pole attack/release, soft knee | tests/test_eq_and_dynamics.py, tests/test_contract_t1_t20.py::test_t11_t13_t14_dynamics_step_ratio_and_lookahead |
-| Multiband compressor | dynamics.py `MultibandCompressor` | LR4 split, per-band compression | tests/test_eq_and_dynamics.py |
+| Multiband compressor | dynamics.py `MultibandCompressor` | LR4 split, per-band compression, all-pass reconstruction at 1:1 | tests/test_eq_and_dynamics.py, tests/test_b19_b21_b22.py::test_b19_lr4_sum_flat_isolation_and_unity_ratio_null |
 
 ## Stereo
 
 | Algorithm | Module | Maths reference | Verified by |
 |---|---|---|---|
 | M/S encode/decode | stereo.py | Energy-preserving 1/sqrt(2) matrix | tests/test_stereo_and_effects.py, tests/test_dsp_contracts.py |
-| Stereo width | stereo.py `apply_stereo_width` | Side scaling in M/S | tests/test_stereo_and_effects.py |
-| Mono bass | stereo.py `mono_below_freq` | LR4 split, side removed below cutoff | tests/test_stereo_and_effects.py |
+| Stereo width | stereo.py `apply_stereo_width`, `width` | Side scaling in M/S; `width` enforces a correlation floor | tests/test_stereo_and_effects.py, tests/test_b19_b21_b22.py::test_b21_mono_below_width_cap_null_mutation_determinism |
+| Mono bass | stereo.py `mono_below`, `mono_below_freq` | LR4 high-pass on Side, Mid unchanged | tests/test_stereo_and_effects.py, tests/test_b19_b21_b22.py::test_b21_mono_below_width_cap_null_mutation_determinism |
 | Multiband imager | stereo.py `MultibandStereoImager` | Per-band M/S width | tests/test_stereo_and_effects.py |
-| Haas widener | stereo.py `haas_widener` | High-band micro-delay (not used by the chain or presets) | tests/test_stereo_and_effects.py::test_multiband_stereo_imager_and_haas |
+| Haas widener | stereo.py `haas_widener`, `haas_guard` | High-band micro-delay, off by default, mono-sum loss guard | tests/test_stereo_and_effects.py::test_multiband_stereo_imager_and_haas, tests/test_b19_b21_b22.py::test_b22_haas_off_by_default_reports_loss_and_guards |
 | Phase correlation | stereo.py `phase_correlation` | Normalised L/R cross-correlation | tests/test_stereo_and_effects.py |
 | Mixer pan laws | mixer.py | -3 / -4.5 / -6 / 0 dB pan laws | tests/test_mixer.py |
 

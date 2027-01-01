@@ -1,4 +1,4 @@
-# Mixing & Mastering Suite (v0.3.0)
+# Mixing & Mastering Suite (v0.4.0)
 
 A modular, production-ready Python audio mixing, restoration, and mastering suite built on pure **NumPy**, **SciPy**, and **soundfile** DSP (with optional guarded support for **matplotlib**, **numba**, **librosa**, **pedalboard**, and **tkinter**).
 
@@ -18,7 +18,7 @@ src/mixing_mastering/
 ├── pro_tools.py       # TransientShaper, OversampledClipper (5 curves), MultibandSaturator, M/S/Tilt/Pultec EQ helpers, A/B & Delta
 ├── spectral_repair.py # DeHummer (50/60 Hz notch bank), DeClicker, COLA STFT Wiener SpectralDeNoiser, ResonanceSuppressor
 ├── modulation.py      # StereoChorus, StereoFlanger, StereoPhaser, tempo-synced AutoPanner
-├── stereo.py          # M/S encode/decode, stereo width, LR4 mono-bass, MultibandStereoImager, correlation, Haas
+├── stereo.py          # M/S encode/decode, stereo width, LR4 mono-bass, correlation-capped width, Haas guard
 ├── effects.py         # Freeverb/Schroeder AlgorithmicReverb, Stereo/Ping-Pong Delay (BPM sync), HarmonicExciter
 ├── metering.py        # ITU-R BS.1770-4 / EBU R128 (LUFS, LRA, 4x True Peak, timeline, goniometer, COLA check)
 ├── analysis.py        # 7-band spectral balance, centroid, rolloff, tilt, stereo & technical diagnostics

@@ -264,3 +264,7 @@ class LinkwitzRileyCrossover:
         for band in bands:
             out += band
         return out
+
+    def allpass_sum(self, samples: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Return the phase-coherent LR4 reconstruction, an all-pass of the input."""
+        return self.sum_bands(self.split(samples))
