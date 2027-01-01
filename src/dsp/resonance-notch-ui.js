@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 
 function mountResonanceNotchPanel() {
   if ($("v21ResonanceNotchPanel")) return;
-  const host = document.querySelector(".center-column");
+  const host = document.querySelector(".main-col");
   if (!host) return;
 
   const sec = document.createElement("section");
@@ -119,16 +119,23 @@ function mountResonanceNotchPanel() {
   $("v21ResThresh")?.addEventListener("input", syncResParams);
   $("v21ResCut")?.addEventListener("input", syncResParams);
 
-  window.AetherMix = window.AetherMix || {};
-  window.AetherMix.resonanceNotch = {
+  const apiObj = {
     refreshTrackOptions,
     scanAndApplyAutoNotch,
     toggleLiveResonance,
   };
+  const expose = () => {
+    if (!window.AetherMix) return false;
+    window.AetherMix.resonanceNotch = apiObj;
+    return true;
+  };
+  if (!expose()) {
+    const t = setInterval(() => { if (expose()) clearInterval(t); }, 100);
+  }
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", mountResonanceNotchPanel);
+  document.addEventListener("DOMContentLoaded", () => setTimeout(mountResonanceNotchPanel, 0));
 } else {
-  mountResonanceNotchPanel();
+  setTimeout(mountResonanceNotchPanel, 0);
 }

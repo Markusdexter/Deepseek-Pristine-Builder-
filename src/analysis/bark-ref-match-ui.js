@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 
 function mountBarkRefBlindPanel() {
   if ($("v21BarkRefBlindPanel")) return;
-  const host = document.querySelector(".center-column");
+  const host = document.querySelector(".main-col");
   if (!host) return;
 
   const sec = document.createElement("section");
@@ -74,17 +74,24 @@ function mountBarkRefBlindPanel() {
   $("btnV21BlindVoteA")?.addEventListener("click", () => vote("A"));
   $("btnV21BlindVoteB")?.addEventListener("click", () => vote("B"));
 
-  window.AetherMix = window.AetherMix || {};
-  window.AetherMix.barkRefBlind = {
+  const apiObj = {
     session,
     runBarkRefMatch,
     startRound,
     vote,
   };
+  const expose = () => {
+    if (!window.AetherMix) return false;
+    window.AetherMix.barkRefBlind = apiObj;
+    return true;
+  };
+  if (!expose()) {
+    const t = setInterval(() => { if (expose()) clearInterval(t); }, 100);
+  }
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", mountBarkRefBlindPanel);
+  document.addEventListener("DOMContentLoaded", () => setTimeout(mountBarkRefBlindPanel, 0));
 } else {
-  mountBarkRefBlindPanel();
+  setTimeout(mountBarkRefBlindPanel, 0);
 }

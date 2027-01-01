@@ -107,7 +107,7 @@ function drawBarkCanvas(canvas, spectrum, selectedIdx, maskedBands = []) {
 function mountPanel() {
   if ($("barkCmaPanel")) return;
   injectCss();
-  const host = document.querySelector(".center-column");
+  const host = document.querySelector(".main-col");
   if (!host) return;
 
   const sec = document.createElement("section");
@@ -299,8 +299,7 @@ function mountPanel() {
     updateBandReadout();
   });
 
-  window.AetherMix = window.AetherMix || {};
-  window.AetherMix.barkCma = {
+  const apiObj = {
     state,
     runBarkMasterAnalysis,
     runBarkTrackCompare,
@@ -309,10 +308,18 @@ function mountPanel() {
     exportFmx,
     importFmxText,
   };
+  const expose = () => {
+    if (!window.AetherMix) return false;
+    window.AetherMix.barkCma = apiObj;
+    return true;
+  };
+  if (!expose()) {
+    const t = setInterval(() => { if (expose()) clearInterval(t); }, 100);
+  }
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", mountPanel);
+  document.addEventListener("DOMContentLoaded", () => setTimeout(mountPanel, 0));
 } else {
-  mountPanel();
+  setTimeout(mountPanel, 0);
 }
