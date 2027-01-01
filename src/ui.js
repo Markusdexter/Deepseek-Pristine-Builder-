@@ -1075,6 +1075,7 @@ import "./dsp/binaural-hrtf-ui.js"; // v2.6 M1: Binaural 5.1/7.1.4 Virtual Room 
 import "./adm-bwf-ui.js"; // v2.6 M2: Broadcast ADM BWF (axml/chna) Spatial Metadata Writer & Verifier
 import "./dsp/demasking-autoeq-ui.js"; // v2.6 M3: Real-Time Dynamic De-Masking Auto-EQ
 import "./comping-lanes-ui.js"; // v2.6 M4: Multi-Take Comping Lanes & Swipe-Comp Editor
+import "./analysis/chord-key-detector-ui.js"; // v2.7 M1: Polyphonic Chord & Key Detector + Harmonic Clashes
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {

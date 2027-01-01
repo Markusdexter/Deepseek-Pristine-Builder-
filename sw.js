@@ -85,6 +85,8 @@ const SHELL = [
   "./src/dsp/demasking-autoeq-ui.js",
   "./src/comping-lanes.js",
   "./src/comping-lanes-ui.js",
+  "./src/analysis/chord-key-detector.js",
+  "./src/analysis/chord-key-detector-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
