@@ -118,4 +118,3 @@ self.addEventListener("fetch", (event) => {
       if (res && res.ok && res.type === "basic") cache.put(req, res.clone()).catch(() => {});
       return res;
     }).catch(() => null);
-    if (cached) {

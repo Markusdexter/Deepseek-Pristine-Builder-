@@ -1,5 +1,6 @@
 import { SubHarmonicEnhancerKernel, SUBSYNTH_DEFAULTS } from "./sub-enhancer-v18.js";
 import { StereoFieldKernel, STEREOFIELD_DEFAULTS } from "./stereo-field-v18.js";
+import { ChebyshevShaperKernel, CHEBYSHAPER_DEFAULTS, HilbertWidenerKernel, HILBERTWIDE_DEFAULTS } from "./cheby-hilbert-v19.js";
 import { ConsoleBusKernel, CONSOLEBUS_DEFAULTS } from "./console-bus-v18.js";
 import { BinauralCrossfeedKernel, CROSSFEED_DEFAULTS } from "./crossfeed-v18.js";
 import { RealtimeSpectralProcessorKernel, SPECPROC_DEFAULTS } from "./realtime-stft-v17.js";
@@ -1323,7 +1324,7 @@ export class MoorerReverbProcessor extends KernelBase {
 
 export const DSP_INSERT_TYPES = Object.freeze([
   "clipper", "deesser", "transient", "exciter", "tape", "midside", "glue",
-  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus", "subsynth", "stereofield"
+  "fdnreverb", "mbsidechain", "tptsvf", "tilteq", "expander", "wavefolder", "chorus", "haas", "phaserot", "schroeder", "moorer", "linphaseeq", "specproc", "crossfeed", "consolebus", "subsynth", "stereofield", "chebyshaper", "hilbertwide"
 ]);
 
 export const DSP_LABELS = Object.freeze({
@@ -1350,7 +1351,9 @@ export const DSP_LABELS = Object.freeze({
   crossfeed: "Binaural Headphone Crossfeed",
   consolebus: "Analog Console / Transformer Bus",
   subsynth: "Sub-Harmonic Bass Enhancer",
-  stereofield: "Stereo Field & M/S Imager"
+  stereofield: "Stereo Field & M/S Imager",
+  chebyshaper: "Chebyshev Harmonic Shaper",
+  hilbertwide: "Hilbert Mono-Safe Widener"
 });
 
 export function createKernel(type, sampleRate) {
@@ -1379,6 +1382,8 @@ export function createKernel(type, sampleRate) {
     case "consolebus": return new ConsoleBusKernel(sampleRate);
     case "subsynth": return new SubHarmonicEnhancerKernel(sampleRate);
     case "stereofield": return new StereoFieldKernel(sampleRate);
+    case "chebyshaper": return new ChebyshevShaperKernel(sampleRate);
+    case "hilbertwide": return new HilbertWidenerKernel(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1409,6 +1414,8 @@ export function defaultsFor(type) {
     case "consolebus": return { ...CONSOLEBUS_DEFAULTS };
     case "subsynth": return { ...SUBSYNTH_DEFAULTS };
     case "stereofield": return { ...STEREOFIELD_DEFAULTS };
+    case "chebyshaper": return { ...CHEBYSHAPER_DEFAULTS };
+    case "hilbertwide": return { ...HILBERTWIDE_DEFAULTS };
     default: return {};
   }
 }
