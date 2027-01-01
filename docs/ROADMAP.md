@@ -373,3 +373,12 @@ Status Legend:
 3. **V24-3** — Automated Track-Level Stem Balance Target Meter (Vocal / Bass / Drum / Air spectral balance).
 4. **V24-4** — Streaming Platform Codec Preview Simulator (perceptual lossy bandwidth/masking auditioning with true-peak delta readout).
 5. **V24-5** — Session Diff & Project Snapshot History Browser (compare `.fmx` / `.aethermix` revisions & cherry-pick track chains).
+
+## v2.8 Next Queue (PENDING)
+| ID | Item | Status |
+|---|---|---|
+| V28-1 | Neural/DSP Vocal Pitch Correction & Scale-Locked Formant Auto-Tuner | PENDING |
+| V28-2 | Automatic Stem Separation / Harmonic-Percussive + Vocal-Center Extractor (HPSS + Mid-Side) | PENDING |
+| V28-3 | Loudness-Matched Vinyl & Cassette Mastering Pre-Emphasis + RIAA/Lathe Simulation | PENDING |
+| V28-4 | Multi-User Collaborative Session Merge & Conflict-Free Mix-Note Diffing | PENDING |
+| V28-5 | Automated Regression Benchmark Suite & Continuous DSP Audio-Quality Golden CI | PENDING |

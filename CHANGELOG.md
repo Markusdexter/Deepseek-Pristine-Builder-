@@ -1,3 +1,15 @@
+## [2.7.0] - 2027-01-01
+### Added
+- **V27-1 Polyphonic Chord & Key/Scale Progression Detector + Harmonic Mix-Clash Warnings** (`src/analysis/chord-key-detector.js`, `src/analysis/chord-key-detector-ui.js`): 8192-pt FFT parabolic-interpolated 12-bin chromagram, Krumhansl-Schmuckler major/minor key correlation, windowed chord progression tracker, and 2-track minor-2nd/tritone clash warnings.
+- **V27-2 Spectral De-Reverb & Room-Tail Suppressor** (`src/dsp/spectral-dereverb.js`, `src/dsp/spectral-dereverb-ui.js`): 75%-overlap COLA Hann STFT late-reflection power estimator with Wiener suppression floor (>= 6 dB synthetic room-tail attenuation while preserving dry transient attacks).
+- **V27-3 Loudness-Normalized 3D Spatial Object Panner → ADM BWF** (`src/dsp/spatial-object-panner.js`, `src/dsp/spatial-object-panner-ui.js`): 3D Azimuth/Elevation/Distance keyframe trajectories, constant-power loudness-normalized stereo preview, and verifiable ITU-R BS.2076 ADM BWF (`axml` + `chna`) trajectory export.
+- **V27-4 Pure-JS Broadcast Loudness Compliance Auto-Fixer** (`src/broadcast-compliance.js`, `src/broadcast-compliance-ui.js`): Exact spec audit and auto-fix for **EBU R128** (-23.0 ±0.5 LU, -1.0 dBTP), **ATSC A/85** (-24.0 ±2.0 LU, -2.0 dBTP), **ARIB TR-B32** (-24.0 ±1.0 LU, -1.0 dBTP), and **Free TV OP-59** (-24.0 ±1.0 LU, -2.0 dBTP).
+- **V27-5 Interactive Mix Notes, Time-Stamped Client Review Comments & JSON Review Pack** (`src/mix-notes.js`, `src/mix-notes-ui.js`): Time-sorted comment CRUD, resolution/category filters, and FNV-1a checksum-verified `aethermix-review-pack/1.0` JSON export/import with tamper rejection.
+- **M6 UI/UX Coherence Pass & Dark Pro Studio Suite** (`src/ui-coherence.js`, `docs/screenshot-v27-studio.png`): Organized 39 expansion panels into a clean 5-tab Dark Pro Studio Drawer with collapsible accordions, unified dark input/card styling, 0 panel overlaps, and 0 horizontal overflow — verified visually and via automated geometry checks in Chromium.
+### Verification
+- Unit tests: **438 PASS / 0 FAIL / 0 SKIP** (up from 423 in v2.6.0).
+- Headless browser checks: **162/162 PASS**, **0 console errors** (up from 156 in v2.6.0).
+
 ## [2.6.0] — 2027-01-01
 
 ### Added
