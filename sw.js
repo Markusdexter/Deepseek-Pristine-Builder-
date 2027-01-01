@@ -79,6 +79,8 @@ const SHELL = [
   "./src/stem-organizer-ui.js",
   "./src/dsp/binaural-hrtf-v26.js",
   "./src/dsp/binaural-hrtf-ui.js",
+  "./src/adm-bwf.js",
+  "./src/adm-bwf-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
