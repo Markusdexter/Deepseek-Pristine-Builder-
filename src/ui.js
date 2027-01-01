@@ -1050,6 +1050,7 @@ import "./project-archive-ui.js"; // v1.8 M5: Single-file .aethermix project arc
 import "./qc-report-ui.js"; // v1.8 M8: Mastering QC & Mix Diagnostics report
 import "./analysis/bark-cmaes-ui.js"; // v2.1 M1: 24-Band Bark Masking, CMA-ES Mastering & .fmx Snapshot UI
 import "./dsp/resonance-notch-ui.js"; // v2.1 M2: Auto-Notch Spur Scanner & Live Resonance Suppressor UI
+import "./analysis/bark-ref-match-ui.js"; // v2.1 M4: Reference Bark Spectral Matching & Blind A/B Test UI
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {

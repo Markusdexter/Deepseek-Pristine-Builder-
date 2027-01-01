@@ -35,6 +35,8 @@ const SHELL = [
   "./src/analysis/bark-cmaes-ui-core.js",
   "./src/analysis/bark-cmaes-ui.js",
   "./src/dsp/resonance-notch-ui.js",
+  "./src/analysis/bark-ref-match.js",
+  "./src/analysis/bark-ref-match-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
