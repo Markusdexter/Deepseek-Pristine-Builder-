@@ -75,6 +75,8 @@ const SHELL = [
   "./src/analysis/translation-sim-ui.js",
   "./src/dsp/modulation-matrix.js",
   "./src/dsp/modulation-matrix-ui.js",
+  "./src/stem-organizer.js",
+  "./src/stem-organizer-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
