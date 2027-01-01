@@ -16,6 +16,8 @@ function buildPanel() {
   const sec = document.createElement("section");
   sec.id = "albumSequencerPanel";
   sec.className = "panel";
+  sec.setAttribute("role", "region");
+  sec.setAttribute("aria-label", "Album Mastering Sequencer, CUE Sheet and DDP Export");
   sec.innerHTML =
     '<div class="panel-header">' +
     '<h2>Album Mastering Sequencer &amp; CUE Sheet <span class="muted-label">(v1.8)</span></h2>' +
@@ -28,7 +30,7 @@ function buildPanel() {
     '<label>Target LUFS <input type="number" id="albTargetLufs" value="-14" min="-24" max="-6" step="0.5" style="width:54px"></label>' +
     '<label class="inline-check"><input type="checkbox" id="albBalanceOn" checked> Loudness Balance</label>' +
     '<button id="btnAlbCompile" class="primary">Compile Album &amp; CUE</button><button id="btnAlbDdp" title="Export Red Book DDP 2.00 image set (DDPID, DDPMS, DDPPQ, IMAGE.DAT) as ZIP">Export DDP 2.00 (.zip)</button>' +
-    '<span id="albStatus" class="muted-label">Ready</span>' +
+    '<span id="albStatus" class="muted-label" role="status" aria-live="polite">Ready</span>' +
     "</div>" +
     '<pre id="albCuePreview" style="margin:0;padding:8px;background:#090d14;border:1px solid #1c2536;border-radius:5px;font-size:11px;color:#9fdfff;max-height:140px;overflow:auto"></pre>';
 

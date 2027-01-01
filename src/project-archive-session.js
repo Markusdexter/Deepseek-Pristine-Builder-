@@ -195,32 +195,59 @@ export async function restoreEngineProjectArchive(engine, bytes, extras = {}) {
     }
   };
 
+  const restoreFades = (fadeSnap) => {
+    if (!fades || !fadeSnap) return;
+    fades._originals = new Map(fadeSnap.originals);
+    fades.bpm = fadeSnap.bpm;
+    fades.snapEnabled = fadeSnap.snapEnabled;
+    fades.subdivision = fadeSnap.subdivision;
+  };
+
+  const nextFadeSnap = fades ? {
+    originals: new Map(originals),
+    bpm: isObject(p.unpacked.session.clipEditing) && Number.isFinite(p.unpacked.session.clipEditing.bpm)
+      ? p.unpacked.session.clipEditing.bpm : fades.bpm,
+    snapEnabled: isObject(p.unpacked.session.clipEditing) && typeof p.unpacked.session.clipEditing.snapEnabled === "boolean"
+      ? p.unpacked.session.clipEditing.snapEnabled : fades.snapEnabled,
+    subdivision: isObject(p.unpacked.session.clipEditing) && Number.isFinite(p.unpacked.session.clipEditing.subdivision)
+      ? p.unpacked.session.clipEditing.subdivision : fades.subdivision,
+  } : null;
+
   try {
     apply(decoded, p.state, p.legacy);
     connectRoutes(p.routes);
-    if (fades) {
-      fades._originals = originals;
-      if (isObject(p.unpacked.session.clipEditing)) {
-        const c = p.unpacked.session.clipEditing;
-        if (Number.isFinite(c.bpm)) fades.bpm = c.bpm;
-        if (typeof c.snapEnabled === "boolean") fades.snapEnabled = c.snapEnabled;
-        if (Number.isFinite(c.subdivision)) fades.subdivision = c.subdivision;
-      }
-    }
+    restoreFades(nextFadeSnap);
     extras.syncUI?.();
   } catch (err) {
     apply(previous.tracks, previous.state);
     connectRoutes(previous.routes);
-    if (fades && previous.fades) {
-      fades._originals = previous.fades.originals;
-      fades.bpm = previous.fades.bpm;
-      fades.snapEnabled = previous.fades.snapEnabled;
-      fades.subdivision = previous.fades.subdivision;
-    }
+    restoreFades(previous.fades);
     try { extras.syncUI?.(); } catch {}
     throw err;
   }
-  extras.history?.clear();
+
+  if (extras.history && typeof extras.history.pushCommand === "function") {
+    const label = "Import .aethermix: " + (p.unpacked.meta.name || "Project");
+    extras.history.pushCommand({
+      label,
+      undo: () => {
+        apply(previous.tracks, previous.state, false);
+        connectRoutes(previous.routes);
+        restoreFades(previous.fades);
+        try { extras.syncUI?.(); } catch {}
+        engine._notify();
+      },
+      redo: () => {
+        apply(decoded, p.state, p.legacy);
+        connectRoutes(p.routes);
+        restoreFades(nextFadeSnap);
+        try { extras.syncUI?.(); } catch {}
+        engine._notify();
+      },
+    });
+  } else {
+    extras.history?.clear();
+  }
   engine._notify();
   return p.unpacked;
 }

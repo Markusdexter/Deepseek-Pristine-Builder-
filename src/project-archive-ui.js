@@ -16,6 +16,8 @@ function buildPanel() {
   const sec = document.createElement("section");
   sec.id = "projectArchivePanel";
   sec.className = "panel";
+  sec.setAttribute("role", "region");
+  sec.setAttribute("aria-label", "Portable Project Archive Export and Import");
   sec.innerHTML =
     '<div class="panel-header">' +
     '<h2>Portable Project Archive <span class="muted-label">(v1.8 — Single-File .aethermix)</span></h2>' +
@@ -26,7 +28,7 @@ function buildPanel() {
     '<label>Stems <select id="paAudioFormat" aria-label="Archive stem audio format"><option value="wav">32-bit WAV</option><option value="flac">24-bit FLAC (lossless)</option></select></label><button id="btnPaExport" class="primary">Export .aethermix</button>' +
     '<input type="file" id="paImportInput" accept=".aethermix,.zip" style="display:none">' +
     '<button id="btnPaImport">Import .aethermix</button>' +
-    '<span id="paStatus" class="muted-label">Ready</span>' +
+    '<span id="paStatus" class="muted-label" role="status" aria-live="polite">Ready</span>' +
     "</div>";
 
   mainCol.appendChild(sec);

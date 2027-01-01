@@ -15,6 +15,8 @@ function buildPanel() {
   const sec = document.createElement("section");
   sec.id = "qcReportPanel";
   sec.className = "panel";
+  sec.setAttribute("role", "region");
+  sec.setAttribute("aria-label", "Mastering QC and Mix Diagnostics Report");
   sec.innerHTML =
     '<div class="panel-header">' +
     '<h2>Mastering QC &amp; Mix Diagnostics Report <span class="muted-label">(v1.8)</span></h2>' +
@@ -22,7 +24,7 @@ function buildPanel() {
     "</div>" +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:11.5px">' +
     '<button id="btnQcRun" class="primary">Run Full Master QC</button>' +
-    '<span id="qcStatus" class="muted-label">Ready</span>' +
+    '<span id="qcStatus" class="muted-label" role="status" aria-live="polite">Ready</span>' +
     "</div>" +
     '<pre id="qcReportPreview" style="margin:0;padding:8px;background:#090d14;border:1px solid #1c2536;border-radius:5px;font-size:11px;color:#c7e2ff;max-height:170px;overflow:auto"></pre>';
 

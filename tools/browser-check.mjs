@@ -1322,7 +1322,12 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
       const names = e.tracks.map(t => t.name);
       const routes = api.sidechainRouter.listRoutes().length;
       const uiHasTracks = [...document.querySelectorAll(".track-name")].some(n => n.textContent === "Saved drums");
-      const undoCleared = api.history.undoStack.length === 0;
+      const canUndoImport = api.history.canUndo();
+      api.history.undo();
+      const undoRestoredPrev = e.tracks.length === 1 && e.tracks[0].name === "Other project";
+      api.history.redo();
+      const redoRestoredArchive = e.tracks.length === 2 && e.tracks[0].name === "Saved drums";
+      const undoCleared = canUndoImport && undoRestoredPrev && redoRestoredArchive;
       const fadeRestored = api.clipEditing.controller.hasOriginal("trk_41");
       let reverted = false;
       if (fadeRestored) {
