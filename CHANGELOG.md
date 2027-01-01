@@ -77,6 +77,15 @@
 
 # Changelog
 
+## v2.3.0 — 2027-01-01
+- **V23-1**: Added Mid-Side Dynamic EQ & 24 dB/oct LR4 Band-Split Stereo Imager (`msdynimager`, 30th AudioWorklet DSP kernel) + Live Lissajous Goniometer Overlay UI (`src/dsp/ms-dyn-imager-v23.js`, `src/dsp/ms-imager-ui.js`).
+- **V23-2**: Added Zero-Latency / Low-Latency Live Monitoring Mode Toggle (`src/low-latency-mode.js`, `src/low-latency-ui.js`) auto-bypassing high-latency FIR/STFT inserts with exact prior-bypass restoration.
+- **V23-3**: Added Multi-Platform Batch Master Renderer (`src/multi-platform-batch.js`, `src/multi-platform-batch-ui.js`) rendering Spotify (-14), Apple Music (-16), Club (-8.5), and Broadcast EBU R128 (-23) with exact BS.1770 normalization, strict 4x inter-sample true-peak ceiling enforcement, and PKZIP + manifest packaging.
+- **V23-4**: Added Loudness-Normalized 3-Way A/B/C Master Chain Comparator with Integrated 24-Band Bark Spectral Diff Canvas (`src/analysis/abc-comparator.js`, `src/analysis/abc-comparator-ui.js`).
+- **V23-5**: Added Full Keyboard Studio Navigation (`Alt+0..3`, `Alt+[/]`) & Collapsible Rack Workspace Presets (`Mix` / `Master` / `QC` / `All`, `src/workspace-presets.js`, `src/workspace-presets-ui.js`).
+- **V23-6**: Offloaded streaming FLAC & multi-platform batch renders to an ES Module Web Worker (`src/workers/export-worker.js`, `src/workers/export-worker-client.js`) with live progress reporting and `AbortSignal` cancellation; fixed 36-bit `totalSamples` encoding in `src/flac-codec.js` and added O(blockSize)-memory `createIncrementalFlacEncoder` verified on a **61-minute (> 1 hour, 175,680,000 samples @ 48 kHz)** stereo FLAC stream with zero truncation or duration cap.
+- **Verification**: **370/370 unit tests PASS** (0 fail, 0 skip); **142/142 headless browser checks PASS** (0 console errors).
+
 ## v2.2.0 — 2027-01-01
 - **M0 (Browser Check Hardening)**: Made `v1.3 dynamic EQ band moves while playing` deterministic across slower machines via generous polling + center-frequency fallback probe while keeping the `< -0.2 dB` threshold intact (`tools/browser-check.mjs`).
 - **V22-1**: Added True-Peak Multi-Stem Bus Limiter (`stembuslim`, 29th AudioWorklet DSP kernel) & Stem-to-Master Headroom Budget Visualizer UI with 4x true-peak estimation and auto-trim (`src/dsp/stem-bus-limiter-v22.js`, `src/dsp/headroom-budget-ui.js`).
