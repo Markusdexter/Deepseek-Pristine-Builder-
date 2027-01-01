@@ -1,0 +1,222 @@
+{
+  "chain_name": "pop",
+  "applied_loudness_gain_db": 10.57,
+  "input_loudness": {
+    "integrated_lufs": -25.322576404167815,
+    "momentary_max_lufs": -23.388973816677055,
+    "short_term_max_lufs": -25.19621964286367,
+    "loudness_range_lu": 0.0,
+    "true_peak_dbtp": -14.92527769274352,
+    "sample_peak_dbfs": -14.930805067774592,
+    "rms_dbfs": -26.358399806165174,
+    "crest_factor_db": 11.427594738390582,
+    "plr_db": 10.397298711424295,
+    "duration_s": 3.0,
+    "sample_rate": 48000,
+    "channels": 2
+  },
+  "output_loudness": {
+    "integrated_lufs": -14.000088027476611,
+    "momentary_max_lufs": -12.068209389808002,
+    "short_term_max_lufs": -13.875749059543901,
+    "loudness_range_lu": 0.0,
+    "true_peak_dbtp": -3.099996658584603,
+    "sample_peak_dbfs": -3.1383446377725854,
+    "rms_dbfs": -15.010397277546772,
+    "crest_factor_db": 11.872052639774187,
+    "plr_db": 10.900091368892008,
+    "duration_s": 3.0,
+    "sample_rate": 48000,
+    "channels": 2
+  },
+  "stages": [
+    {
+      "stage": "input_prep",
+      "peak_dbfs": -14.93,
+      "rms_dbfs": -26.358,
+      "max_gr_db": 0.0
+    },
+    {
+      "stage": "parametric_eq",
+      "peak_dbfs": -14.465,
+      "rms_dbfs": -26.177,
+      "max_gr_db": 0.0
+    },
+    {
+      "stage": "bus_comp",
+      "peak_dbfs": -14.465,
+      "rms_dbfs": -26.177,
+      "max_gr_db": 0.0
+    },
+    {
+      "stage": "saturation",
+      "peak_dbfs": -13.901,
+      "rms_dbfs": -25.581,
+      "max_gr_db": 0.0
+    },
+    {
+      "stage": "stereo_imager",
+      "peak_dbfs": -13.708,
+      "rms_dbfs": -25.58,
+      "max_gr_db": 0.0
+    },
+    {
+      "stage": "true_peak_limiter",
+      "peak_dbfs": -3.138,
+      "rms_dbfs": -15.01,
+      "max_gr_db": 6.021
+    }
+  ],
+  "input_analysis": {
+    "loudness": {
+      "integrated_lufs": -25.322576404167815,
+      "momentary_max_lufs": -23.388973816677055,
+      "short_term_max_lufs": -25.19621964286367,
+      "loudness_range_lu": 0.0,
+      "true_peak_dbtp": -14.92527769274352,
+      "sample_peak_dbfs": -14.930805067774592,
+      "rms_dbfs": -26.358399806165174,
+      "crest_factor_db": 11.427594738390582,
+      "plr_db": 10.397298711424295,
+      "duration_s": 3.0,
+      "sample_rate": 48000,
+      "channels": 2
+    },
+    "bands": [
+      {
+        "name": "sub",
+        "low_hz": 20.0,
+        "high_hz": 60.0,
+        "energy_db": -34.09150547574154,
+        "relative_db": 24.193486898127553
+      },
+      {
+        "name": "bass",
+        "low_hz": 60.0,
+        "high_hz": 250.0,
+        "energy_db": -41.620354646228435,
+        "relative_db": 16.66463772764066
+      },
+      {
+        "name": "low_mid",
+        "low_hz": 250.0,
+        "high_hz": 500.0,
+        "energy_db": -49.45487591778195,
+        "relative_db": 8.830116456087147
+      },
+      {
+        "name": "mid",
+        "low_hz": 500.0,
+        "high_hz": 2000.0,
+        "energy_db": -60.55576767214702,
+        "relative_db": -2.2707752982779255
+      },
+      {
+        "name": "upper_mid",
+        "low_hz": 2000.0,
+        "high_hz": 4000.0,
+        "energy_db": -78.39657309633725,
+        "relative_db": -20.111580722468155
+      },
+      {
+        "name": "presence",
+        "low_hz": 4000.0,
+        "high_hz": 8000.0,
+        "energy_db": -65.44518922491308,
+        "relative_db": -7.160196851043985
+      },
+      {
+        "name": "air",
+        "low_hz": 8000.0,
+        "high_hz": 20000.0,
+        "energy_db": -78.43068058393443,
+        "relative_db": -20.145688210065337
+      }
+    ],
+    "spectral_centroid_hz": 413.99205127156614,
+    "spectral_rolloff_hz": 128.90625,
+    "spectral_tilt_db_per_oct": -0.9332417276611725,
+    "phase_correlation": 0.794469692975328,
+    "low_end_correlation": 0.997335432239875,
+    "stereo_balance_db": -0.025863178119245614,
+    "mid_side_ratio_db": -9.410519625512503,
+    "dc_offset_max": 2.4165519409709508e-05,
+    "clipped_samples": 0
+  },
+  "output_analysis": {
+    "loudness": {
+      "integrated_lufs": -14.000088027476611,
+      "momentary_max_lufs": -12.068209389808002,
+      "short_term_max_lufs": -13.875749059543901,
+      "loudness_range_lu": 0.0,
+      "true_peak_dbtp": -3.099996658584603,
+      "sample_peak_dbfs": -3.1383446377725854,
+      "rms_dbfs": -15.010397277546772,
+      "crest_factor_db": 11.872052639774187,
+      "plr_db": 10.900091368892008,
+      "duration_s": 3.0,
+      "sample_rate": 48000,
+      "channels": 2
+    },
+    "bands": [
+      {
+        "name": "sub",
+        "low_hz": 20.0,
+        "high_hz": 60.0,
+        "energy_db": -22.542509508287196,
+        "relative_db": 24.18205949663649
+      },
+      {
+        "name": "bass",
+        "low_hz": 60.0,
+        "high_hz": 250.0,
+        "energy_db": -30.346131111063546,
+        "relative_db": 16.37843789386014
+      },
+      {
+        "name": "low_mid",
+        "low_hz": 250.0,
+        "high_hz": 500.0,
+        "energy_db": -38.64189099883508,
+        "relative_db": 8.082678006088607
+      },
+      {
+        "name": "mid",
+        "low_hz": 500.0,
+        "high_hz": 2000.0,
+        "energy_db": -49.24291834908354,
+        "relative_db": -2.5183493441598515
+      },
+      {
+        "name": "upper_mid",
+        "low_hz": 2000.0,
+        "high_hz": 4000.0,
+        "energy_db": -66.2443875840257,
+        "relative_db": -19.519818579102015
+      },
+      {
+        "name": "presence",
+        "low_hz": 4000.0,
+        "high_hz": 8000.0,
+        "energy_db": -53.9244061732162,
+        "relative_db": -7.199837168292511
+      },
+      {
+        "name": "air",
+        "low_hz": 8000.0,
+        "high_hz": 20000.0,
+        "energy_db": -66.1297393099545,
+        "relative_db": -19.405170305030815
+      }
+    ],
+    "spectral_centroid_hz": 431.54610571732474,
+    "spectral_rolloff_hz": 128.90625,
+    "spectral_tilt_db_per_oct": -0.6780559315040159,
+    "phase_correlation": 0.8097359616769252,
+    "low_end_correlation": 0.9977749969220573,
+    "stereo_balance_db": -0.031057048544136587,
+    "mid_side_ratio_db": -9.782454492010789,
+    "dc_offset_max": 2.661183455441788e-05,
+    "clipped_samples": 0
+  }
+}
