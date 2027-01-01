@@ -71,6 +71,8 @@ const SHELL = [
   "./src/dsp/multiband-limiter-ui.js",
   "./src/rf64-wav.js",
   "./src/rf64-export-ui.js",
+  "./src/analysis/translation-sim.js",
+  "./src/analysis/translation-sim-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
