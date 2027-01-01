@@ -68,6 +68,11 @@ export class ChebyshevShaperKernel {
     this.p.bypass = this.bypass;
   }
 
+  setBypass(b) {
+    this.bypass = Boolean(b);
+    this.p.bypass = this.bypass;
+  }
+
   getParams() {
     return { ...this.p, bypass: this.bypass };
   }
@@ -174,6 +179,11 @@ export class HilbertWidenerKernel {
     const rc = 1 / (2 * Math.PI * this.p.monoFreqHz);
     const dt = 1 / Math.max(8000, this.sampleRate);
     this._hpfA = rc / (rc + dt);
+  }
+
+  setBypass(b) {
+    this.bypass = Boolean(b);
+    this.p.bypass = this.bypass;
   }
 
   getParams() {
