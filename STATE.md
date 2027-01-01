@@ -7,7 +7,7 @@
 - **Updated**: 2027-01-01T19:30:00+01:00
 
 ## Final Verification Status
-- **Unit Tests** (node --test tests/*.test.mjs tests/pristine/*.test.mjs): **389 PASS / 0 FAIL / 0 SKIP**
+- **Unit Tests** (node --test tests/*.test.mjs tests/pristine/*.test.mjs): **392 PASS / 0 FAIL / 0 SKIP**
 - **Browser Smoke Check** (tools/browser-check.mjs): **147/147 PASS**, **0 console errors**
 - **App Line Counts**:
   - Core (`src/*.js src/worklets/*.js src/*.css index.html`): **26,058 lines**

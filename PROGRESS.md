@@ -7,7 +7,7 @@
 - **M3 (V24-3)**: Broadcast & Dolby/Spatial Downmix QC Suite (Lo/Ro, Lt/Rt, Mono-Collapse alert log).
 - **M4 (V24-4)**: Automated Mastering Chain Macro Designer & 2D X/Y Morph Pad with automation recording.
 - **M5 (V24-5)**: Session Diff & Project Snapshot History Browser with non-destructive track-chain cherry-picking.
-- **Checks**: **389/389 unit tests PASS**, **147/147 browser checks PASS**, **0 console errors**.
+- **Checks**: **392/392 unit tests PASS**, **147/147 browser checks PASS**, **0 console errors**.
 
 ## v2.3.0 — 2027-01-01 (v23 -> master)
 - **M1 (V23-1)**: M/S Dynamic EQ & LR4 Band-Split Stereo Imager (`msdynimager`, 30th kernel) + Goniometer UI.

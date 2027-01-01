@@ -9,7 +9,7 @@
 - **Session Diff & Project Snapshot History Browser (V24-5)**: Semantic deep diff across `.fmx` / `.aethermix` / session revisions and non-destructive track-chain cherry-picking (`src/session-diff.js`, `src/session-diff-ui.js`).
 
 ### Verified
-- **Unit Suite**: 389 PASS / 0 FAIL / 0 SKIP (up from 370 in v2.3.0)
+- **Unit Suite**: 392 PASS / 0 FAIL / 0 SKIP (up from 370 in v2.3.0)
 - **Headless Browser Suite**: 147/147 PASS, 0 console errors (up from 142 in v2.3.0)
 
 ---
