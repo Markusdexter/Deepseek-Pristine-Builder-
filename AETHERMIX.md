@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.6** release.
+The current tree is the **v2.7** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **423 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **438 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,18 +41,25 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **156/156** checks. It defaults to
+`tools/browser-check.mjs` currently reports **162/162** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.6 features
+## v2.7 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- Chord and key detector with harmonic clash warnings
+- Spectral de-reverb
+- 3D spatial object panner to ADM BWF
+- Broadcast compliance auto-fixer (EBU R128 -23/±0.5/-1 dBTP, ATSC A/85
+  -24/±2/-2, ARIB TR-B32 -24/±1/-1, OP-59 -24/±1/-2)
+- Mix notes with a JSON review pack
+- UI coherence pass: a 5-tab studio suite with 0 overlaps
 - Binaural 5.1/7.1.4 HRTF virtual room monitor
 - ADM BWF (`axml`/`chna`) writer and verifier
 - Real-time de-masking auto-EQ
