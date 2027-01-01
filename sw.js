@@ -117,6 +117,8 @@ const SHELL = [
   "./src/dsp/conv-worklet-ui.js",
   "./src/dsp/spectral-deesser.js",
   "./src/dsp/spectral-deesser-ui.js",
+  "./src/interchange-export.js",
+  "./src/interchange-export-ui.js",
   "./src/ui-coherence.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
