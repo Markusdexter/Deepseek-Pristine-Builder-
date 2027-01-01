@@ -122,6 +122,14 @@ function injectCoherenceStyles() {
       margin-top: 0 !important; opacity: 0; pointer-events: none;
     }
     #v27StudioSuite .panel-body { padding-top: 8px; }
+    #v27StudioSuite input[type="text"], #v27StudioSuite input[type="number"] {
+      background: #0d131f;
+      color: var(--text-main, #e6edf7);
+      border: 1px solid var(--border, #273248);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
     .v27-acc-pill {
       font-size: 10px; padding: 2px 6px; border-radius: 4px;
       background: rgba(0, 210, 255, 0.1); color: var(--accent, #00d2ff);

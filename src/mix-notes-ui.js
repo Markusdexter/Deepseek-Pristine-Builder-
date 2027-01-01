@@ -1,7 +1,7 @@
 /**
  * AetherMix Pro v2.7 (V27-5) — Mix Notes & Client Review Pack UI
  */
-import { setStatus } from "../ui.js";
+import { setStatus } from "./ui.js";
 import { MixNotesManager } from "./mix-notes.js";
 
 function mountMixNotesUI() {

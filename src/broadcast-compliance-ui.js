@@ -1,7 +1,7 @@
 /**
  * AetherMix Pro v2.7 (V27-4) — Broadcast Loudness Compliance Auto-Fixer UI
  */
-import { engine, setStatus } from "../ui.js";
+import { engine, setStatus } from "./ui.js";
 import { BROADCAST_STANDARDS, auditBroadcastCompliance, autoFixBroadcastCompliance } from "./broadcast-compliance.js";
 
 function mountBroadcastUI() {
