@@ -81,6 +81,8 @@ const SHELL = [
   "./src/dsp/binaural-hrtf-ui.js",
   "./src/adm-bwf.js",
   "./src/adm-bwf-ui.js",
+  "./src/dsp/demasking-autoeq.js",
+  "./src/dsp/demasking-autoeq-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
