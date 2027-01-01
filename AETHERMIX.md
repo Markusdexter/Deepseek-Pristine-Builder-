@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.1** release.
+The current tree is the **v2.2** release.
 
 ## Run
 
@@ -30,7 +30,7 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **349 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **361 pass, 0 fail, 0 skip**.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,33 +41,34 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **131/131** checks. It defaults to
+`tools/browser-check.mjs` currently reports **137/137** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.1 features
+## v2.2 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- True-peak multi-stem bus limiter (`stembuslim`, the 29th kernel) with a
+  headroom budget visualizer
+- Phase-alignment and sub-mono crossover visualizer
+- Session template library with 6 genre chains via `.fmx`
+- Streaming FLAC export and delivery metadata verifier
+- Mix-readiness checklist with one-click fixes
+- Blind A/B live transport in the Reference panel
+- De-flaked live dynamic EQ browser check
 - Interactive 24-band Bark masking analyzer, CMA-ES mastering panel, and
   `.fmx` snapshot UI
 - Auto-notch harmonic spur scan for `harmnotch`, plus live resonance suppressor UI
 - Adaptive FLAC LPC orders 4/8/12, partitioned Rice coding, and streaming export
 - Reference-track Bark matching and loudness-normalized blind A/B
-- Golden-audio regression suite across all 28 AudioWorklet kernels and export formats
+- Golden-audio regression suite across AudioWorklet kernels and export formats
 - Ported v1.8-fixed patches: XSS escaping, closed-loop apply, 32-bit BWF,
   rendered-master delivery audit, and stem WAV headers
-- 24-band Bark psychoacoustics with Schroeder spreading and the `sub80bus`
-  parallel engine
-- CMA-ES mastering optimizer, portable `.fmx` snapshots, `harmnotch`, and the
-  headless audio QA assertion library
-- Red Book DDP 2.00 export, FLAC stems in `.aethermix`, draggable timeline fade
-  handles, accessibility and undo for archive import and sidechain routes, and
-  the `chebyshaper` and `hilbertwide` inserts
 - Red Book DDP 2.00 export, FLAC stems in `.aethermix`, draggable timeline fade
   handles, accessibility and undo for archive import and sidechain routes, and
   the `chebyshaper` and `hilbertwide` inserts
@@ -86,7 +87,7 @@ argument list.
 - Offline WAV, Opus, and stems export, including BWF/iXML metadata
 - Presets, undo/redo, IndexedDB sessions, PWA manifest/service worker, and CPU monitor
 
-Roadmap tally: **180 done, 5 pending, 5 N/A**.
+Roadmap tally: **186 done, 5 pending, 5 N/A**.
 
 Pristine and roadmap documents:
 
