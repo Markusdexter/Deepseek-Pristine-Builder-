@@ -1076,6 +1076,7 @@ import "./adm-bwf-ui.js"; // v2.6 M2: Broadcast ADM BWF (axml/chna) Spatial Meta
 import "./dsp/demasking-autoeq-ui.js"; // v2.6 M3: Real-Time Dynamic De-Masking Auto-EQ
 import "./comping-lanes-ui.js"; // v2.6 M4: Multi-Take Comping Lanes & Swipe-Comp Editor
 import "./analysis/chord-key-detector-ui.js"; // v2.7 M1: Polyphonic Chord & Key Detector + Harmonic Clashes
+import "./dsp/spectral-dereverb-ui.js"; // v2.7 M2: Spectral De-Reverb & Room-Tail Suppressor
 
 // v1.3 MIXER: mixer workflow (reorder, rename, colours, console view, groups, VCAs)
 window.addEventListener("DOMContentLoaded", async () => {
