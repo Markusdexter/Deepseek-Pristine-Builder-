@@ -83,6 +83,8 @@ const SHELL = [
   "./src/adm-bwf-ui.js",
   "./src/dsp/demasking-autoeq.js",
   "./src/dsp/demasking-autoeq-ui.js",
+  "./src/comping-lanes.js",
+  "./src/comping-lanes-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
