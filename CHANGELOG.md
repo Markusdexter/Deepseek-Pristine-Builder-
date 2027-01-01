@@ -77,6 +77,16 @@
 
 # Changelog
 
+## v2.2.0 — 2027-01-01
+- **M0 (Browser Check Hardening)**: Made `v1.3 dynamic EQ band moves while playing` deterministic across slower machines via generous polling + center-frequency fallback probe while keeping the `< -0.2 dB` threshold intact (`tools/browser-check.mjs`).
+- **V22-1**: Added True-Peak Multi-Stem Bus Limiter (`stembuslim`, 29th AudioWorklet DSP kernel) & Stem-to-Master Headroom Budget Visualizer UI with 4x true-peak estimation and auto-trim (`src/dsp/stem-bus-limiter-v22.js`, `src/dsp/headroom-budget-ui.js`).
+- **V22-2**: Added Real-Time Dynamic Phase-Alignment & LR4 Sub-Bass Mono Crossover Visualizer UI with sub/full/high correlation meters, sub-sample L/R lag estimator, and 1-click Sub-80 Mono Maker (`src/analysis/phase-sub-visualizer.js`, `src/analysis/phase-sub-ui.js`).
+- **V22-3**: Added Session Template Library & 6 One-Click Genre Mastering Chains exported/imported via `< 15 KB` CRC-32 `.fmx` snapshots (`src/session-templates.js`, `src/session-templates-ui.js`).
+- **V22-4**: Added Direct Streaming FLAC Export (`exportStreamingFlacBytes`) & Automated Delivery Metadata Verifier supporting WAV/BWF (`bext` + `iXML`), FLAC MD5, and DDP 2.00 ZIP packages (`src/delivery-verifier.js`, `src/delivery-verifier-ui.js`).
+- **V22-5**: Added Automated Pre-Master Mix-Readiness Diagnostic Checklist (6 checks: headroom/clipping, crest, Bark mud, phase/sub, tonal tilt, DC offset) with 1-click fixes (`src/analysis/mix-readiness.js`, `src/analysis/mix-readiness-ui.js`).
+- **V22-6**: Integrated Real-Time Dual-Buffer Blind A/B Transport Switching (`BlindABTransportAdapter`) directly into `#referencePanel` with forced loudness matching (`src/analysis/bark-ref-match.js`, `src/analysis/bark-ref-match-ui.js`).
+- **Verification**: **361/361 unit tests PASS** (0 fail, 0 skip); **137/137 headless browser checks PASS** (0 console errors).
+
 ## v2.1.0 — 2027-01-01
 - **V21-1**: Added interactive 24-band Bark masking analyzer canvas (keyboard-accessible Left/Right/Home/End band inspection), CMA-ES mastering panel with live chain apply, and portable `< 15 KB` `.fmx` snapshot export/import UI (`src/analysis/bark-cmaes-ui-core.js`, `src/analysis/bark-cmaes-ui.js`).
 - **V21-2**: Added automatic harmonic spur Auto-Notch scan (`scanTrackForHarmonicNotch` in `src/dsp/harmonic-notch-v20.js`), `harmnotch` & `sub80bus` DSP insert controls (`src/dsp/dsp-ui.js`), and Live Resonance Suppressor (`specproc` #93) UI wiring (`src/dsp/resonance-notch-ui.js`).

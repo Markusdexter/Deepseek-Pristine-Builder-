@@ -1,5 +1,15 @@
 # AetherMix Pro — v1.9 Build Progress (2027-01-01)
 
+## v2.2.0 — 2027-01-01 (v22 -> master)
+- **M0**: Hardened live dynamic EQ browser check against timing flakes without weakening threshold.
+- **M1 (V22-1)**: True-Peak Stem Bus Limiter (`stembuslim`, 29th kernel) + Headroom Budget Visualizer UI.
+- **M2 (V22-2)**: Phase-Alignment & LR4 Sub-Bass Mono Crossover Visualizer UI.
+- **M3 (V22-3)**: Session Template Library & 6 Genre Mastering Chains via `.fmx`.
+- **M4 (V22-4)**: Direct Streaming FLAC Download UI & Automated Delivery Metadata Verifier (BWF/iXML/FLAC/DDP).
+- **M5 (V22-5)**: Pre-Master Mix-Readiness Checklist (6 diagnostics + 1-click fixes).
+- **M6 (V22-6)**: Real-Time Dual-Buffer Blind A/B Transport Switching in Reference Panel.
+- **Checks**: **361/361 unit tests PASS**, **137/137 browser checks PASS**, **0 console errors**.
+
 ## v2.1.0 — 2027-01-01 (v21 -> master)
 - **M1 (V21-1)**: Interactive 24-band Bark masking analyzer (keyboard nav), CMA-ES mastering panel & `.fmx` snapshot UI.
 - **M2 (V21-2)**: Auto-Notch harmonic spur scan for `harmnotch` + live `specproc` resonance suppressor UI wiring.

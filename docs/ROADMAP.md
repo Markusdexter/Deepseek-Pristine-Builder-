@@ -296,11 +296,17 @@ Status Legend:
 | **V21-3** | Codec / Export | Multi-order Adaptive FLAC LPC (orders 4/8/12) + Partitioned Rice2 Coding & Streaming FLAC Export (`encodeFlacStream`) | **DONE** | `src/flac-codec.js`, `tests/v21-flac-adaptive.test.mjs`; browser check V21-3 |
 | **V21-4** | Mastering Workflow | Reference-Track Bark Spectral Matching & Loudness-Normalized Blind A/B Test Mode | **DONE** | `src/analysis/bark-ref-match.js`, `src/analysis/bark-ref-match-ui.js`, `tests/v21-bark-ref-blind-ab.test.mjs`; browser check V21-4 |
 | **V21-5** | QA / CI | Headless Golden-Audio Regression Suite powered by `src/audio-assert.js` covering all 28 AudioWorklet kernels & export formats | **DONE** | `tests/v21-golden-audio-regression.test.mjs` |
-| **V22-1** | Mastering / Spatial | True-Peak Multi-Stem Bus Limiter & Stem-to-Master Headroom Budget Visualizer | **PENDING** | Queued for v2.2 |
-| **V22-2** | AudioWorklet DSP | Real-Time Dynamic Phase-Alignment & Sub-Bass Mono Crossover Visualizer on Master Bus | **PENDING** | Queued for v2.2 |
-| **V22-3** | Studio Ergonomics | Session Template Library & One-Click Genre Mastering Chain Presets (exported/imported via `.fmx`) | **PENDING** | Queued for v2.2 |
-| **V22-4** | Codec / Delivery | Direct Streaming FLAC File Download UI & Automated Delivery Metadata Verifier (BWF + iXML + DDP + FLAC MD5) | **PENDING** | Queued for v2.2 |
-| **V22-5** | Analysis / AI | Automated Mix-Readiness Pre-Master Diagnostic Checklist (crest, mud, phase, clipping, tonal tilt) with 1-click fixes | **PENDING** | Queued for v2.2 |
+| **V22-1** | Mastering / Spatial | True-Peak Multi-Stem Bus Limiter (`stembuslim`) & Stem-to-Master Headroom Budget Visualizer | **DONE** | `src/dsp/stem-bus-limiter-v22.js`, `src/dsp/headroom-budget-ui.js`, `tests/v22-stem-bus-limiter.test.mjs`; browser check V22-1 |
+| **V22-2** | AudioWorklet DSP | Real-Time Dynamic Phase-Alignment & LR4 Sub-Bass Mono Crossover Visualizer on Master Bus | **DONE** | `src/analysis/phase-sub-visualizer.js`, `src/analysis/phase-sub-ui.js`, `tests/v22-phase-sub-visualizer.test.mjs`; browser check V22-2 |
+| **V22-3** | Studio Ergonomics | Session Template Library & One-Click Genre Mastering Chain Presets (exported/imported via `.fmx`) | **DONE** | `src/session-templates.js`, `src/session-templates-ui.js`, `tests/v22-session-templates.test.mjs`; browser check V22-3 |
+| **V22-4** | Codec / Delivery | Direct Streaming FLAC File Download UI & Automated Delivery Metadata Verifier (BWF + iXML + DDP + FLAC MD5) | **DONE** | `src/delivery-verifier.js`, `src/delivery-verifier-ui.js`, `tests/v22-delivery-verifier.test.mjs`; browser check V22-4 |
+| **V22-5** | Analysis / AI | Automated Mix-Readiness Pre-Master Diagnostic Checklist (crest, mud, phase, clipping, tonal tilt, DC) with 1-click fixes | **DONE** | `src/analysis/mix-readiness.js`, `src/analysis/mix-readiness-ui.js`, `tests/v22-mix-readiness.test.mjs`; browser check V22-5 |
+| **V22-6** | Reference / QA | Real-Time Dual-Buffer Blind A/B Transport Switching in Reference Panel + Deterministic Live Dynamic EQ Browser Check | **DONE** | `src/analysis/bark-ref-match.js`, `src/analysis/bark-ref-match-ui.js`, `tests/v22-blind-ab-transport.test.mjs`, `tools/browser-check.mjs`; browser check V22-6 |
+| **V23-1** | Mastering / Spatial | Mid-Side Dynamic EQ & Band-Split Stereo Imager with Live Goniometer Overlay | **PENDING** | Queued for v2.3 |
+| **V23-2** | AudioWorklet DSP | Zero-Latency / Low-Latency Live Monitoring Mode Toggle (auto-bypass high-latency FIR/STFT inserts during tracking) | **PENDING** | Queued for v2.3 |
+| **V23-3** | Delivery / Mastering | Multi-Platform Batch Master Renderer (simultaneous Spotify -14, Apple -16, Club -8.5, EBU -23 WAV/FLAC ZIP) | **PENDING** | Queued for v2.3 |
+| **V23-4** | Analysis / Psychoacoustics | Loudness-Normalized 3-Way A/B/C Master Chain Comparator with Integrated Bark Spectral Diff | **PENDING** | Queued for v2.3 |
+| **V23-5** | Ergonomics / Accessibility | Full Keyboard Studio Navigation & Collapsible Rack Workspace Presets (Mix / Master / QC views) | **PENDING** | Queued for v2.3 |
 
 ---
 
@@ -311,8 +317,8 @@ Status Legend:
 | Part 1 — LOCKED IN LAW Rules (Tiers 0–7 + GC + N.1) | 35 | 0 | 0 | 0 | 35 |
 | Part 2 — 1–100 Algorithms in Build Order | 97 | 0 | 0 | 3 | 100 |
 | Part 3 — Closed-Loop Assistant, Blueprint & Process | 6 | 0 | 0 | 2 | 8 |
-| Part 4 — v1.6–v2.1 Integration, AudioWorklet DSP & Studio UX | 42 | 0 | 5 | 0 | 47 |
-| **Total Roadmap Items** | **180** | **0** | **5** | **5** | **190** |
+| Part 4 — v1.6–v2.2 Integration, AudioWorklet DSP & Studio UX | 48 | 0 | 5 | 0 | 53 |
+| **Total Roadmap Items** | **186** | **0** | **5** | **5** | **196** |
 
 ## Historical Stage B Ordered Execution Queue (v1.4 Loop)
 
@@ -324,10 +330,10 @@ Status Legend:
 6. **Algo #17, #18, #20, #23, #40, #95, #96** — Q↔BW helper, TPT/ZDF State-Variable Filter (SVF), Linear-Phase Kaiser FIR filter, Peak+RMS combo detector, Paul Kellet Pink Noise generator & mixing calibration gate, Tilt EQ (1 kHz pivot)
 7. **Algo #62, #79, #91, #93, #97** — Hann 75% COLA STFT/ISTFT (<-120 dBFS reconstruction), BWF (`bext`) + `iXML` WAV metadata with LUFS/True Peak, Upward Expander, and Dynamic Resonance Suppression
 
-## Next 5 Targets (v2.2 Queue)
+## Next 5 Targets (v2.3 Queue)
 
-1. **V22-1** — True-Peak Multi-Stem Bus Limiter & Stem-to-Master Headroom Budget Visualizer.
-2. **V22-2** — Real-Time Dynamic Phase-Alignment & Sub-Bass Mono Crossover Visualizer on Master Bus.
-3. **V22-3** — Session Template Library & One-Click Genre Mastering Chain Presets (exported/imported via `.fmx`).
-4. **V22-4** — Direct Streaming FLAC File Download UI & Automated Delivery Metadata Verifier (BWF + iXML + DDP + FLAC MD5).
-5. **V22-5** — Automated Mix-Readiness Pre-Master Diagnostic Checklist (crest, mud, phase, clipping, tonal tilt) with 1-click fixes.
+1. **V23-1** — Mid-Side Dynamic EQ & Band-Split Stereo Imager with Live Goniometer Overlay.
+2. **V23-2** — Zero-Latency / Low-Latency Live Monitoring Mode Toggle (auto-bypass high-latency FIR/STFT inserts during tracking).
+3. **V23-3** — Multi-Platform Batch Master Renderer (simultaneous Spotify -14, Apple -16, Club -8.5, EBU -23 WAV/FLAC ZIP).
+4. **V23-4** — Loudness-Normalized 3-Way A/B/C Master Chain Comparator with Integrated Bark Spectral Diff.
+5. **V23-5** — Full Keyboard Studio Navigation & Collapsible Rack Workspace Presets (Mix / Master / QC views).
