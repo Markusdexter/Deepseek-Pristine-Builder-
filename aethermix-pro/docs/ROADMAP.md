@@ -377,8 +377,17 @@ Status Legend:
 ## v2.8 Next Queue (PENDING)
 | ID | Item | Status |
 |---|---|---|
-| V28-1 | Neural/DSP Vocal Pitch Correction & Scale-Locked Formant Auto-Tuner | PENDING |
-| V28-2 | Automatic Stem Separation / Harmonic-Percussive + Vocal-Center Extractor (HPSS + Mid-Side) | PENDING |
-| V28-3 | Loudness-Matched Vinyl & Cassette Mastering Pre-Emphasis + RIAA/Lathe Simulation | PENDING |
-| V28-4 | Multi-User Collaborative Session Merge & Conflict-Free Mix-Note Diffing | PENDING |
-| V28-5 | Automated Regression Benchmark Suite & Continuous DSP Audio-Quality Golden CI | PENDING |
+| V28-1 | Neural/DSP Vocal Pitch Correction & Scale-Locked Formant Auto-Tuner | DONE |
+| V28-2 | Automatic Stem Separation / Harmonic-Percussive + Vocal-Center Extractor (HPSS + Mid-Side) | DONE |
+| V28-3 | Loudness-Matched Vinyl & Cassette Mastering Pre-Emphasis + RIAA/Lathe Simulation | DONE |
+| V28-4 | Multi-User Collaborative Session Merge & Conflict-Free Mix-Note Diffing | DONE |
+| V28-5 | Automated Regression Benchmark Suite & Continuous DSP Audio-Quality Golden CI | DONE |
+
+## v2.9 Next Queue (PENDING)
+| ID | Item | Status |
+|---|---|---|
+| V29-1 | Real-Time Convolution Reverb & Custom IR Loader (Partitioned Uniform-Overlap FFT) | PENDING |
+| V29-2 | Multi-Band Transient Shaper & Envelope Designer (Attack/Sustain Split per Band) | PENDING |
+| V29-3 | Stem-Level Loudness & Dynamic Range Target Optimizer (Per-Stem LUFS/Crest Balancing) | PENDING |
+| V29-4 | Hardware MIDI Controller Mackie/HUI Bi-Directional Motor-Fader & LED Feedback Bridge | PENDING |
+| V29-5 | Interactive Audio Mastering Certificate & Printable HTML/SVG Delivery Spec Sheet | PENDING |

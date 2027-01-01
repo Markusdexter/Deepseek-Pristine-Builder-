@@ -1,0 +1,22 @@
+# Documentation-only reference GitHub Actions workflow for AetherMix Pro.
+# Keep this under docs/ — do not overwrite monorepo root workflows.
+name: AetherMix Pro Continuous DSP & Golden CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Unit Tests, Golden DSP Benchmarks & Metrics
+        run: node tools/ci.mjs
+      - name: Optional Headless Browser Verification
+        if: github.event_name == 'push'
+        run: node tools/ci.mjs --with-browser

@@ -2283,6 +2283,55 @@ const masterControls = JSON.parse(await evaluate("(async () => { const f = " + (
   const v27Shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
   writeFileSync("docs/screenshot-v27-studio.png", Buffer.from(v27Shot.data, "base64"));
 
+
+  // ===== v2.8 Browser Checks (V28-1..V28-4) =====
+  const v28M1 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixAutoTuner.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v28AutoTunerPanel')?.getAttribute('role') === 'region',
+      len: r.output?.length || 0,
+      ratioFinite: Number.isFinite(r.ratio)
+    });
+  })()`));
+  check("v2.8 M1 (V28-1): Scale-Locked Vocal Pitch & Formant Auto-Tuner runs in browser",
+    v28M1.panelOk && v28M1.len > 0 && v28M1.ratioFinite,
+    JSON.stringify(v28M1));
+
+  const v28M2 = JSON.parse(await evaluate(`(() => {
+    const s = window.AetherMixStemSep.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v28StemSepPanel')?.getAttribute('role') === 'region',
+      fourStems: Boolean(s.vocals?.length && s.drums?.length && s.harmonic?.length && s.other?.length)
+    });
+  })()`));
+  check("v2.8 M2 (V28-2): HPSS + Mid-Side Vocal-Center 4-Stem Separator runs in browser",
+    v28M2.panelOk && v28M2.fourStems,
+    JSON.stringify(v28M2));
+
+  const v28M3 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixAnalogMedia.run();
+    return JSON.stringify({
+      panelOk: document.getElementById('v28AnalogMediaPanel')?.getAttribute('role') === 'region',
+      len: r.left?.length || 0,
+      rightLen: r.right?.length || 0
+    });
+  })()`));
+  check("v2.8 M3 (V28-3): Vinyl & Cassette Mastering RIAA/Lathe Simulator runs in browser",
+    v28M3.panelOk && v28M3.len > 0 && v28M3.rightLen === v28M3.len,
+    JSON.stringify(v28M3));
+
+  const v28M4 = JSON.parse(await evaluate(`(() => {
+    const r = window.AetherMixCollabMerge.runDemo();
+    return JSON.stringify({
+      panelOk: document.getElementById('v28CollabMergePanel')?.getAttribute('role') === 'region',
+      notes: r.crdt?.activeNotes?.length || 0,
+      conflicts: r.sess?.conflicts?.length
+    });
+  })()`));
+  check("v2.8 M4 (V28-4): Collaborative Session 3-Way Merge & CRDT Mix-Note Diffing run in browser",
+    v28M4.panelOk && v28M4.notes === 2 && v28M4.conflicts === 0,
+    JSON.stringify(v28M4));
+
   await evaluate("document.getElementById('btnStop').click()");
 } catch (err) {
   errors.push("harness: " + err.message);
