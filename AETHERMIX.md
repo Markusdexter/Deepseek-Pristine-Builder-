@@ -7,7 +7,7 @@ on the Web Audio API. There is no build step and no package install.
 This import keeps the project's original git history under that subdirectory.
 Existing root files and documents in this repository are unchanged.
 
-The current tree is the **v2.7** release.
+The current tree is the **v2.8** release.
 
 ## Run
 
@@ -30,7 +30,22 @@ cd aethermix-pro
 node --test tests/*.test.mjs tests/pristine/*.test.mjs
 ```
 
-The unit and Pristine tests currently report **438 pass, 0 fail, 0 skip**.
+The unit and Pristine tests currently report **450 pass, 0 fail, 0 skip**.
+
+Golden DSP checks:
+
+```bash
+cd aethermix-pro
+node tools/dsp-golden-bench.mjs
+```
+
+The golden DSP benchmark currently reports **6/6**. Line counts are
+reproducible with `node tools/metrics.mjs` (see
+[`aethermix-pro/docs/METRICS.md`](aethermix-pro/docs/METRICS.md)).
+`node tools/ci.mjs` runs the unit suite, golden checks, and metrics together.
+The example GitHub Actions workflow lives in
+[`aethermix-pro/docs/ci-workflow.example.yml`](aethermix-pro/docs/ci-workflow.example.yml)
+only.
 
 Headless-Chrome checks (needs Google Chrome and a local server):
 
@@ -41,18 +56,24 @@ python3 -m http.server 8765
 node tools/browser-check.mjs http://localhost:8765/
 ```
 
-`tools/browser-check.mjs` currently reports **162/162** checks. It defaults to
+`tools/browser-check.mjs` currently reports **166/166** checks. It defaults to
 `http://localhost:8765/` when no URL is given, streams progress, and fails
 after 60 seconds without progress. See `aethermix-pro/README.md` for the full
 argument list.
 
-## v2.7 features
+## v2.8 features
 
 - Multi-track mixer with inserts, aux sends, pan, fader, mute, solo, meters,
   track reorder/rename/color, trim/polarity/width, subgroups, and VCA faders
 - Master chain: interactive and dynamic EQ, saturator, LR4 multiband compressor
   with WIDE/BAND/EXT sidechain, phase compensation, and parallel mix, stereo
   imager, true-peak limiter, and mastering DSP
+- Reproducible metrics (`tools/metrics.mjs`, `docs/METRICS.md`)
+- Scale-locked pitch and formant auto-tuner (YIN + TD-PSOLA)
+- HPSS plus mid-side stem separation
+- Vinyl RIAA and lathe plus cassette simulation
+- Collaborative CRDT session merge
+- Golden DSP benchmark with `tools/ci.mjs` (example workflow in `docs/` only)
 - Chord and key detector with harmonic clash warnings
 - Spectral de-reverb
 - 3D spatial object panner to ADM BWF
@@ -131,6 +152,7 @@ Pristine and roadmap documents:
 - [`aethermix-pro/docs/PRISTINE_AUDIT.md`](aethermix-pro/docs/PRISTINE_AUDIT.md)
 - [`aethermix-pro/docs/ROADMAP.md`](aethermix-pro/docs/ROADMAP.md)
 - [`aethermix-pro/docs/AUDIT-v2.4.md`](aethermix-pro/docs/AUDIT-v2.4.md)
+- [`aethermix-pro/docs/METRICS.md`](aethermix-pro/docs/METRICS.md)
 
 ## Build documents
 
