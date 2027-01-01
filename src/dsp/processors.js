@@ -5,6 +5,7 @@ import { Sub80ParallelKernel, SUB80BUS_DEFAULTS } from "../analysis/bark-psychoa
 import { HarmonicNotchKernel, HARMNOTCH_DEFAULTS } from "./harmonic-notch-v20.js";
 import { StemBusLimiterKernel, STEMBUSLIM_DEFAULTS } from "./stem-bus-limiter-v22.js";
 import { MidSideDynImagerKernel, MSDYNIMAGER_DEFAULTS } from "./ms-dyn-imager-v23.js";
+import { MultibandLimiterKernel, MBLIMITER_DEFAULTS } from "./multiband-limiter-v25.js";
 import { ConsoleBusKernel, CONSOLEBUS_DEFAULTS } from "./console-bus-v18.js";
 import { BinauralCrossfeedKernel, CROSSFEED_DEFAULTS } from "./crossfeed-v18.js";
 import { RealtimeSpectralProcessorKernel, SPECPROC_DEFAULTS } from "./realtime-stft-v17.js";
@@ -1396,6 +1397,7 @@ export function createKernel(type, sampleRate) {
     case "harmnotch": return new HarmonicNotchKernel(sampleRate);
     case "stembuslim": return new StemBusLimiterKernel(sampleRate);
     case "msdynimager": return new MidSideDynImagerKernel(sampleRate);
+    case "mblimiter": return new MultibandLimiterKernel(sampleRate);
     default: throw new Error("Unknown DSP processor type: " + type);
   }
 }
@@ -1432,6 +1434,7 @@ export function defaultsFor(type) {
     case "harmnotch": return { ...HARMNOTCH_DEFAULTS };
     case "stembuslim": return { ...STEMBUSLIM_DEFAULTS };
     case "msdynimager": return { ...MSDYNIMAGER_DEFAULTS };
+    case "mblimiter": return { ...MBLIMITER_DEFAULTS };
     default: return {};
   }
 }

@@ -67,6 +67,8 @@ const SHELL = [
   "./src/macro-morph-pad-ui.js",
   "./src/session-diff.js",
   "./src/session-diff-ui.js",
+  "./src/dsp/multiband-limiter-v25.js",
+  "./src/dsp/multiband-limiter-ui.js",
   "./src/fmx-snapshot.js",
   "./src/flac-codec.js",
   "./src/project-archive.js",
